@@ -45,7 +45,8 @@
   ],
   "scripts": {
     "prepublish": "npm run compile",
-    "compile": "shx rm -rf lib/ && tsc",
+    "compile": "shx rm -rf lib/ && tsc && npm run pack",
+    "pack": "npm pack --pack-destination ../generators/test/build",
     "mocha": "mocha --timeout 60000 --config ../../.mocharc.json --require tsx --recursive test/**.test.ts test/**/*.test.ts",
     "test": "npm run compile && npm run mocha && bin/feathers.js --help"
   },
@@ -54,7 +55,7 @@
   },
   "dependencies": {
     "@feathersjs/generators": "^5.0.53",
-    "chalk": "^6.0.0",
+    "chalk": "^6.0.1",
     "commander": "^13.1.0"
   },
   "devDependencies": {
@@ -76,13 +77,13 @@
     "@feathersjs/transport-commons": "^5.0.50",
     "@feathersjs/typebox": "^5.0.51",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.0.0",
+    "@types/node": "^26.6.11",
     "@types/prettier": "^2.7.3",
-    "axios": "^1.20.0",
-    "mocha": "^12.0.1",
+    "axios": "^1.22.0",
+    "mocha": "^12.0.3",
     "shx": "^0.4.0",
     "ts-node": "^10.9.2",
-    "type-fest": "^5.9.0",
+    "type-fest": "^6.0.3",
     "typescript": "^5.9.3"
   },
   "gitHead": "cc972d02f607b0af5516f57eb3ccc316d51e36c1"
