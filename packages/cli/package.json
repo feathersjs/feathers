@@ -45,7 +45,8 @@
   ],
   "scripts": {
     "prepublish": "npm run compile",
-    "compile": "shx rm -rf lib/ && tsc",
+    "compile": "shx rm -rf lib/ && tsc && npm run pack",
+    "pack": "npm pack --pack-destination ../generators/test/build",
     "mocha": "mocha --timeout 60000 --config ../../.mocharc.json --require tsx --recursive test/**.test.ts test/**/*.test.ts",
     "test": "npm run compile && npm run mocha && bin/feathers.js --help"
   },
