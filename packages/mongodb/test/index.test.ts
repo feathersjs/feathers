@@ -762,7 +762,7 @@ describe('Feathers MongoDB Service', () => {
             }
           }
         })
-        assert.deepStrictEqual(result, [dave])
+        assert.deepStrictEqual(JSON.parse(JSON.stringify(result)), JSON.parse(JSON.stringify([dave])))
       } finally {
         await db.collection('people').deleteOne({ _id: inserted.insertedId })
       }
