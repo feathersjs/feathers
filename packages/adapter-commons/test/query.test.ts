@@ -410,6 +410,86 @@ describe('@feathersjs/adapter-commons/filterQuery', () => {
     })
   })
 
+  describe('objects with a constructor property', () => {
+    const constructor = 'function Object() { [native code] }'
+
+    it('rejects unknown operators in $or when constructor is set', () => {
+      assert.throws(
+        () => {
+          filterQuery({
+            $or: [{ $where: '1==1', constructor }]
+          })
+        },
+        {
+          name: 'BadRequest',
+          message: 'Invalid query parameter $where'
+        }
+      )
+    })
+
+    it('rejects unknown operators in $and when constructor is set', () => {
+      assert.throws(
+        () => {
+          filterQuery({
+            $and: [{ $where: '1==1', constructor }]
+          })
+        },
+        {
+          name: 'BadRequest',
+          message: 'Invalid query parameter $where'
+        }
+      )
+    })
+
+    it('rejects unknown operators in a property value when constructor is set', () => {
+      assert.throws(
+        () => {
+          filterQuery({
+            name: { $where: '1==1', constructor }
+          })
+        },
+        {
+          name: 'BadRequest',
+          message: 'Invalid query parameter $where'
+        }
+      )
+    })
+
+    it('rejects unknown operators in an object $select when constructor is set', () => {
+      assert.throws(
+        () => {
+          filterQuery({
+            $select: { name: { $where: '1==1', constructor } }
+          })
+        },
+        {
+          name: 'BadRequest',
+          message: 'Invalid query parameter $where'
+        }
+      )
+    })
+
+    it('rejects unknown operators in a $sort value when constructor is set', () => {
+      assert.throws(
+        () => {
+          filterQuery({
+            $sort: { name: { $where: '1==1', constructor } }
+          })
+        },
+        {
+          name: 'BadRequest',
+          message: 'Invalid query parameter $where'
+        }
+      )
+    })
+
+    it('still allows a constructor property on a plain object', () => {
+      const { query } = filterQuery({ constructor: 'model' })
+
+      assert.deepStrictEqual(query, { constructor: 'model' })
+    })
+  })
+
   describe('additional filters', () => {
     it('throw error when not set as additionals', () => {
       try {

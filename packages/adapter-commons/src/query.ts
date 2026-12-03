@@ -5,7 +5,15 @@ import { FilterQueryOptions, FilterSettings, PaginationParams } from './declarat
 
 const parse = (value: any) => (typeof value !== 'undefined' ? parseInt(value, 10) : value)
 
-const isPlainObject = (value: any) => _.isObject(value) && value.constructor === {}.constructor
+const isPlainObject = (value: any) => {
+  if (!_.isObject(value)) {
+    return false
+  }
+
+  const prototype = Object.getPrototypeOf(value)
+
+  return prototype === Object.prototype || prototype === null
+}
 
 const validateQueryProperty = (query: any, operators: string[] = []): Query => {
   if (Array.isArray(query)) {
