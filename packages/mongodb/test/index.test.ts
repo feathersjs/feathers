@@ -915,6 +915,21 @@ describe('Feathers MongoDB Service', () => {
       })
     })
 
+    it('rejects null as id in get', async () => {
+      await assert.rejects(() => app.service('people').get(null as any), {
+        name: 'BadRequest'
+      })
+    })
+
+    it('rejects null as id in get with pipeline', async () => {
+      await assert.rejects(
+        () => app.service('people').get(null as any, { pipeline: [{ $match: {} }] }),
+        {
+          name: 'BadRequest'
+        }
+      )
+    })
+
     it('rejects object as id in remove', async () => {
       await assert.rejects(() => app.service('people').remove({ $ne: null } as any), {
         name: 'BadRequest'
