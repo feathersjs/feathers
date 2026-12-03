@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.0.54](https://github.com/feathersjs/feathers/compare/v5.0.53...v5.0.54) (2026-12-03)
+
+### Bug Fixes
+
+- **socketio:** attach to a server built on uWebSockets.js ([#3731](https://github.com/feathersjs/feathers/issues/3731)) ([0c3dfb2](https://github.com/feathersjs/feathers/commit/0c3dfb28f1854e5fba921650d45e5f0b47660187))
+- Update all dependencies ([#3737](https://github.com/feathersjs/feathers/issues/3737)) ([59e8315](https://github.com/feathersjs/feathers/commit/59e83153d4de0ac6b254ef0d810c8171f5b04c9d))
+
 ## [5.0.51](https://github.com/feathersjs/feathers/compare/v5.0.50...v5.0.51) (2026-10-25)
 
 **Note:** Version bump only for package @feathersjs/socketio

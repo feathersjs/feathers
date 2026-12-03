@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/memory",
   "description": "An in memory service store",
-  "version": "5.0.50",
+  "version": "5.0.54",
   "homepage": "https://github.com/feathersjs/feathers",
   "main": "lib/",
   "types": "lib/",
@@ -49,13 +49,13 @@
     "lib": "lib"
   },
   "dependencies": {
-    "@feathersjs/adapter-commons": "^5.0.50",
-    "@feathersjs/errors": "^5.0.50",
+    "@feathersjs/adapter-commons": "^5.0.54",
+    "@feathersjs/errors": "^5.0.54",
     "sift": "^17.1.4"
   },
   "devDependencies": {
-    "@feathersjs/adapter-tests": "^5.0.50",
-    "@feathersjs/feathers": "^5.0.50",
+    "@feathersjs/adapter-tests": "^5.0.54",
+    "@feathersjs/feathers": "^5.0.54",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",
     "mocha": "^12.0.3",

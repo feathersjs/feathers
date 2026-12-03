@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.0.54](https://github.com/feathersjs/feathers/compare/v5.0.53...v5.0.54) (2026-12-03)
+
+### Bug Fixes
+
+- **adapter-commons:** Fix isObject check ([#3741](https://github.com/feathersjs/feathers/issues/3741)) ([73ea737](https://github.com/feathersjs/feathers/commit/73ea737faceec64b588b8170963d3ddfbbbd25e0))
+- **generators:** approve required pnpm dependency builds ([#3710](https://github.com/feathersjs/feathers/issues/3710)) ([30a9b3c](https://github.com/feathersjs/feathers/commit/30a9b3c15abc54a8c9215487fac3ee444e15ddc1))
+- **mongodb:** Do not allow null in get ([#3739](https://github.com/feathersjs/feathers/issues/3739)) ([dd6f3b3](https://github.com/feathersjs/feathers/commit/dd6f3b30fca99bdb317180f647e96fd2356f8b5f))
+- **socketio:** Align context.dispatch with REST handler ([#3740](https://github.com/feathersjs/feathers/issues/3740)) ([1dc09ff](https://github.com/feathersjs/feathers/commit/1dc09ff10b762adc3632024978c421979a97ae05))
+- **socketio:** attach to a server built on uWebSockets.js ([#3731](https://github.com/feathersjs/feathers/issues/3731)) ([0c3dfb2](https://github.com/feathersjs/feathers/commit/0c3dfb28f1854e5fba921650d45e5f0b47660187))
+- Update all dependencies ([#3737](https://github.com/feathersjs/feathers/issues/3737)) ([59e8315](https://github.com/feathersjs/feathers/commit/59e83153d4de0ac6b254ef0d810c8171f5b04c9d))
+
 ## [5.0.53](https://github.com/feathersjs/feathers/compare/v5.0.52...v5.0.53) (2026-10-28)
 
 ### Bug Fixes

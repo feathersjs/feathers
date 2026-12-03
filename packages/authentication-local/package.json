@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/authentication-local",
   "description": "Local authentication strategy for @feathers/authentication",
-  "version": "5.0.51",
+  "version": "5.0.54",
   "homepage": "https://feathersjs.com",
   "main": "lib/",
   "types": "lib/",
@@ -53,16 +53,16 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/authentication": "^5.0.51",
-    "@feathersjs/commons": "^5.0.50",
-    "@feathersjs/errors": "^5.0.50",
-    "@feathersjs/feathers": "^5.0.50",
+    "@feathersjs/authentication": "^5.0.54",
+    "@feathersjs/commons": "^5.0.54",
+    "@feathersjs/errors": "^5.0.54",
+    "@feathersjs/feathers": "^5.0.54",
     "bcryptjs": "^3.0.3",
     "lodash": "^4.18.1"
   },
   "devDependencies": {
-    "@feathersjs/memory": "^5.0.50",
-    "@feathersjs/schema": "^5.0.51",
+    "@feathersjs/memory": "^5.0.54",
+    "@feathersjs/schema": "^5.0.54",
     "@types/bcryptjs": "^2.4.6",
     "@types/lodash": "^4.17.28",
     "@types/mocha": "^10.0.10",
