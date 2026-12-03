@@ -118,7 +118,7 @@ export async function runMethod(
 
     const ctx = createContext(service, method)
     const returnedCtx: HookContext = await (service as any)[method](...methodArgs, ctx)
-    const result = returnedCtx.dispatch || returnedCtx.result
+    const result = returnedCtx.dispatch !== undefined ? returnedCtx.dispatch : returnedCtx.result
 
     debug(`Returned successfully ${trace}`, result)
     callback(null, result)

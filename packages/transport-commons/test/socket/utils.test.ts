@@ -1,6 +1,6 @@
 import assert from 'assert'
 import { EventEmitter } from 'events'
-import { feathers, Application, Params, RealTimeConnection } from '@feathersjs/feathers'
+import { feathers, Application, HookContext, Params, RealTimeConnection } from '@feathersjs/feathers'
 import { NotAuthenticated } from '@feathersjs/errors'
 import isPlainObject from 'lodash/isPlainObject'
 
@@ -320,6 +320,54 @@ describe('socket commons utils', () => {
         })
 
         runMethod(app, {}, 'otherservice', 'get', ['laundry'])
+      })
+    })
+
+    describe('dispatch', () => {
+      const setDispatch = (dispatch: any) => {
+        app.service('myservice').hooks({
+          after(hook: HookContext) {
+            hook.dispatch = dispatch
+          }
+        })
+      }
+
+      it('uses dispatch instead of result', (done) => {
+        const dispatch = { id: 10, fromDispatch: true }
+
+        setDispatch(dispatch)
+
+        runMethod(app, {}, 'myservice', 'get', [
+          10,
+          {},
+          (error: any, result: any) => {
+            if (error) {
+              return done(error)
+            }
+
+            assert.deepStrictEqual(result, dispatch)
+            done()
+          }
+        ])
+      })
+
+      ;[false, 0, '', null].forEach((dispatch) => {
+        it(`uses dispatch when it is ${JSON.stringify(dispatch)}`, (done) => {
+          setDispatch(dispatch)
+
+          runMethod(app, {}, 'myservice', 'get', [
+            10,
+            {},
+            (error: any, result: any) => {
+              if (error) {
+                return done(error)
+              }
+
+              assert.strictEqual(result, dispatch)
+              done()
+            }
+          ])
+        })
       })
     })
 
