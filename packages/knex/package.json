@@ -58,19 +58,19 @@
     "@feathersjs/feathers": "^6.0.0-pre.0"
   },
   "peerDependencies": {
-    "knex": ">=3.1.0"
+    "knex": ">=3.3.0"
   },
   "devDependencies": {
     "@feathersjs/adapter-tests": "^6.0.0-pre.0",
     "@feathersjs/schema": "^6.0.0-pre.0",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^25.1.0",
+    "@types/node": "^26.6.11",
     "knex": "^3.1.0",
-    "mocha": "^11.7.5",
-    "pg": "^8.18.0",
+    "mocha": "^12.0.3",
+    "pg": "^8.23.1",
     "shx": "^0.4.0",
-    "sqlite3": "^5.1.7",
-    "typescript": "^5.9.3"
+    "sqlite3": "^6.0.1",
+    "typescript": "^7.0.2"
   },
   "gitHead": "90caf635aec850550b9d37bea2762af959d9e8d5"
 }

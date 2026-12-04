@@ -60,21 +60,21 @@
     "@feathersjs/feathers": "^6.0.0-pre.0",
     "@feathersjs/hooks": "^6.0.0-pre.0",
     "@types/json-schema": "^7.0.15",
-    "ajv": "^8.17.1",
+    "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "json-schema-to-ts": "^3.1.1"
   },
   "devDependencies": {
     "@feathersjs/memory": "^6.0.0-pre.0",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^25.1.0",
+    "@types/node": "^26.6.11",
     "ajv-formats": "^3.0.1",
-    "mocha": "^11.7.5",
+    "mocha": "^12.0.3",
     "shx": "^0.4.0",
     "typescript": "^5.9.2"
   },
   "peerDependencies": {
-    "typescript": ">=5.9"
+    "typescript": ">=7.0"
   },
   "gitHead": "90caf635aec850550b9d37bea2762af959d9e8d5"
 }

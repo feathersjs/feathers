@@ -56,23 +56,23 @@
     "@feathersjs/commons": "^6.0.0-pre.0",
     "@feathersjs/errors": "^6.0.0-pre.0",
     "@feathersjs/feathers": "^6.0.0-pre.0",
-    "@types/superagent": "^8.1.9",
-    "qs": "^6.14.1"
+    "@types/superagent": "^8.1.11",
+    "qs": "^6.17.1"
   },
   "devDependencies": {
     "@feathersjs/express": "^6.0.0-pre.0",
     "@feathersjs/memory": "^6.0.0-pre.0",
     "@feathersjs/tests": "^6.0.0-pre.0",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^25.1.0",
-    "@types/qs": "^6.14.0",
-    "axios": "^1.13.4",
-    "mocha": "^11.7.5",
+    "@types/node": "^26.6.11",
+    "@types/qs": "^6.15.1",
+    "axios": "^1.22.0",
+    "mocha": "^12.0.3",
     "rxjs": "^7.8.2",
     "shx": "^0.4.0",
-    "superagent": "^10.3.0",
+    "superagent": "^10.4.2",
     "ts-node": "^10.9.2",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   },
   "gitHead": "90caf635aec850550b9d37bea2762af959d9e8d5"
 }
