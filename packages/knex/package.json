@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/knex",
   "description": "Feathers SQL service adapter using KnexJS",
-  "version": "6.0.0-pre.2",
+  "version": "6.0.0-pre.3",
   "homepage": "https://feathersjs.com",
   "main": "lib/index.js",
   "type": "module",
@@ -52,17 +52,17 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/adapter-commons": "^6.0.0-pre.2",
-    "@feathersjs/commons": "^6.0.0-pre.2",
-    "@feathersjs/errors": "^6.0.0-pre.2",
-    "@feathersjs/feathers": "^6.0.0-pre.2"
+    "@feathersjs/adapter-commons": "^6.0.0-pre.3",
+    "@feathersjs/commons": "^6.0.0-pre.3",
+    "@feathersjs/errors": "^6.0.0-pre.3",
+    "@feathersjs/feathers": "^6.0.0-pre.3"
   },
   "peerDependencies": {
     "knex": ">=3.3.0"
   },
   "devDependencies": {
-    "@feathersjs/adapter-tests": "^6.0.0-pre.2",
-    "@feathersjs/schema": "^6.0.0-pre.2",
+    "@feathersjs/adapter-tests": "^6.0.0-pre.3",
+    "@feathersjs/schema": "^6.0.0-pre.3",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",
     "knex": "^3.1.0",

@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/authentication-oauth",
   "description": "oAuth 1 and 2 authentication for Feathers. Powered by Grant.",
-  "version": "6.0.0-pre.2",
+  "version": "6.0.0-pre.3",
   "homepage": "https://feathersjs.com",
   "main": "lib/index.js",
   "type": "module",
@@ -54,13 +54,13 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/authentication": "^6.0.0-pre.2",
-    "@feathersjs/commons": "^6.0.0-pre.2",
-    "@feathersjs/errors": "^6.0.0-pre.2",
-    "@feathersjs/express": "^6.0.0-pre.2",
-    "@feathersjs/feathers": "^6.0.0-pre.2",
-    "@feathersjs/koa": "^6.0.0-pre.2",
-    "@feathersjs/schema": "^6.0.0-pre.2",
+    "@feathersjs/authentication": "^6.0.0-pre.3",
+    "@feathersjs/commons": "^6.0.0-pre.3",
+    "@feathersjs/errors": "^6.0.0-pre.3",
+    "@feathersjs/express": "^6.0.0-pre.3",
+    "@feathersjs/feathers": "^6.0.0-pre.3",
+    "@feathersjs/koa": "^6.0.0-pre.3",
+    "@feathersjs/schema": "^6.0.0-pre.3",
     "cookie-session": "^2.1.1",
     "grant": "^5.4.24",
     "jsonwebtoken": "^9.0.3",
@@ -68,7 +68,7 @@
     "qs": "^6.17.1"
   },
   "devDependencies": {
-    "@feathersjs/memory": "^6.0.0-pre.2",
+    "@feathersjs/memory": "^6.0.0-pre.3",
     "@types/cookie-session": "^2.0.49",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/koa-session": "^6.4.5",

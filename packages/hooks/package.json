@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/hooks",
   "description": "Async middleware for JavaScript and TypeScript",
-  "version": "6.0.0-pre.2",
+  "version": "6.0.0-pre.3",
   "homepage": "https://feathersjs.com",
   "main": "lib/index.js",
   "keywords": [
