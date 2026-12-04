@@ -4,5 +4,5 @@
   "reporter": "Dot",
   "extension": ".test.ts",
   "exit": true,
-  "loader": "ts-node/esm"
+  "node-option": ["import=tsx"]
 }

@@ -176,9 +176,7 @@ describe('Feathers MongoDB Service', () => {
     await db.collection('people').deleteMany({})
     await db.collection('todos').deleteMany({})
 
-    await db
-      .collection('people')
-      .createIndex({ name: 1 }, { partialFilterExpression: { team: 'blue' } })
+    await db.collection('people').createIndex({ name: 1 }, { partialFilterExpression: { team: 'blue' } })
   })
 
   after(async () => {
@@ -925,12 +923,9 @@ describe('Feathers MongoDB Service', () => {
     })
 
     it('rejects null as id in get with pipeline', async () => {
-      await assert.rejects(
-        () => app.service('people').get(null as any, { pipeline: [{ $match: {} }] }),
-        {
-          name: 'BadRequest'
-        }
-      )
+      await assert.rejects(() => app.service('people').get(null as any, { pipeline: [{ $match: {} }] }), {
+        name: 'BadRequest'
+      })
     })
 
     it('rejects object as id in remove', async () => {

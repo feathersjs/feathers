@@ -6,6 +6,6 @@
   "compilerOptions": {
     "outDir": "lib",
     "module": "ESNext",
-    "moduleResolution": "Node"
+    "moduleResolution": "bundler"
   }
 }

@@ -5,11 +5,13 @@ import { createDebug } from '@feathersjs/commons'
 import cors from 'cors'
 import compression from 'compression'
 
-import { rest, RestOptions, formatter } from './rest.js'
-import { errorHandler, notFound, ErrorHandlerOptions } from './handlers.js'
-import type { Application } from './declarations.js'
-import { ExpressOverrides } from './declarations.js'
-import { AuthenticationSettings, authenticate, parseAuthentication } from './authentication.js'
+import { rest, formatter } from './rest.js'
+import type { RestOptions } from './rest.js'
+import { errorHandler, notFound } from './handlers.js'
+import type { ErrorHandlerOptions } from './handlers.js'
+import type { Application, ExpressOverrides } from './declarations.js'
+import { authenticate, parseAuthentication } from './authentication.js'
+import type { AuthenticationSettings } from './authentication.js'
 import { default as original, static as serveStatic, json, raw, text, urlencoded, Router } from 'express'
 
 export {
@@ -22,19 +24,16 @@ export {
   urlencoded,
   rest,
   Router,
-  RestOptions,
   formatter,
   errorHandler,
   notFound,
-  Application,
-  ErrorHandlerOptions,
-  ExpressOverrides,
-  AuthenticationSettings,
   parseAuthentication,
   authenticate,
   cors,
   compression
 }
+
+export type { RestOptions, Application, ErrorHandlerOptions, ExpressOverrides, AuthenticationSettings }
 
 const debug = createDebug('@feathersjs/express')
 

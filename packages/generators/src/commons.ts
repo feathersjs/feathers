@@ -13,7 +13,7 @@ import {
   Location,
   exec
 } from '@featherscloud/pinion'
-import ts from 'typescript'
+import ts from 'typescript-compiler'
 import prettier, { Options as PrettierOptions } from 'prettier'
 import path from 'path'
 import { fileURLToPath } from 'url'
