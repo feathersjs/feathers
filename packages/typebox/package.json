@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/typebox",
   "description": "TypeBox integration for @feathersjs/schema",
-  "version": "6.0.0-pre.1",
+  "version": "6.0.0-pre.2",
   "homepage": "https://feathersjs.com",
   "main": "lib/index.js",
   "type": "module",
@@ -54,7 +54,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/schema": "^6.0.0-pre.1"
+    "@feathersjs/schema": "^6.0.0-pre.2"
   },
   "peerDependencies": {
     "typebox": "^1.4.7"
