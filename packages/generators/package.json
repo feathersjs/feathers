@@ -91,7 +91,8 @@
     "tsx": "^4.23.15",
     "type-fest": "^6.0.3",
     "typebox": "^1.4.7",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "@feathersjs/cli": "^6.0.0-pre.0"
   },
   "gitHead": "90caf635aec850550b9d37bea2762af959d9e8d5"
 }
