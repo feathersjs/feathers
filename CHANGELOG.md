@@ -576,6 +576,82 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 - **package:** Removes adapter tests from @feathersjs/adapter-commons
 - Move database adapter utilities from @feathersjs/commons into its own module
 - This module no longer supports Node.js 0.10
+
+## [5.0.54](https://github.com/feathersjs/feathers/compare/v5.0.53...v5.0.54) (2026-12-03)
+
+### Bug Fixes
+
+- **adapter-commons:** Fix isObject check ([#3741](https://github.com/feathersjs/feathers/issues/3741)) ([73ea737](https://github.com/feathersjs/feathers/commit/73ea737faceec64b588b8170963d3ddfbbbd25e0))
+- **generators:** approve required pnpm dependency builds ([#3710](https://github.com/feathersjs/feathers/issues/3710)) ([30a9b3c](https://github.com/feathersjs/feathers/commit/30a9b3c15abc54a8c9215487fac3ee444e15ddc1))
+- **mongodb:** Do not allow null in get ([#3739](https://github.com/feathersjs/feathers/issues/3739)) ([dd6f3b3](https://github.com/feathersjs/feathers/commit/dd6f3b30fca99bdb317180f647e96fd2356f8b5f))
+- **socketio:** Align context.dispatch with REST handler ([#3740](https://github.com/feathersjs/feathers/issues/3740)) ([1dc09ff](https://github.com/feathersjs/feathers/commit/1dc09ff10b762adc3632024978c421979a97ae05))
+- **socketio:** attach to a server built on uWebSockets.js ([#3731](https://github.com/feathersjs/feathers/issues/3731)) ([0c3dfb2](https://github.com/feathersjs/feathers/commit/0c3dfb28f1854e5fba921650d45e5f0b47660187))
+- Update all dependencies ([#3737](https://github.com/feathersjs/feathers/issues/3737)) ([59e8315](https://github.com/feathersjs/feathers/commit/59e83153d4de0ac6b254ef0d810c8171f5b04c9d))
+
+## [5.0.53](https://github.com/feathersjs/feathers/compare/v5.0.52...v5.0.53) (2026-10-28)
+
+### Bug Fixes
+
+- **authentication-oauth:** validate redirects for a relative oauth.redirect ([1f1e4b3](https://github.com/feathersjs/feathers/commit/1f1e4b3b32aa19a6226a53ec47f8ebab92462c7f))
+
+## [5.0.52](https://github.com/feathersjs/feathers/compare/v5.0.51...v5.0.52) (2026-10-28)
+
+### Bug Fixes
+
+- **authentication-oauth:** keep the OAuth token in the redirect fragment ([4c8650c](https://github.com/feathersjs/feathers/commit/4c8650ce8d9c3f4b300eac12a32250d09a7614ff))
+- **knex:** omit queries from all database error messages ([#3725](https://github.com/feathersjs/feathers/issues/3725)) ([f300461](https://github.com/feathersjs/feathers/commit/f3004612f808c71ad61b16f3907f445bcd960f96)), closes [#3711](https://github.com/feathersjs/feathers/issues/3711) [#3711](https://github.com/feathersjs/feathers/issues/3711)
+
+## [5.0.51](https://github.com/feathersjs/feathers/compare/v5.0.50...v5.0.51) (2026-10-25)
+
+### Bug Fixes
+
+- **authentication-oauth:** allow account linking from the configured oAuth origin ([616e885](https://github.com/feathersjs/feathers/commit/616e88504372c18f3948c9f844bd7abfc43459fa))
+- **authentication-oauth:** harden OAuth callback and profile handling ([3673cde](https://github.com/feathersjs/feathers/commit/3673cde95ad82b23b4865d6d0dfa2e8a4230f0f6))
+- **authentication-oauth:** only link accounts from an allowed origin ([1c29862](https://github.com/feathersjs/feathers/commit/1c29862c7cb305c690fc716c584cc16713f98cfe))
+- **generators:** use entity camelName for auth params in schema templates ([#3706](https://github.com/feathersjs/feathers/issues/3706)) ([05bb6c8](https://github.com/feathersjs/feathers/commit/05bb6c8d81053516bc31f9db05b0f73313186819))
+- **schema:** recheck external dispatch after resolving ([#3705](https://github.com/feathersjs/feathers/issues/3705)) ([572574e](https://github.com/feathersjs/feathers/commit/572574e389b623f4011e2cb22e67b37eba3f75fa))
+
+## [5.0.50](https://github.com/feathersjs/feathers/compare/v5.0.49...v5.0.50) (2026-09-11)
+
+### Bug Fixes
+
+- **core:** Set version back to development ([ab6f0eb](https://github.com/feathersjs/feathers/commit/ab6f0eb79b746402757f567bc78f3c9f003e91d5))
+- **transport-commons:** map HEAD requests like GET for REST services ([#3701](https://github.com/feathersjs/feathers/issues/3701)) ([fcbf602](https://github.com/feathersjs/feathers/commit/fcbf602c33dd0aac8d13d82a83f538f877ffa6c2))
+- Update dependencies ([#3703](https://github.com/feathersjs/feathers/issues/3703)) ([4dd36da](https://github.com/feathersjs/feathers/commit/4dd36da8599ace88cc284e6a5f06d6a3e984a883))
+
+## [5.0.49](https://github.com/feathersjs/feathers/compare/v5.0.48...v5.0.49) (2026-08-14)
+
+### Bug Fixes
+
+- **adapter-commons:** validate query operators nested in arrays ([#3700](https://github.com/feathersjs/feathers/issues/3700)) ([304a1aa](https://github.com/feathersjs/feathers/commit/304a1aacd7a4808804d6a16204ea83e72eee669e))
+
+## [5.0.48](https://github.com/feathersjs/feathers/compare/v5.0.47...v5.0.48) (2026-08-11)
+
+### Bug Fixes
+
+- **authentication-oauth:** allow any port on loopback OAuth origins ([#3699](https://github.com/feathersjs/feathers/issues/3699)) ([1a58896](https://github.com/feathersjs/feathers/commit/1a58896a1d5b8a0cd54b86eab3751863895789f4)), closes [#3684](https://github.com/feathersjs/feathers/issues/3684)
+
+## [5.0.47](https://github.com/feathersjs/feathers/compare/v5.0.46...v5.0.47) (2026-08-10)
+
+**Note:** Version bump only for package @feathersjs/feathers
+
+## [5.0.46](https://github.com/feathersjs/feathers/compare/v5.0.45...v5.0.46) (2026-06-27)
+
+### Bug Fixes
+
+- **mongodb:** let objectid keyword fail validation ([#3691](https://github.com/feathersjs/feathers/issues/3691)) ([4e312b4](https://github.com/feathersjs/feathers/commit/4e312b49368817f2a2a9e7f9b42a12a1da47bff6))
+- Update all dependencies ([#3692](https://github.com/feathersjs/feathers/issues/3692)) ([d7e4cc9](https://github.com/feathersjs/feathers/commit/d7e4cc95e08805875a30cc2f9170fdd83707dd24))
+
+## [5.0.45](https://github.com/feathersjs/feathers/compare/v5.0.44...v5.0.45) (2026-06-04)
+
+### Bug Fixes
+
+- **commons:** skip prototype-polluting keys in \_.merge ([#3690](https://github.com/feathersjs/feathers/issues/3690)) ([28b3c03](https://github.com/feathersjs/feathers/commit/28b3c03c63bdbff53115fdaa46c56980e7942acc))
+
+## [5.0.44](https://github.com/feathersjs/feathers/compare/v5.0.43...v5.0.44) (2026-04-02)
+
+**Note:** Version bump only for package @feathersjs/feathers
+
 ## [5.0.43](https://github.com/feathersjs/feathers/compare/v5.0.42...v5.0.43) (2026-03-21)
 
 ### Bug Fixes

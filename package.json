@@ -45,6 +45,9 @@
   "optionalDependencies": {
     "@rollup/rollup-linux-x64-gnu": "^4.0.0"
   },
+  "overrides": {
+    "yargs": "17.7.3"
+  },
   "devDependencies": {
     "@featherscloud/pinion": "^0.5.4",
     "@typescript-eslint/eslint-plugin": "^7.8.0",

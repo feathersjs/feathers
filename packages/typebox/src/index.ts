@@ -140,27 +140,27 @@ export type TQueryProperty<
 export const queryProperty = <Def extends TSchema, Extension extends { [key: string]: TSchema }>(
   def: Def,
   extension: Extension
-): TQueryProperty<Def, Extension> =>
-  Type.Union([
-    def,
-    Type.Partial(
-      Type.Intersect(
-        [
-          Type.Object({
-            $gt: def,
-            $gte: def,
-            $lt: def,
-            $lte: def,
-            $ne: def,
-            $in: Type.Array(def),
-            $nin: Type.Array(def)
-          }),
-          Type.Object((extension || {}) as Extension)
-        ],
-        { additionalProperties: false }
-      )
-    )
-  ]) as any
+): TQueryProperty<Def, Extension> => {
+  const operators = Type.Partial(
+    Type.Intersect([
+      Type.Object({
+        $gt: def,
+        $gte: def,
+        $lt: def,
+        $lte: def,
+        $ne: def,
+        $in: Type.Array(def),
+        $nin: Type.Array(def)
+      }),
+      Type.Object((extension || {}) as Extension)
+    ])
+  )
+
+  // TypeBox v1 `Type.Partial` drops `additionalProperties`, so set it explicitly
+  Object.assign(operators, { additionalProperties: false })
+
+  return Type.Union([def, operators]) as any
+}
 
 // ------------------------------------------------------------------
 // QueryProperties: Symmetric Mapping, Return Never
@@ -187,7 +187,7 @@ export const queryProperties = <
   Extensions extends { [K in keyof Type['properties']]?: { [key: string]: TSchema } }
 >(
   definition: Type,
-  extensions: Extensions
+  extensions: Extensions = {} as Extensions
 ): TQueryProperties<Type, Extensions> => {
   const properties = Object.keys(definition.properties).reduce((res, key) => {
     const result = res as any
@@ -238,7 +238,7 @@ export const querySyntax = <
   Extensions extends { [K in keyof Type['properties']]?: { [key: string]: TSchema } }
 >(
   type: Type,
-  extensions: Extensions,
+  extensions: Extensions = {} as Extensions,
   options: TObjectOptions = { additionalProperties: false }
 ): TQuerySyntax<Type, Extensions> => {
   const propertySchema = queryProperties(type, extensions)
@@ -263,6 +263,6 @@ export const querySyntax = <
 // ------------------------------------------------------------------
 // ObjectSchemaId: Explicit Return
 // ------------------------------------------------------------------
-export type TObjectIdSchema = Type.TUnion<[Type.TString, Type.TObject<Type.TProperties>]>
+export type TObjectIdSchema = Type.TUnion<[Type.TString, Type.TUnsafe<object>]>
 export const ObjectIdSchema = (): TObjectIdSchema =>
-  Type.Union([Type.String({ objectid: true }), Type.Object({}, { additionalProperties: true })])
+  Type.Union([Type.String({ objectid: true }), Type.Unsafe<object>({ type: 'object', objectid: true })])

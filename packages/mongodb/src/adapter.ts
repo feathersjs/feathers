@@ -251,6 +251,10 @@ export class MongoDbAdapter<
   }
 
   async _get(id: AdapterId, params: ServiceParams = {} as ServiceParams): Promise<Result> {
+    if (id === null) {
+      throw new BadRequest(`Invalid id '${JSON.stringify(id)}'`)
+    }
+
     const {
       query,
       filters: { $select }

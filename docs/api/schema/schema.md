@@ -139,7 +139,9 @@ export type Message = FromSchema<
 
 ## Query Helpers
 
-Schema ships with a few helpers to automatically create schemas that comply with the [Feathers query syntax](../databases/querying.md) (like `$gt`, `$ne` etc.):
+Schema ships with a few helpers to automatically create schemas that comply with the [Feathers query syntax](../databases/querying.md) (like `$gt`, `$ne` etc.).
+
+When those schemas are used with [`validateQuery`](./validators.md#validatequery), they become the full allowlist for client queries: the adapter does not re-apply its built-in `$` operator sanitization. Always set `additionalProperties: false` (as in the examples below) and only allow operators your adapter supports. Omitting that keyword is not the same as setting it to `false` — Ajv will then accept unknown keys. See [Query validation replaces adapter sanitization](./validators.md#query-validation-replaces-adapter-sanitization).
 
 ### querySyntax
 
@@ -169,7 +171,7 @@ const userQuery: UserQuery = {
 }
 ```
 
-Additional special query properties [that are not already included in the query syntax](../databases/querying.md) like `$ilike` can be added like this:
+Additional operators that are [not already in the common query syntax](../databases/querying.md) (`$like`, `$regex`, …) are added per property. Only add operators your adapter supports. See [TypeBox querySyntax](./typebox.md#querysyntax) for more examples.
 
 ```ts
 import { querySyntax } from '@feathersjs/schema'
@@ -182,9 +184,7 @@ export const userQuerySchema = {
   properties: {
     ...querySyntax(userSchema.properties, {
       email: {
-        $ilike: {
-          type: 'string'
-        }
+        $ilike: { type: 'string' }
       }
     } as const)
   }

@@ -13,7 +13,7 @@ import {
   Location,
   exec
 } from '@featherscloud/pinion'
-import ts from 'typescript'
+import ts from 'typescript-compiler'
 import prettier, { Options as PrettierOptions } from 'prettier'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -303,6 +303,17 @@ export const install =
     const dependencyList = await getCallable(dependencies, ctx)
     const packageManager = await getCallable(packager, ctx)
     const flags = dev ? [packageManager === 'yarn' ? '--dev' : '--save-dev'] : []
+
+    if (packageManager === 'pnpm') {
+      // Approve only the build scripts required by SQLite and the CLI's TypeScript loader.
+      const buildDependencies = { sqlite3: 'sqlite3', '@feathersjs/cli': 'esbuild' }
+
+      for (const [dependency, buildDependency] of Object.entries(buildDependencies)) {
+        if (dependencyList.some((name) => name === dependency || name.startsWith(`${dependency}@`))) {
+          flags.push(`--allow-build=${buildDependency}`)
+        }
+      }
+    }
 
     return exec(packager, [packageManager === 'yarn' ? 'add' : 'install', ...dependencyList, ...flags])(ctx)
   }

@@ -42,7 +42,7 @@
   "scripts": {
     "prepublish": "npm run compile",
     "compile": "shx rm -rf lib/ && tsc",
-    "test": "npm run compile && mocha --config ../../.mocharc.json --require tsx --recursive test/**.test.ts test/**/*.test.ts"
+    "test": "npm run compile && mocha --config ../../.mocharc.json --recursive test/**.test.ts test/**/*.test.ts"
   },
   "directories": {
     "lib": "lib"
@@ -51,11 +51,11 @@
     "access": "public"
   },
   "dependencies": {
-    "@featherscloud/pinion": "^0.5.5",
-    "chalk": "^5.6.2",
-    "lodash": "^4.17.23",
-    "prettier": "^3.8.1",
-    "typescript": "^5.9.3"
+    "@featherscloud/pinion": "^0.5.7",
+    "chalk": "^6.0.1",
+    "lodash": "^4.18.1",
+    "prettier": "^3.10.2",
+    "typescript-compiler": "npm:typescript@^5.9.3"
   },
   "devDependencies": {
     "@feathersjs/adapter-commons": "^6.0.0-pre.0",
@@ -77,21 +77,22 @@
     "@feathersjs/transport-commons": "^6.0.0-pre.0",
     "@feathersjs/typebox": "^6.0.0-pre.0",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^25.1.0",
+    "@types/node": "^26.6.11",
     "@types/prettier": "^2.7.3",
-    "axios": "^1.13.4",
-    "knex": "^3.1.0",
-    "mocha": "^11.7.5",
-    "mongodb": "^7.0.0",
-    "mssql": "^12.2.0",
+    "axios": "^1.22.0",
+    "knex": "^3.3.0",
+    "mocha": "^12.0.3",
+    "mongodb": "^7.10.0",
+    "mssql": "^12.8.4",
     "mysql": "^2.18.1",
-    "pg": "^8.18.0",
+    "pg": "^8.23.1",
     "shx": "^0.4.0",
-    "sqlite3": "^5.1.7",
-    "tsx": "^4.21.0",
-    "type-fest": "^5.4.2",
-    "typebox": "^1.0.80",
-    "typescript": "^5.9.3"
+    "sqlite3": "^6.0.1",
+    "tsx": "^4.23.15",
+    "type-fest": "^6.0.3",
+    "typebox": "^1.4.7",
+    "typescript": "^5.9.3",
+    "@feathersjs/cli": "^6.0.0-pre.0"
   },
   "gitHead": "90caf635aec850550b9d37bea2762af959d9e8d5"
 }
