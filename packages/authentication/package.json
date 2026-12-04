@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/authentication",
   "description": "Add Authentication to your FeathersJS app.",
-  "version": "6.0.0-pre.0",
+  "version": "6.0.0-pre.1",
   "homepage": "https://feathersjs.com",
   "main": "lib/index.js",
   "type": "module",
@@ -53,12 +53,12 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/commons": "^6.0.0-pre.0",
-    "@feathersjs/errors": "^6.0.0-pre.0",
-    "@feathersjs/feathers": "^6.0.0-pre.0",
-    "@feathersjs/hooks": "^6.0.0-pre.0",
-    "@feathersjs/schema": "^6.0.0-pre.0",
-    "@feathersjs/transport-commons": "^6.0.0-pre.0",
+    "@feathersjs/commons": "^6.0.0-pre.1",
+    "@feathersjs/errors": "^6.0.0-pre.1",
+    "@feathersjs/feathers": "^6.0.0-pre.1",
+    "@feathersjs/hooks": "^6.0.0-pre.1",
+    "@feathersjs/schema": "^6.0.0-pre.1",
+    "@feathersjs/transport-commons": "^6.0.0-pre.1",
     "@types/jsonwebtoken": "^9.0.10",
     "jsonwebtoken": "^9.0.3",
     "lodash": "^4.18.1",
@@ -66,7 +66,7 @@
     "uuid": "^14.0.3"
   },
   "devDependencies": {
-    "@feathersjs/memory": "^6.0.0-pre.0",
+    "@feathersjs/memory": "^6.0.0-pre.1",
     "@types/lodash": "^4.17.28",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",

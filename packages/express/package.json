@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/express",
   "description": "Feathers Express framework bindings and REST provider",
-  "version": "6.0.0-pre.0",
+  "version": "6.0.0-pre.1",
   "homepage": "https://feathersjs.com",
   "main": "lib/index.js",
   "type": "module",
@@ -52,11 +52,11 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/authentication": "^6.0.0-pre.0",
-    "@feathersjs/commons": "^6.0.0-pre.0",
-    "@feathersjs/errors": "^6.0.0-pre.0",
-    "@feathersjs/feathers": "^6.0.0-pre.0",
-    "@feathersjs/transport-commons": "^6.0.0-pre.0",
+    "@feathersjs/authentication": "^6.0.0-pre.1",
+    "@feathersjs/commons": "^6.0.0-pre.1",
+    "@feathersjs/errors": "^6.0.0-pre.1",
+    "@feathersjs/feathers": "^6.0.0-pre.1",
+    "@feathersjs/transport-commons": "^6.0.0-pre.1",
     "@types/compression": "^1.8.1",
     "@types/cors": "^2.8.19",
     "compression": "^1.8.2",
@@ -64,8 +64,8 @@
     "express": "^5.3.0"
   },
   "devDependencies": {
-    "@feathersjs/authentication-local": "^6.0.0-pre.0",
-    "@feathersjs/tests": "^6.0.0-pre.0",
+    "@feathersjs/authentication-local": "^6.0.0-pre.1",
+    "@feathersjs/tests": "^6.0.0-pre.1",
     "@types/lodash": "^4.17.28",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",

@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/feathers",
   "description": "A framework for real-time applications and REST API with JavaScript and TypeScript",
-  "version": "6.0.0-pre.0",
+  "version": "6.0.0-pre.1",
   "homepage": "http://feathersjs.com",
   "repository": {
     "type": "git",
