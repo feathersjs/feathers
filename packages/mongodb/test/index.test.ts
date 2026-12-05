@@ -851,6 +851,30 @@ describe('Feathers MongoDB Service', () => {
     })
   })
 
+  describe('pipeline with string id', () => {
+    it('update, patch and remove the document when the id is a string', async () => {
+      const person = await app.service('people').create({ name: 'Pipeline', age: 20 })
+      const id = person._id.toString()
+
+      const updated = await app.service('people').update(id, { name: 'Updated', age: 21 }, { pipeline: [] })
+
+      assert.deepStrictEqual(updated, { _id: person._id, name: 'Updated', age: 21 })
+      assert.strictEqual((await app.service('people').get(id)).name, 'Updated')
+
+      const patched = await app.service('people').patch(id, { age: 22 }, { pipeline: [] })
+
+      assert.deepStrictEqual(patched, { _id: person._id, name: 'Updated', age: 22 })
+      assert.strictEqual((await app.service('people').get(id)).age, 22)
+
+      const removed = await app.service('people').remove(id, { pipeline: [] })
+
+      assert.deepStrictEqual(removed, { _id: person._id, name: 'Updated', age: 22 })
+      await assert.rejects(() => app.service('people').get(id), {
+        name: 'NotFound'
+      })
+    })
+  })
+
   describe('disabledOperators in _patch', () => {
     it('drops $rename by default', async () => {
       const person = await app.service('people').create({ name: 'Secure', age: 30 })
