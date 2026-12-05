@@ -6,6 +6,6 @@ Security fixes are released for the latest Feathers 5 (`dove`) version.
 
 ## Reporting a vulnerability
 
-Please do not report security vulnerabilities in public issues, discussions or Discord.
+We are no longer accepting private GitHub security reports since they have not lead to any active contributions to the project and the value of private disclosure has been greatly reduced.
 
-Report them privately through [GitHub's private vulnerability reporting](https://github.com/feathersjs/feathers/security/advisories/new). We will confirm the report, work on a fix in a private advisory, and credit you when the advisory is published unless you prefer otherwise.
+__If you found a security issue, please submit a pull request with tests and a fix for the issue. We will review and release in a timeline manner and then decide if a CVE needs to be issued.__
