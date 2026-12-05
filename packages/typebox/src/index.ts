@@ -174,7 +174,12 @@ export const querySyntax = <
 ) => {
   const propertySchema = queryProperties(type, extensions)
   const $or = Type.Array(propertySchema)
-  const $and = Type.Array(Type.Union([propertySchema, Type.Object({ $or })]))
+  // An `$and` item can contain properties and `$or` but nothing else. Not limiting
+  // additional properties here would let arbitrary (and potentially dangerous)
+  // operators like `$where` pass validation once an `$or` is present.
+  const $and = Type.Array(
+    Type.Object({ ...propertySchema.properties, $or: Type.Optional($or) }, { additionalProperties: false })
+  )
 
   return Type.Intersect(
     [
