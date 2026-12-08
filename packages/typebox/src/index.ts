@@ -174,7 +174,9 @@ export const querySyntax = <
 ) => {
   const propertySchema = queryProperties(type, extensions)
   const $or = Type.Array(propertySchema)
-  const $and = Type.Array(Type.Union([propertySchema, Type.Object({ $or })]))
+  const $and = Type.Array(
+    Type.Object({ ...propertySchema.properties, $or: Type.Optional($or) }, { additionalProperties: false })
+  )
 
   return Type.Intersect(
     [
