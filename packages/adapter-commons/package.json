@@ -1,6 +1,6 @@
 {
   "name": "@feathersjs/adapter-commons",
-  "version": "5.0.55",
+  "version": "5.0.56",
   "description": "Shared database adapter utility functions",
   "homepage": "https://feathersjs.com",
   "keywords": [
@@ -50,9 +50,9 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/commons": "^5.0.55",
-    "@feathersjs/errors": "^5.0.55",
-    "@feathersjs/feathers": "^5.0.55"
+    "@feathersjs/commons": "^5.0.56",
+    "@feathersjs/errors": "^5.0.56",
+    "@feathersjs/feathers": "^5.0.56"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
@@ -64,5 +64,5 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
-  "gitHead": "cc972d02f607b0af5516f57eb3ccc316d51e36c1"
+  "gitHead": "760aa6ff66d37998047aa41970e8668a94c18ba9"
 }

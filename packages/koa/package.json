@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/koa",
   "description": "Feathers KoaJS framework bindings and REST provider",
-  "version": "5.0.55",
+  "version": "5.0.56",
   "homepage": "https://feathersjs.com",
   "main": "lib/",
   "types": "lib/",
@@ -49,11 +49,11 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/authentication": "^5.0.55",
-    "@feathersjs/commons": "^5.0.55",
-    "@feathersjs/errors": "^5.0.55",
-    "@feathersjs/feathers": "^5.0.55",
-    "@feathersjs/transport-commons": "^5.0.55",
+    "@feathersjs/authentication": "^5.0.56",
+    "@feathersjs/commons": "^5.0.56",
+    "@feathersjs/errors": "^5.0.56",
+    "@feathersjs/feathers": "^5.0.56",
+    "@feathersjs/transport-commons": "^5.0.56",
     "@koa/cors": "^5.0.0",
     "@types/koa": "^3.0.3",
     "@types/koa-qs": "^2.0.5",
@@ -66,9 +66,9 @@
     "koa-static": "^5.0.0"
   },
   "devDependencies": {
-    "@feathersjs/authentication-local": "^5.0.55",
-    "@feathersjs/memory": "^5.0.55",
-    "@feathersjs/tests": "^5.0.55",
+    "@feathersjs/authentication-local": "^5.0.56",
+    "@feathersjs/memory": "^5.0.56",
+    "@feathersjs/tests": "^5.0.56",
     "@types/koa-compose": "^3.2.9",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",
@@ -78,5 +78,5 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
-  "gitHead": "cc972d02f607b0af5516f57eb3ccc316d51e36c1"
+  "gitHead": "760aa6ff66d37998047aa41970e8668a94c18ba9"
 }

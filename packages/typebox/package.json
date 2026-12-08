@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/typebox",
   "description": "TypeBox integration for @feathersjs/schema",
-  "version": "5.0.55",
+  "version": "5.0.56",
   "homepage": "https://feathersjs.com",
   "main": "lib/",
   "types": "lib/",
@@ -54,7 +54,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/schema": "^5.0.55",
+    "@feathersjs/schema": "^5.0.56",
     "@sinclair/typebox": "^0.25.0"
   },
   "devDependencies": {
@@ -64,5 +64,5 @@
     "shx": "^0.4.0",
     "typescript": "^5.9.3"
   },
-  "gitHead": "cc972d02f607b0af5516f57eb3ccc316d51e36c1"
+  "gitHead": "760aa6ff66d37998047aa41970e8668a94c18ba9"
 }

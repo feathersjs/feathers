@@ -1,6 +1,6 @@
 {
   "name": "@feathersjs/generators",
-  "version": "5.0.55",
+  "version": "5.0.56",
   "description": "Feathers CLI core generators, powered by Pinion",
   "homepage": "https://feathersjs.com",
   "keywords": [
@@ -59,24 +59,24 @@
     "typescript": "^5.9.3"
   },
   "devDependencies": {
-    "@feathersjs/adapter-commons": "^5.0.55",
-    "@feathersjs/authentication": "^5.0.55",
-    "@feathersjs/authentication-client": "^5.0.55",
-    "@feathersjs/authentication-local": "^5.0.55",
-    "@feathersjs/authentication-oauth": "^5.0.55",
-    "@feathersjs/cli": "^5.0.55",
-    "@feathersjs/configuration": "^5.0.55",
-    "@feathersjs/errors": "^5.0.55",
-    "@feathersjs/express": "^5.0.55",
-    "@feathersjs/feathers": "^5.0.55",
-    "@feathersjs/knex": "^5.0.55",
-    "@feathersjs/koa": "^5.0.55",
-    "@feathersjs/mongodb": "^5.0.55",
-    "@feathersjs/rest-client": "^5.0.55",
-    "@feathersjs/schema": "^5.0.55",
-    "@feathersjs/socketio": "^5.0.55",
-    "@feathersjs/transport-commons": "^5.0.55",
-    "@feathersjs/typebox": "^5.0.55",
+    "@feathersjs/adapter-commons": "^5.0.56",
+    "@feathersjs/authentication": "^5.0.56",
+    "@feathersjs/authentication-client": "^5.0.56",
+    "@feathersjs/authentication-local": "^5.0.56",
+    "@feathersjs/authentication-oauth": "^5.0.56",
+    "@feathersjs/cli": "^5.0.56",
+    "@feathersjs/configuration": "^5.0.56",
+    "@feathersjs/errors": "^5.0.56",
+    "@feathersjs/express": "^5.0.56",
+    "@feathersjs/feathers": "^5.0.56",
+    "@feathersjs/knex": "^5.0.56",
+    "@feathersjs/koa": "^5.0.56",
+    "@feathersjs/mongodb": "^5.0.56",
+    "@feathersjs/rest-client": "^5.0.56",
+    "@feathersjs/schema": "^5.0.56",
+    "@feathersjs/socketio": "^5.0.56",
+    "@feathersjs/transport-commons": "^5.0.56",
+    "@feathersjs/typebox": "^5.0.56",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",
     "@types/prettier": "^2.7.3",
@@ -93,5 +93,5 @@
     "type-fest": "^6.0.3",
     "typescript": "^5.9.3"
   },
-  "gitHead": "cc972d02f607b0af5516f57eb3ccc316d51e36c1"
+  "gitHead": "760aa6ff66d37998047aa41970e8668a94c18ba9"
 }

@@ -2,7 +2,7 @@
   "name": "@feathersjs/tests",
   "private": true,
   "description": "Feathers core module common tests",
-  "version": "5.0.55",
+  "version": "5.0.56",
   "homepage": "https://feathersjs.com",
   "main": "lib/",
   "types": "lib/",
@@ -49,7 +49,7 @@
     "lodash": "^4.18.1"
   },
   "devDependencies": {
-    "@feathersjs/feathers": "^5.0.55",
+    "@feathersjs/feathers": "^5.0.56",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",
     "mocha": "^12.0.3",
