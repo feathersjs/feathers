@@ -55,7 +55,7 @@
     "@feathersjs/feathers": "^5.0.56",
     "@feathersjs/transport-commons": "^5.0.56",
     "@koa/cors": "^5.0.0",
-    "@types/koa": "^3.0.3",
+    "@types/koa": "^3.0.4",
     "@types/koa-qs": "^2.0.5",
     "@types/koa-static": "^4.0.4",
     "@types/koa__cors": "^5.0.1",
@@ -78,5 +78,5 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
-  "gitHead": "760aa6ff66d37998047aa41970e8668a94c18ba9"
+  "gitHead": "198c9fe8b6a2af90a42759c910b1eedf893c0a05"
 }

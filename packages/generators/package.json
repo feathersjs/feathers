@@ -55,7 +55,7 @@
     "@featherscloud/pinion": "^0.5.7",
     "chalk": "^6.0.1",
     "lodash": "^4.18.1",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "^5.9.3"
   },
   "devDependencies": {
@@ -93,5 +93,5 @@
     "type-fest": "^6.0.3",
     "typescript": "^5.9.3"
   },
-  "gitHead": "760aa6ff66d37998047aa41970e8668a94c18ba9"
+  "gitHead": "198c9fe8b6a2af90a42759c910b1eedf893c0a05"
 }

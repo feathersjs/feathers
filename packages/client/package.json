@@ -71,8 +71,8 @@
     "ts-loader": "^9.6.2",
     "typescript": "^5.9.3",
     "webpack": "^5.113.0",
-    "webpack-cli": "^7.3.1",
+    "webpack-cli": "^7.3.2",
     "webpack-merge": "^6.0.1"
   },
-  "gitHead": "760aa6ff66d37998047aa41970e8668a94c18ba9"
+  "gitHead": "198c9fe8b6a2af90a42759c910b1eedf893c0a05"
 }
