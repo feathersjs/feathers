@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.0.55](https://github.com/feathersjs/feathers/compare/v5.0.54...v5.0.55) (2026-12-08)
+
+### Bug Fixes
+
+- **mongodb:** Convert string ids in pipeline update, patch and remove ([#3743](https://github.com/feathersjs/feathers/issues/3743)) ([5888884](https://github.com/feathersjs/feathers/commit/5888884542ea2ff93ea7936165b1f15d2f7bdd2f))
+
 ## [5.0.54](https://github.com/feathersjs/feathers/compare/v5.0.53...v5.0.54) (2026-12-03)
 
 ### Bug Fixes
