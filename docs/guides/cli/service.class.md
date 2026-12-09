@@ -8,7 +8,7 @@ The `<service>.class` file exports the [service class or object](../../api/servi
 
 ## Database services
 
-When using a database, the service class will be extended from the [Feathers database adapter service](../../api/databases/common.md). Like any class, existing methods can be overriden or you can add your own methods (which can also be made available externally [as custom methods when registering the service](./service.md#registration)).
+When using a database, the service class will be extended from the [Feathers database adapter service](../../api/databases/common.md). Like any class, existing methods can be overridden or you can add your own methods (which can also be made available externally [as custom methods when registering the service](./service.md#registration)).
 
 <LanguageBlock global-id="ts">
 

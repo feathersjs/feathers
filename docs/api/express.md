@@ -560,7 +560,7 @@ app.use(
 )
 ```
 
-When clicking a normal link, web browsers do _not_ send the appropriate header. In order to initate an authenticated request to a middleware from a browser link, there are two options. One is using a session which is described in the [Server Side rendering guide](../cookbook/express/view-engine.md), another is to add the JWT access token to the query string and mapping it to an authentication request:
+When clicking a normal link, web browsers do _not_ send the appropriate header. In order to initiate an authenticated request to a middleware from a browser link, there are two options. One is using a session which is described in the [Server Side rendering guide](../cookbook/express/view-engine.md), another is to add the JWT access token to the query string and mapping it to an authentication request:
 
 ```ts
 import { authenticate } from '@feathersjs/express'
