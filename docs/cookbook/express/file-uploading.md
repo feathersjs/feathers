@@ -232,7 +232,7 @@ app.use('/uploads',
 
     // multer parses the file named 'uri'.
     // Without extra params the data is
-    // temporarely kept in memory
+    // temporarily kept in memory
     multipartMiddleware.single('uri'),
 
     // another middleware, this time to
