@@ -1,6 +1,6 @@
 import assert from 'assert'
 import { hooks } from '@feathersjs/hooks'
-import { feathers, ServiceInterface, Application, HookContext, NextFunction } from '../src'
+import { feathers, ServiceInterface, Application, HookContext, NextFunction, Paginated } from '../src'
 
 interface Todo {
   id: number
@@ -31,6 +31,22 @@ class TodoService implements ServiceInterface<Todo, TodoData> {
     this.todos.push(todo)
 
     return todo
+  }
+
+  async get(id: number) {
+    return this.todos.find((todo) => todo.id === id) as Todo
+  }
+
+  async update(id: number, data: TodoData) {
+    return { id, completed: false, message: data.message }
+  }
+
+  async patch(id: number, data: Partial<TodoData>) {
+    return { id, completed: data.completed || false, message: data.message || '' }
+  }
+
+  async remove(id: number) {
+    return this.todos.find((todo) => todo.id === id) as Todo
   }
 
   async setup(app: Application) {
@@ -108,6 +124,52 @@ describe('Feathers typings', () => {
           await next()
         },
         myHook
+      ]
+    })
+  })
+
+  it('narrows `context.result` per method (#3624)', async () => {
+    const app = feathers<{ todos: TodoService }>()
+
+    app.use('todos', new TodoService())
+
+    const service = app.service('todos')
+
+    service.hooks({
+      create: [
+        async (context, next) => {
+          // `create` can never return a paginated result and - with
+          // `strictNullChecks` - `result` is not `undefined`
+          const created: Todo = context.result
+          // @ts-expect-error - `create` result is never `Paginated<Todo>`
+          const paginated: Paginated<Todo> = context.result
+          // @ts-expect-error - `create` result is never `undefined`
+          const missing: undefined = context.result
+
+          assert.ok(created)
+          assert.strictEqual(paginated, undefined)
+          assert.strictEqual(missing, undefined)
+          await next()
+        }
+      ],
+      get: [
+        async (context, next) => {
+          const todo: Todo = context.result
+          // @ts-expect-error - `get` result is never `Paginated<Todo>`
+          const paginated: Paginated<Todo> = context.result
+
+          assert.ok(todo)
+          assert.strictEqual(paginated, undefined)
+          await next()
+        }
+      ],
+      find: [
+        async (context, next) => {
+          const result: Paginated<Todo> | Todo[] = context.result
+
+          assert.ok(result)
+          await next()
+        }
       ]
     })
   })

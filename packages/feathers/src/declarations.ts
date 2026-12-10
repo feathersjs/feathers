@@ -196,6 +196,60 @@ export type ServiceGenericType<S> = S extends ServiceInterface<infer T> ? T : an
 export type ServiceGenericData<S> = S extends ServiceInterface<infer _T, infer D> ? D : any
 export type ServiceGenericParams<S> = S extends ServiceInterface<infer _T, infer _D, infer P> ? P : any
 
+type ContainsAny<T> = 0 extends 1 & T
+  ? true
+  : T extends readonly any[]
+    ? 0 extends 1 & T[number]
+      ? true
+      : false
+    : false
+
+export type ServiceMethodResult<S, M extends string> = 0 extends 1 & S
+  ? any
+  : string extends M
+    ? any
+    : ContainsAny<S> extends true
+      ? any
+      : S extends { [K in M]: (...args: any[]) => infer R }
+        ? Awaited<R> extends infer Result
+          ? // Guarded (hook-enabled) overloads resolve to the hook context
+            // itself. Those are not service results so fall back to `any`. The
+            // same applies when the service result type itself is `any` (e.g.
+            // the generic `Service` type) which would otherwise narrow to `any[]`.
+            Result extends { result: any }
+            ? any
+            : ContainsAny<Result> extends true
+              ? any
+              : // The last overload of the standard service methods resolves
+                // to the multi (array) result. For methods that can return a
+                // single result, widen an array result to include its element
+                // type as well so single creates/updates/patches/removes are
+                // typed correctly.
+                Result extends readonly (infer Element)[]
+                ? M extends 'find' | 'get'
+                  ? Result
+                  : Result | Element
+                : Result
+          : any
+        : any
+
+/**
+ * The widest possible `result` of a service method call. Used when no
+ * specific method is given which - unlike the result of an actual method
+ * call - may be paginated (only `find` can return a paginated result).
+ * Intersected with a record type so that untyped property assignments
+ * (e.g. in `all` hooks) keep working.
+ */
+export type ServiceGenericResult<S> = ServiceGenericType<S> & Record<string, any>
+
+export type HookContextResult<S, M extends string> = 0 extends 1 & S
+  ? any
+  : string extends M
+    ? ServiceGenericResult<S> | undefined
+    : M extends 'find' | 'get' | 'create' | 'update' | 'patch' | 'remove'
+      ? ServiceMethodResult<S, M>
+      : ServiceGenericResult<S> | undefined
+
 export interface FeathersApplication<Services = any, Settings = any> {
   /**
    * The Feathers application version
@@ -360,7 +414,12 @@ export type HookType = 'before' | 'after' | 'error' | 'around'
 
 type Serv<FA> = FA extends Application<infer S> ? S : never
 
-export interface HookContext<A = Application, S = any> extends BaseHookContext<ServiceGenericType<S>> {
+export interface HookContext<
+  A = Application,
+  S = any,
+  M extends string = string,
+  R = HookContextResult<S, M>
+> extends BaseHookContext<R> {
   /**
    * A read only property that contains the Feathers application object. This can be used to
    * retrieve other services (via context.app.service('name')) or configuration values.
@@ -419,13 +478,13 @@ export interface HookContext<A = Application, S = any> extends BaseHookContext<S
    * - A before hook to skip the actual service method (database) call
    * - An error hook to swallow the error and return a result instead
    */
-  result?: ServiceGenericType<S>
+  result: R
   /**
    * A writeable, optional property and contains a 'safe' version of the data that
    * should be sent to any client. If context.dispatch has not been set context.result
    * will be sent to the client instead.
    */
-  dispatch?: ServiceGenericType<S>
+  dispatch?: R
   /**
    * A writeable, optional property that allows to override the standard HTTP status
    * code that should be returned.
@@ -444,27 +503,27 @@ export interface HookContext<A = Application, S = any> extends BaseHookContext<S
 }
 
 // Regular hook typings
-export type HookFunction<A = Application, S = Service> = (
+export type HookFunction<A = Application, S = Service, M extends string = string> = (
   this: S,
-  context: HookContext<A, S>
-) => Promise<HookContext<Application, S> | void> | HookContext<Application, S> | void
+  context: HookContext<A, S, M>
+) => Promise<HookContext<Application, S, M> | void> | HookContext<Application, S, M> | void
 
-export type Hook<A = Application, S = Service> = HookFunction<A, S>
+export type Hook<A = Application, S = Service, M extends string = string> = HookFunction<A, S, M>
 
 type HookMethodMap<A, S> = {
-  [L in keyof S]?: SelfOrArray<HookFunction<A, S>>
+  [L in keyof S]?: SelfOrArray<HookFunction<A, S, L & string>>
 } & { all?: SelfOrArray<HookFunction<A, S>> }
 
 type HookTypeMap<A, S> = SelfOrArray<HookFunction<A, S>> | HookMethodMap<A, S>
 
 // New @feathersjs/hook typings
-export type AroundHookFunction<A = Application, S = Service> = (
-  context: HookContext<A, S>,
+export type AroundHookFunction<A = Application, S = Service, M extends string = string> = (
+  context: HookContext<A, S, M>,
   next: NextFunction
 ) => Promise<void>
 
 export type AroundHookMap<A, S> = {
-  [L in keyof S]?: AroundHookFunction<A, S>[]
+  [L in keyof S]?: AroundHookFunction<A, S, L & string>[]
 } & { all?: AroundHookFunction<A, S>[] }
 
 export type HookMap<A, S> = {
