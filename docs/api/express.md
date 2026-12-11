@@ -51,6 +51,16 @@ Note that `@feathersjs/express` also exposes the Express [built-in middleware](#
 
 `express(app, expressApp) -> app` allows to extend an existing Express application with the Feathers application `app`.
 
+`expressApp` can also be an Express compatible application, for example [ultimate-express](https://github.com/dimdenGD/ultimate-express) or [fulmine.js](https://github.com/nigrosimone/fulmine.js). They are built on uWebSockets.js, and [Socket.io](./socketio.md#using-uwebsockets-js) attaches to them automatically.
+
+```ts
+import { feathers } from '@feathersjs/feathers'
+import express from '@feathersjs/express'
+import ultimateExpress from 'ultimate-express'
+
+const app = express(feathers(), ultimateExpress())
+```
+
 ## express()
 
 If no Feathers application is passed, `express() -> app` returns a plain Express application just like a normal call to Express would.
@@ -524,7 +534,7 @@ The following options can be passed when creating a new error handler:
 
 ### authenticate()
 
-`express.authenticate(...strategies)` allows to protect an Express middleware with an [authentication service](./authentication/service.md) that has [strategies](./authentication/strategy.md) registered that can parse HTTP headers. It will set the authentication information on the `req` object (e.g. `req.user`). The following example protects the `/hello` endpoint with the JWT strategy (so the `Authorization: Bearer <JWT>` header needs to be set) and uses the user email to render the message:
+`express.authenticate(...strategies)` allows to protect an Express middleware with an [authentication service](./authentication/service.md) that has [strategies](./authentication/strategy.md) registered that can parse HTTP headers. It will set the authentication information on the `req.feathers` object (e.g. `req.feathers.user`). The following example protects the `/hello` endpoint with the JWT strategy (so the `Authorization: Bearer <JWT>` header needs to be set) and uses the user email to render the message:
 
 ```ts
 import { authenticate } from '@feathersjs/express'

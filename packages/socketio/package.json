@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/socketio",
   "description": "The Feathers Socket.io real-time API provider",
-  "version": "5.0.27",
+  "version": "5.0.56",
   "homepage": "https://feathersjs.com",
   "main": "lib/",
   "types": "lib/",
@@ -53,22 +53,22 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/commons": "^5.0.27",
-    "@feathersjs/feathers": "^5.0.27",
-    "@feathersjs/transport-commons": "^5.0.27",
-    "socket.io": "^4.7.5"
+    "@feathersjs/commons": "^5.0.56",
+    "@feathersjs/feathers": "^5.0.56",
+    "@feathersjs/transport-commons": "^5.0.56",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "@feathersjs/express": "^5.0.27",
-    "@feathersjs/memory": "^5.0.27",
-    "@feathersjs/tests": "^5.0.27",
-    "@types/mocha": "^10.0.6",
-    "@types/node": "^20.12.8",
-    "lodash": "^4.17.21",
-    "mocha": "^10.4.0",
-    "shx": "^0.3.4",
-    "socket.io-client": "^4.7.5",
-    "typescript": "^5.4.5"
+    "@feathersjs/express": "^5.0.56",
+    "@feathersjs/memory": "^5.0.56",
+    "@feathersjs/tests": "^5.0.56",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^26.6.11",
+    "lodash": "^4.18.1",
+    "mocha": "^12.0.3",
+    "shx": "^0.4.0",
+    "socket.io-client": "^4.8.4",
+    "typescript": "^5.9.3"
   },
-  "gitHead": "90caf635aec850550b9d37bea2762af959d9e8d5"
+  "gitHead": "198c9fe8b6a2af90a42759c910b1eedf893c0a05"
 }

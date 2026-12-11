@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/schema",
   "description": "A common data schema definition format",
-  "version": "5.0.27",
+  "version": "5.0.56",
   "homepage": "https://feathersjs.com",
   "main": "lib/",
   "types": "lib/",
@@ -54,27 +54,27 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/adapter-commons": "^5.0.27",
-    "@feathersjs/commons": "^5.0.27",
-    "@feathersjs/errors": "^5.0.27",
-    "@feathersjs/feathers": "^5.0.27",
+    "@feathersjs/adapter-commons": "^5.0.56",
+    "@feathersjs/commons": "^5.0.56",
+    "@feathersjs/errors": "^5.0.56",
+    "@feathersjs/feathers": "^5.0.56",
     "@feathersjs/hooks": "^0.9.0",
     "@types/json-schema": "^7.0.15",
-    "ajv": "^8.13.0",
+    "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
-    "json-schema-to-ts": "^3.0.1"
+    "json-schema-to-ts": "^3.1.1"
   },
   "devDependencies": {
-    "@feathersjs/memory": "^5.0.27",
-    "@types/mocha": "^10.0.6",
-    "@types/node": "^20.12.8",
+    "@feathersjs/memory": "^5.0.56",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^26.6.11",
     "ajv-formats": "^3.0.1",
-    "mocha": "^10.4.0",
-    "shx": "^0.3.4",
-    "typescript": "^5.4.3"
+    "mocha": "^12.0.3",
+    "shx": "^0.4.0",
+    "typescript": "^5.4.5"
   },
   "peerDependencies": {
-    "typescript": ">=5.4"
+    "typescript": ">=5.0"
   },
-  "gitHead": "90caf635aec850550b9d37bea2762af959d9e8d5"
+  "gitHead": "198c9fe8b6a2af90a42759c910b1eedf893c0a05"
 }

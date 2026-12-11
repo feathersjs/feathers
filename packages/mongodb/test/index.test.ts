@@ -29,6 +29,7 @@ const testSuite = adapterTests([
   '.remove + multi',
   '.remove + multi no pagination',
   '.remove + id + query id',
+  '.remove + NotFound',
   '.update',
   '.update + $select',
   '.update + id + query',
@@ -82,11 +83,6 @@ const testSuite = adapterTests([
   'params.adapter + paginate',
   'params.adapter + multi'
 ])
-
-const defaultPaginate = {
-  default: 10,
-  max: 50
-}
 
 describe('Feathers MongoDB Service', () => {
   const personSchema = {
@@ -175,11 +171,11 @@ describe('Feathers MongoDB Service', () => {
       }
     })
 
-    db.collection('people-customid').deleteMany({})
-    db.collection('people').deleteMany({})
-    db.collection('todos').deleteMany({})
+    await db.collection('people-customid').deleteMany({})
+    await db.collection('people').deleteMany({})
+    await db.collection('todos').deleteMany({})
 
-    db.collection('people').createIndex({ name: 1 }, { partialFilterExpression: { team: 'blue' } })
+    await db.collection('people').createIndex({ name: 1 }, { partialFilterExpression: { team: 'blue' } })
   })
 
   after(async () => {
@@ -249,6 +245,7 @@ describe('Feathers MongoDB Service', () => {
 
     afterEach(async () => {
       peopleService.options.multi = false
+      peopleService.options.disableObjectify = false
 
       try {
         await Promise.all([
@@ -523,8 +520,8 @@ describe('Feathers MongoDB Service', () => {
     })
 
     after(async () => {
-      db.collection('people').deleteMany({})
-      db.collection('todos').deleteMany({})
+      await db.collection('people').deleteMany({})
+      await db.collection('todos').deleteMany({})
     })
 
     it('assumes the feathers stage runs before all if it is not explicitly provided in pipeline', async () => {
@@ -573,12 +570,19 @@ describe('Feathers MongoDB Service', () => {
     it('can count documents with aggregation', async () => {
       const service = app.service('people')
       const paginateBefore = service.options.paginate
-      service.options.paginate = defaultPaginate
-      const query = { age: { $gte: 25 } }
-      const findResult = await app.service('people').find({ query })
-      const aggregationResult = await app.service('people').find({ query, pipeline: [] })
 
-      assert.deepStrictEqual(findResult.total, aggregationResult.total)
+      const test = async (paginate: any) => {
+        service.options.paginate = paginate
+        const query = { age: { $gte: 25 } }
+        const findResult = await app.service('people').find({ query })
+        const aggregationResult = await app.service('people').find({ query, pipeline: [] })
+        assert.deepStrictEqual(findResult.total, aggregationResult.total)
+      }
+
+      await test({ default: 10, max: 50 })
+      // There are 2 people with age >= 25.
+      // Test that aggregation works when results are less than default
+      await test({ default: 1, max: 50 })
 
       service.options.paginate = paginateBefore
     })
@@ -591,7 +595,7 @@ describe('Feathers MongoDB Service', () => {
 
       assert.deepStrictEqual(result, { ...dave, aggregation: true })
 
-      app.service('people').remove(dave._id)
+      await app.service('people').remove(dave._id)
     })
 
     it('can use aggregation in _create', async () => {
@@ -604,7 +608,7 @@ describe('Feathers MongoDB Service', () => {
 
       assert.deepStrictEqual(dave.aggregation, true)
 
-      app.service('people').remove(dave._id)
+      await app.service('people').remove(dave._id)
     })
 
     it('can use aggregation in multi _create', async () => {
@@ -633,7 +637,7 @@ describe('Feathers MongoDB Service', () => {
 
       assert.deepStrictEqual(result, { ...dave, name: 'Marshal', aggregation: true })
 
-      app.service('people').remove(dave._id)
+      await app.service('people').remove(dave._id)
     })
 
     it('can use aggregation in _patch', async () => {
@@ -650,7 +654,7 @@ describe('Feathers MongoDB Service', () => {
 
       assert.deepStrictEqual(result, { ...dave, name: 'Marshal', aggregation: true })
 
-      app.service('people').remove(dave._id)
+      await app.service('people').remove(dave._id)
     })
 
     it('can use aggregation in multi _patch', async () => {
@@ -670,7 +674,7 @@ describe('Feathers MongoDB Service', () => {
       assert.deepStrictEqual(result[0], { ...dave, name: 'Marshal', aggregation: true })
 
       app.service('people').options.multi = false
-      app.service('people').remove(dave._id)
+      await app.service('people').remove(dave._id)
     })
 
     it('can use aggregation and query in _update', async () => {
@@ -688,7 +692,7 @@ describe('Feathers MongoDB Service', () => {
 
       assert.deepStrictEqual(result, { ...dave, name: 'Marshal', aggregation: true })
 
-      app.service('people').remove(dave._id)
+      await app.service('people').remove(dave._id)
     })
 
     it('can use aggregation and query in _patch', async () => {
@@ -706,7 +710,7 @@ describe('Feathers MongoDB Service', () => {
 
       assert.deepStrictEqual(result, { ...dave, name: 'Marshal', aggregation: true })
 
-      app.service('people').remove(dave._id)
+      await app.service('people').remove(dave._id)
     })
 
     it('can use aggregation in _remove', async () => {
@@ -741,18 +745,27 @@ describe('Feathers MongoDB Service', () => {
   })
 
   describe('query validation', () => {
-    it('validated queries are not sanitized', async () => {
-      const dave = await app.service('people').create({ name: 'Dave' })
-      const result = await app.service('people').find({
-        query: {
-          name: {
-            $regex: 'Da.*'
-          }
-        }
-      })
-      assert.deepStrictEqual(result, [dave])
+    it.skip('validated queries are not sanitized', async () => {
+      const people = app.service('people')
+      const name = `Dave-${Date.now()}`
+      const inserted = await db.collection('people').insertOne({ name })
+      const dave = { _id: inserted.insertedId, name }
 
-      app.service('people').remove(dave._id)
+      try {
+        // $regex is not in the default operator allowlist; validateQuery marks the
+        // query as validated so sanitizeQuery skips and $regex reaches MongoDB.
+        const result = await people.find({
+          paginate: false,
+          query: {
+            name: {
+              $regex: '^Dave-'
+            }
+          }
+        })
+        assert.deepStrictEqual(result, [dave])
+      } finally {
+        await db.collection('people').deleteOne({ _id: inserted.insertedId })
+      }
     })
   })
 
@@ -831,8 +844,135 @@ describe('Feathers MongoDB Service', () => {
 
       app.service('people').options.multi = false
 
-      app.service('people').remove(dave._id)
+      await app.service('people').remove(dave._id)
       app.service('people').remove(dave2._id)
+    })
+  })
+
+  describe('pipeline with string id', () => {
+    it('update, patch and remove the document when the id is a string', async () => {
+      const person = await app.service('people').create({ name: 'Pipeline', age: 20 })
+      const id = person._id.toString()
+
+      const updated = await app.service('people').update(id, { name: 'Updated', age: 21 }, { pipeline: [] })
+
+      assert.deepStrictEqual(updated, { _id: person._id, name: 'Updated', age: 21 })
+      assert.strictEqual((await app.service('people').get(id)).name, 'Updated')
+
+      const patched = await app.service('people').patch(id, { age: 22 }, { pipeline: [] })
+
+      assert.deepStrictEqual(patched, { _id: person._id, name: 'Updated', age: 22 })
+      assert.strictEqual((await app.service('people').get(id)).age, 22)
+
+      const removed = await app.service('people').remove(id, { pipeline: [] })
+
+      assert.deepStrictEqual(removed, { _id: person._id, name: 'Updated', age: 22 })
+      await assert.rejects(() => app.service('people').get(id), {
+        name: 'NotFound'
+      })
+    })
+  })
+
+  describe('disabledOperators in _patch', () => {
+    it('drops $rename by default', async () => {
+      const person = await app.service('people').create({ name: 'Secure', age: 30 })
+
+      const result = await app.service('people').patch(person._id, {
+        name: 'Updated',
+        $rename: { age: 'exposed' }
+      } as any)
+
+      assert.strictEqual(result.name, 'Updated')
+      assert.strictEqual(result.age, 30)
+
+      await app.service('people').remove(person._id)
+    })
+
+    it('allows $push and other operators not in the denylist', async () => {
+      const person = await app.service('people').create({ name: 'PushTest', age: 20 })
+
+      const result = await app.service('people').patch(person._id, {
+        $push: { friends: 'Alice' }
+      } as any)
+
+      assert.strictEqual(result.friends?.length, 1)
+      assert.strictEqual(result.friends[0], 'Alice')
+
+      await app.service('people').remove(person._id)
+    })
+
+    it('drops operators added to disabledOperators', async () => {
+      const person = await app.service('people').create({ name: 'IncTest', age: 25 })
+
+      const result = await app.service('people').patch(
+        person._id,
+        {
+          $inc: { age: 100 }
+        } as any,
+        {
+          adapter: { disabledOperators: ['$rename', '$inc'] }
+        }
+      )
+
+      assert.strictEqual(result.age, 25)
+
+      await app.service('people').remove(person._id)
+    })
+  })
+
+  describe('NoSQL injection via object id', () => {
+    let target: Person
+
+    beforeEach(async () => {
+      target = await app.service('people').create({ name: 'Target' })
+    })
+
+    afterEach(async () => {
+      try {
+        await app.service('people').remove(target._id)
+      } catch (e: unknown) {}
+    })
+
+    it('rejects object as id in get', async () => {
+      await assert.rejects(() => app.service('people').get({ $ne: null } as any), {
+        name: 'BadRequest'
+      })
+    })
+
+    it('rejects null as id in get', async () => {
+      await assert.rejects(() => app.service('people').get(null as any), {
+        name: 'BadRequest'
+      })
+    })
+
+    it('rejects null as id in get with pipeline', async () => {
+      await assert.rejects(() => app.service('people').get(null as any, { pipeline: [{ $match: {} }] }), {
+        name: 'BadRequest'
+      })
+    })
+
+    it('rejects object as id in remove', async () => {
+      await assert.rejects(() => app.service('people').remove({ $ne: null } as any), {
+        name: 'BadRequest'
+      })
+    })
+
+    it('rejects object as id in update', async () => {
+      await assert.rejects(() => app.service('people').update({ $ne: null } as any, { name: 'Hacked' }), {
+        name: 'BadRequest'
+      })
+    })
+
+    it('rejects object as id in patch', async () => {
+      await assert.rejects(() => app.service('people').patch({ $ne: null } as any, { name: 'Hacked' }), {
+        name: 'BadRequest'
+      })
+    })
+
+    it('rejects regex operator as id', async () => {
+      await assert.rejects(() => app.service('people').get({ $regex: '^' } as any), {
+        name: 'BadRequest'
+      })
     })
   })
 

@@ -89,7 +89,7 @@ describe('objectid keyword', () => {
     assert.equal(typeof data.otherId, 'string')
   })
 
-  it('fails on invalid objectids', async () => {
+  it('fails validation on invalid objectids', async () => {
     const schema = {
       type: 'object',
       properties: {
@@ -104,6 +104,61 @@ describe('objectid keyword', () => {
     }
     assert.equal(typeof data._id, 'string')
 
-    assert.throws(() => validate(data), /invalid objectid for property "_id"/)
+    assert.equal(validate(data), false)
+    assert.equal(validate.errors?.[0].keyword, 'objectid')
+  })
+
+  it('accepts ObjectId instances', async () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        _id: { type: 'object', objectid: true }
+      },
+      additionalProperties: false
+    }
+    const validate = validator.compile(schema)
+    const data = { _id: new ObjectId() }
+
+    assert.equal(validate(data), true)
+    assert.ok(data._id instanceof ObjectId)
+  })
+
+  it('rejects operator objects that are not ObjectId instances', async () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        _id: { type: 'object', objectid: true }
+      },
+      additionalProperties: false
+    }
+    const validate = validator.compile(schema)
+
+    assert.equal(validate({ _id: { $where: '1==1' } }), false)
+    assert.equal(validate.errors?.[0].keyword, 'objectid')
+    assert.equal(validate({ _id: { $ne: null } }), false)
+    assert.equal(validate({ _id: { $regex: '.*' } }), false)
+    assert.equal(validate({ _id: { _bsontype: 'ObjectId' } }), false)
+    assert.equal(validate({ _id: { _bsontype: 'ObjectId', $where: '1==1' } }), false)
+  })
+
+  it('continues validating nullable unions when an objectid branch fails', async () => {
+    const nullableValidator = new Ajv({ coerceTypes: true, useDefaults: true })
+    nullableValidator.addKeyword(keywordObjectId)
+
+    const schema: any = {
+      type: 'object',
+      properties: {
+        refId: {
+          anyOf: [{ type: 'string', objectid: true }, { type: 'null' }],
+          default: null
+        }
+      },
+      additionalProperties: false
+    }
+    const validate = nullableValidator.compile(schema)
+    const data: { refId?: ObjectId | null } = {}
+
+    assert.equal(validate(data), true)
+    assert.equal(data.refId, null)
   })
 })

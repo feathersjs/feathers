@@ -207,6 +207,7 @@ export const querySyntax = <
     },
     $sort: {
       type: 'object',
+      additionalProperties: false,
       properties: keys.reduce(
         (res, key) => {
           const result = res as any
@@ -239,6 +240,6 @@ export const ObjectIdSchema = () =>
   ({
     anyOf: [
       { type: 'string', objectid: true },
-      { type: 'object', properties: {}, additionalProperties: true }
+      { type: 'object', objectid: true }
     ]
   }) as const
