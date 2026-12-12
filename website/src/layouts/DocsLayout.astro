@@ -1,0 +1,85 @@
+---
+import BaseLayout from './BaseLayout.astro'
+import DocsSearchTrigger from '../components/DocsSearchTrigger.astro'
+import DocsSidebar from '../components/DocsSidebar.astro'
+import FooterMain from '../components/FooterMain.astro'
+import Icon from '../components/Icon.astro'
+import TableOfContents from '../components/TableOfContents.astro'
+import TopNav from '../components/TopNav.astro'
+
+interface Heading {
+  depth: number
+  slug: string
+  text: string
+}
+
+interface Props {
+  title: string
+  description?: string
+  headings: Heading[]
+  tocTitle?: string
+}
+
+const { title, description, headings, tocTitle = title } = Astro.props
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="bg-base-200">
+    <div class="relative mx-auto max-w-328">
+      <TopNav class="mx-auto max-w-328 border-b border-b-base-100/20" />
+
+      <div class="drawer lg:drawer-open">
+        <input id="docs-drawer" type="checkbox" class="drawer-toggle" />
+
+        <div class="drawer-side z-40">
+          <label for="docs-drawer" class="drawer-overlay" aria-label="Close sidebar"></label>
+          <DocsSidebar />
+        </div>
+
+        <div class="drawer-content">
+          <div class="sticky top-0 z-10 flex h-16 w-full items-center p-2 md:px-4 lg:hidden">
+            <div class="flex grow items-center gap-2">
+              <label for="docs-drawer" class="btn btn-square lg:hidden" aria-label="Open sidebar">
+                <Icon name="heroicons-outline:menu-alt-2" class="w-5 h-5" />
+              </label>
+
+              <DocsSearchTrigger class="grow" />
+            </div>
+
+            <div class="ml-2 flex items-center md:ml-6">
+              <details class="dropdown dropdown-end z-20 md:hidden">
+                <summary class="btn btn-square" aria-label="Table of contents">
+                  <Icon name="heroicons-outline:menu-alt-3" class="w-5 h-5 pointer-events-none" />
+                </summary>
+                <div
+                  class="dropdown-content z-10 mt-1 max-h-[80vh] w-80 overflow-y-auto rounded-lg bg-base-300 shadow-xl"
+                >
+                  <TableOfContents headings={headings} title={tocTitle} class="bg-base-300" />
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 pb-32">
+            <div class="col-span-4 flex flex-col overflow-hidden md:col-span-3">
+              <article
+                class="prose mx-auto w-full max-w-full px-3 pt-6 lg:px-6"
+                data-pagefind-body
+              >
+                <slot />
+              </article>
+            </div>
+
+            <div id="right-sidebar" class="col-span-1 md:pr-6">
+              <div class="hidden md:sticky md:top-16 md:block">
+                <TableOfContents headings={headings} title={tocTitle} class="overflow-hidden" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <FooterMain />
+</BaseLayout>

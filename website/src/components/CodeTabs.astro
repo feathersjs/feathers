@@ -1,0 +1,134 @@
+---
+import { codeToHtml } from 'shiki'
+import Icon from './Icon.astro'
+
+export interface Tab {
+  id: string
+  icon: string
+  title: string
+}
+
+interface Props {
+  tabs: Tab[]
+  snippets: Record<string, string>
+  defaultTab?: string
+}
+
+const { tabs, snippets, defaultTab = tabs[0]?.id } = Astro.props
+
+const highlighted = await Promise.all(
+  tabs.map(async (tab) => ({
+    id: tab.id,
+    html: await codeToHtml(snippets[tab.id] ?? '', {
+      lang: 'ts',
+      theme: 'github-dark'
+    })
+  }))
+)
+---
+
+<div data-theme="feathers-dark" class="bg-transparent" data-code-tabs>
+  <div class="mockup-window relative w-full rounded-b-none bg-base-300">
+    <button
+      type="button"
+      class="btn btn-sm btn-ghost absolute right-2 top-2 z-10"
+      data-copy-code
+      aria-label="Copy code"
+    >
+      <Icon name="carbon:copy" class="copy-default" />
+      <Icon name="carbon:checkmark" class="copy-success hidden text-success" />
+    </button>
+
+    <div class="min-h-100 overflow-x-auto bg-base-300 px-6 py-4 lg:px-8">
+      {
+        highlighted.map((entry) => (
+          <div data-tab-panel data-tab={entry.id} class:list={[{ hidden: entry.id !== defaultTab }]}>
+            <div class="snippet-code" set:html={entry.html} />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="join w-full">
+    {
+      tabs.map((tab, index) => (
+        <button
+          type="button"
+          class:list={[
+            'btn join-item no-animation flex h-20 flex-1 flex-col rounded-t-none shadow-none!',
+            tab.id === defaultTab ? 'bg-base-300 border-t-base-300' : 'bg-base-100',
+            index === 0 ? 'rounded-bl-box' : '',
+            index === tabs.length - 1 ? 'rounded-br-box' : ''
+          ]}
+          data-tab-btn
+          data-tab={tab.id}
+          aria-pressed={tab.id === defaultTab ? 'true' : 'false'}
+        >
+          <Icon name={tab.icon} size="32" />
+          <span class="text-xs">{tab.title}</span>
+        </button>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('[data-code-tabs]').forEach((root) => {
+    const buttons = Array.from(root.querySelectorAll('[data-tab-btn]'))
+    const panels = Array.from(root.querySelectorAll('[data-tab-panel]'))
+
+    function select(id: string) {
+      panels.forEach((panel) => {
+        panel.classList.toggle('hidden', panel.getAttribute('data-tab') !== id)
+      })
+      buttons.forEach((button) => {
+        const isActive = button.getAttribute('data-tab') === id
+        button.setAttribute('aria-pressed', isActive ? 'true' : 'false')
+        button.classList.toggle('bg-base-300', isActive)
+        button.classList.toggle('border-t-base-300', isActive)
+        button.classList.toggle('bg-base-100', !isActive)
+      })
+    }
+
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = button.getAttribute('data-tab')
+        if (id) select(id)
+      })
+    })
+
+    const copyButton = root.querySelector('[data-copy-code]') as HTMLButtonElement | null
+    copyButton?.addEventListener('click', async () => {
+      const panel = root.querySelector('[data-tab-panel]:not(.hidden)')
+      const code = panel?.querySelector('code')?.textContent ?? ''
+      if (!code) return
+
+      await navigator.clipboard.writeText(code)
+      const copyIcon = copyButton.querySelector('.copy-default')
+      const successIcon = copyButton.querySelector('.copy-success')
+      copyIcon?.classList.add('hidden')
+      successIcon?.classList.remove('hidden')
+      setTimeout(() => {
+        copyIcon?.classList.remove('hidden')
+        successIcon?.classList.add('hidden')
+      }, 2000)
+    })
+  })
+</script>
+
+<style>
+  .snippet-code :global(pre) {
+    margin: 0;
+    padding: 1rem;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .snippet-code :global(code) {
+    display: block;
+    font-size: 0.875rem;
+    line-height: 1.7;
+    white-space: pre;
+  }
+</style>

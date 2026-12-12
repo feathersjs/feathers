@@ -1,0 +1,28 @@
+---
+import { getEntry, render } from 'astro:content'
+import Titles from '../components/Titles.astro'
+import PageLayout from '../layouts/PageLayout.astro'
+
+const entry = await getEntry('pages', 'tos')
+if (!entry) throw new Error('Missing terms of service page')
+
+const { Content } = await render(entry)
+const title = entry.data.title ?? 'Terms Of Service'
+---
+
+<PageLayout title={title}>
+  <div
+    class="max-w-screen overflow-x-hidden bg-[url('/img/top_background.svg')] bg-cover bg-center bg-no-repeat text-base-content"
+  >
+    <div class="relative mx-auto max-w-[82rem] px-4 pt-16 lg:drawer-open">
+      <Titles title={title} class="py-24" />
+    </div>
+    <div class="h-64"></div>
+  </div>
+
+  <div class="mx-auto -mt-64 min-h-screen max-w-[82rem] rounded-4xl bg-base-200 p-6 pt-12 lg:p-12">
+    <div class="prose mx-auto">
+      <Content />
+    </div>
+  </div>
+</PageLayout>

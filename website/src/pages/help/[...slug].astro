@@ -1,0 +1,17 @@
+---
+import { getCollection } from 'astro:content'
+import DocsRoute from '../../components/DocsRoute.astro'
+
+export async function getStaticPaths() {
+  const entries = await getCollection('help')
+
+  return entries.map((entry) => ({
+    params: { slug: entry.id === 'index' ? undefined : entry.id.replace(/\/index$/, '') },
+    props: { entry, showDiscord: entry.id === 'index' }
+  }))
+}
+
+const { entry, showDiscord } = Astro.props
+---
+
+<DocsRoute entry={entry} showDiscord={showDiscord} />

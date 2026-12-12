@@ -1,0 +1,130 @@
+---
+import Icon from './Icon.astro'
+import TocTree from './TocTree.astro'
+
+interface Heading {
+  depth: number
+  slug: string
+  text: string
+}
+
+interface TocLink extends Heading {
+  children: TocLink[]
+}
+
+interface Props {
+  headings: Heading[]
+  title: string
+  class?: string
+}
+
+const { headings, title, class: className } = Astro.props
+
+const flat: TocLink[] = headings
+  .filter((heading) => heading.depth >= 2)
+  .map((heading) => ({ ...heading, children: [] }))
+
+const roots: TocLink[] = []
+const stack: TocLink[] = []
+
+for (const link of flat) {
+  while (stack.length > 0 && stack[stack.length - 1]!.depth >= link.depth) {
+    stack.pop()
+  }
+  if (stack.length === 0) {
+    roots.push(link)
+  } else {
+    stack[stack.length - 1]!.children.push(link)
+  }
+  stack.push(link)
+}
+---
+
+<div
+  class:list={['flex flex-col overflow-y-auto max-h-[calc(100vh-5rem)]', className]}
+  data-table-of-contents
+>
+  <ul class="menu md:menu-sm xl:menu-md w-full">
+    <li class="text-base-content">
+      <a
+        href="#"
+        class="flex flex-row items-center justify-between bg-neutral/30 font-semibold"
+        data-toc-top
+      >
+        {title}
+        <Icon name="feather:arrow-up" class="text-base" />
+      </a>
+    </li>
+
+    {roots.length > 0 && <TocTree links={roots} />}
+
+    <li>
+      <a
+        href="#"
+        class="mt-6 flex flex-row items-center justify-between hover:bg-accent/25"
+        data-toc-bottom
+      >
+        scroll to bottom
+        <Icon name="feather:arrow-down" class="text-base" />
+      </a>
+    </li>
+  </ul>
+</div>
+
+<script is:inline>
+  ;(function () {
+    var containers = document.querySelectorAll('[data-table-of-contents]')
+    if (!containers.length) return
+
+    containers.forEach(function (container) {
+      var links = Array.prototype.slice.call(container.querySelectorAll('[data-toc-link]'))
+      var topLink = container.querySelector('[data-toc-top]')
+      var bottomLink = container.querySelector('[data-toc-bottom]')
+
+      var headings = links
+        .map(function (link) {
+          return document.getElementById(link.getAttribute('data-toc-link'))
+        })
+        .filter(Boolean)
+
+      function update() {
+        var current = null
+        var offset = window.scrollY + 120
+
+        headings.forEach(function (heading) {
+          if (heading.offsetTop <= offset) current = heading
+        })
+
+        links.forEach(function (link) {
+          link.classList.toggle(
+            'menu-active',
+            !!current && link.getAttribute('data-toc-link') === current.id
+          )
+          if (!current) link.classList.remove('menu-active')
+        })
+
+        if (topLink) {
+          topLink.classList.toggle('active', !current)
+        }
+      }
+
+      window.addEventListener('scroll', update, { passive: true })
+      window.addEventListener('resize', update)
+      update()
+
+      if (topLink) {
+        topLink.addEventListener('click', function (event) {
+          event.preventDefault()
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        })
+      }
+
+      if (bottomLink) {
+        bottomLink.addEventListener('click', function (event) {
+          event.preventDefault()
+          window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })
+        })
+      }
+    })
+  })()
+</script>

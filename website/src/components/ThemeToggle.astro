@@ -1,0 +1,27 @@
+---
+import Icon from './Icon.astro'
+---
+
+<button
+  type="button"
+  class="btn btn-ghost btn-circle theme-toggle"
+  aria-label="Toggle theme"
+  data-theme-toggle
+>
+  <Icon name="heroicons:moon" size="24" class="theme-icon theme-icon-moon" />
+  <Icon name="heroicons:sun" size="24" class="theme-icon theme-icon-sun" />
+</button>
+
+<style>
+  .theme-icon-sun {
+    display: none;
+  }
+
+  :global(html[data-theme='feathers-dark']) .theme-icon-sun {
+    display: block;
+  }
+
+  :global(html[data-theme='feathers-dark']) .theme-icon-moon {
+    display: none;
+  }
+</style>

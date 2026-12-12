@@ -1,0 +1,66 @@
+---
+import DocsSearchTrigger from './DocsSearchTrigger.astro'
+import Icon from './Icon.astro'
+import SidebarMenuSection from './SidebarMenuSection.astro'
+import { menuForPath } from '../data/menus'
+
+const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
+const menu = menuForPath(currentPath)
+---
+
+<div
+  class="relative menu w-60 h-full overflow-y-auto bg-base-200 text-base-content"
+  data-docs-sidebar
+  data-pagefind-ignore
+>
+  <div class="relative z-10">
+    <div class="absolute right-2 top-4 z-20 flex justify-end lg:hidden">
+      <label for="docs-drawer" class="btn btn-square btn-ghost" aria-label="Close sidebar">
+        <Icon name="feather:x" size="24" />
+      </label>
+    </div>
+
+    <div class="flex flex-col pb-12 pl-2">
+      <div class="px-2 pb-4 pt-2">
+        <DocsSearchTrigger />
+      </div>
+
+      {
+        menu.items.map((link) =>
+          link.children ? (
+            <SidebarMenuSection section={link} currentPath={currentPath} />
+          ) : (
+            <ul class="menu w-full">
+              <li class="ml-2">
+                <a
+                  href={link.path}
+                  class:list={[
+                    'flex flex-row items-center',
+                    { 'menu-active': link.path?.replace(/\/$/, '') === currentPath }
+                  ]}
+                >
+                  {link.icon && <Icon name={link.icon} class="w-5 h-5 mr-1" />}
+                  <span class="grow">{link.title}</span>
+                  {link.meta?.new && <span class="badge badge-sm badge-accent ml-2">new</span>}
+                </a>
+              </li>
+            </ul>
+          )
+        )
+      }
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  ;(function () {
+    var sidebar = document.querySelector('[data-docs-sidebar]')
+    if (!sidebar) return
+    var active = sidebar.querySelector('.menu-active')
+    if (!active) return
+    var containerRect = sidebar.getBoundingClientRect()
+    var itemRect = active.getBoundingClientRect()
+    var top = itemRect.top - containerRect.top + sidebar.scrollTop - containerRect.height / 2 + itemRect.height / 2
+    sidebar.scrollTo({ top: Math.max(top, 0), behavior: 'instant' })
+  })()
+</script>

@@ -1,0 +1,33 @@
+---
+import TocTree from './TocTree.astro'
+
+interface TocLink {
+  depth: number
+  slug: string
+  text: string
+  children: TocLink[]
+}
+
+interface Props {
+  links: TocLink[]
+}
+
+const { links } = Astro.props
+---
+
+<ul class="menu w-full" data-pagefind-ignore>
+  {
+    links.map((link) => (
+      <li>
+        <a
+          href={`#${link.slug}`}
+          class="block rounded px-2 py-1 text-base-content hover:bg-accent/10"
+          data-toc-link={link.slug}
+        >
+          {link.text}
+        </a>
+        {link.children.length > 0 && <TocTree links={link.children} />}
+      </li>
+    ))
+  }
+</ul>

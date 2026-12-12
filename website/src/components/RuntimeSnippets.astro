@@ -1,0 +1,27 @@
+---
+import bunSnippet from '../snippets/bun.ts?raw'
+import cloudflareSnippet from '../snippets/cloudflare.ts?raw'
+import denoSnippet from '../snippets/deno.ts?raw'
+import nodejsSnippet from '../snippets/nodejs.ts?raw'
+import CodeTabs from './CodeTabs.astro'
+import SectionHeader from './SectionHeader.astro'
+
+const tabs = [
+  { id: 'nodejs', icon: 'logos:nodejs-icon', title: 'Node.js' },
+  { id: 'deno', icon: 'logos:deno', title: 'Deno' },
+  { id: 'bun', icon: 'logos:bun', title: 'Bun' },
+  { id: 'cloudflare', icon: 'logos:cloudflare-workers-icon', title: 'Cloudflare' }
+]
+
+const snippets: Record<string, string> = {
+  nodejs: nodejsSnippet,
+  deno: denoSnippet,
+  bun: bunSnippet,
+  cloudflare: cloudflareSnippet
+}
+---
+
+<div class="mx-auto max-w-4xl">
+  <SectionHeader label="Run Anywhere" title="One Codebase, Any Runtime" />
+  <CodeTabs tabs={tabs} snippets={snippets} defaultTab="nodejs" />
+</div>

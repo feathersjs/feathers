@@ -1,0 +1,81 @@
+---
+import Icon from './Icon.astro'
+import type { MenuItem } from '../data/menus'
+
+interface Props {
+  section: MenuItem
+  currentPath: string
+  noDivider?: boolean
+}
+
+const { section, currentPath, noDivider = false } = Astro.props
+
+function isActive(path?: string) {
+  if (!path) return false
+  return path.replace(/\/$/, '') === currentPath
+}
+---
+
+<ul class="menu w-full">
+  {!noDivider && !section.noDivider && <li class="mx-0" aria-hidden="true"></li>}
+
+  {
+    !section.path && (
+      <li class="menu-title flex flex-row items-center gap-3">
+        {section.icon && <Icon name={section.icon} class={section.iconClasses} />}
+        {section.title}
+      </li>
+    )
+  }
+
+  {section.path && (
+    <li>
+      <a
+        href={section.path}
+        class:list={['flex flex-row items-center', { 'menu-active': isActive(section.path) }]}
+      >
+        {section.icon && <Icon name={section.icon} class="w-5 h-5 mr-1" />}
+        <span class="grow">{section.title}</span>
+        {section.meta?.new && <span class="badge badge-sm badge-accent ml-2">new</span>}
+      </a>
+    </li>
+  )}
+
+  {
+    section.children?.map((link) =>
+      link.children && link.children.length ? (
+        <li>
+          <ul class="ml-3">
+            <li class="menu-title flex flex-row items-center gap-2">
+              {link.icon && <Icon name={link.icon} class="w-5 h-5 mr-1" />}
+              {link.title}
+            </li>
+            {link.children.map((child) => (
+              <li>
+                <a
+                  href={child.path}
+                  class:list={['flex flex-row items-center', { 'menu-active': isActive(child.path) }]}
+                >
+                  {child.icon && <Icon name={child.icon} class="w-5 h-5 mr-1" />}
+                  <span class="grow">{child.title}</span>
+                  {child.meta?.new && <span class="badge badge-sm badge-accent ml-2">new</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ) : (
+        <li>
+          <a
+            href={link.path}
+            class:list={['flex flex-row items-center', { 'menu-active': isActive(link.path) }]}
+          >
+            {link.icon && <Icon name={link.icon} class="w-5 h-5 mr-1" />}
+            <span class="grow">{link.title}</span>
+            {link.meta?.new && <span class="badge badge-sm badge-accent ml-2">new</span>}
+          </a>
+        </li>
+      )
+    )
+  }
+</ul>

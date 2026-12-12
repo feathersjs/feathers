@@ -1,18 +1,12 @@
 {
   "name": "feathers-v6",
   "compatibility_date": "2026-01-27",
-  "main": ".output/server/index.mjs",
   "assets": {
     "binding": "ASSETS",
-    "directory": ".output/public"
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
   },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "feathers-v6-content",
-      "database_id": "8388425b-e103-4d60-ba31-ab226f75b1bb"
-    }
-  ],
   "observability": {
     "enabled": false,
     "head_sampling_rate": 1,

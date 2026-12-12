@@ -1,0 +1,54 @@
+---
+import Icon from './Icon.astro'
+import SectionHeader from './SectionHeader.astro'
+
+const cards = [
+  {
+    title: 'Services',
+    description:
+      'Services are the heart of every Feathers application. They provide a uniform interface for any kind of data or API interaction.',
+    image: '/img/explained/services.svg',
+    link: '/api/services'
+  },
+  {
+    title: 'Hooks',
+    description:
+      'Hooks are pluggable middleware functions that can be registered around, before, after or on errors of a service method without changing the original code.',
+    image: '/img/explained/hooks.svg',
+    link: '/api/hooks'
+  },
+  {
+    title: 'Client',
+    description:
+      'The Feathers client works in the browser, React Native, and Node.js. Connect to your API over REST or WebSockets with full TypeScript support.',
+    image: '/img/explained/client.svg',
+    link: '/api/client'
+  }
+]
+---
+
+<section class="mx-auto max-w-328 px-6 py-16 lg:px-12" data-pagefind-ignore>
+  <SectionHeader label="Learning and Resources" title="Feathers JS Explained" />
+
+  <div class="grid grid-cols-1 gap-8 md:grid-cols-3">
+    {
+      cards.map((card) => (
+        <div class="card bg-base-100">
+          <figure class="m-4 flex aspect-video items-center justify-center rounded-xl bg-base-200">
+            <img src={card.image} alt={card.title} class="h-full w-full rounded-xl object-cover" />
+          </figure>
+          <div class="card-body">
+            <h3 class="card-title">{card.title}</h3>
+            <p class="opacity-70">{card.description}</p>
+            <div class="card-actions mt-4">
+              <a href={card.link} class="btn btn-link p-0">
+                Read more
+                <Icon name="carbon:chevron-right" />
+              </a>
+            </div>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</section>

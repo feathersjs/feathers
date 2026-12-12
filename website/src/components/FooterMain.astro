@@ -1,0 +1,57 @@
+---
+import Logo from './Logo.astro'
+import MoonSurface from './MoonSurface.astro'
+import { publishedProducts } from '../data/products'
+
+const year = new Date().getFullYear()
+---
+
+<footer data-pagefind-ignore>
+  <MoonSurface />
+
+  <div class="bg-[#251938]" data-theme="dark">
+    <div class="flex items-center justify-center py-8">
+      <Logo class="text-primary-content" />
+    </div>
+
+    <div
+      class="footer sm:footer-horizontal mx-auto max-w-[87rem] p-10 text-lg text-neutral-content sm:justify-evenly"
+    >
+      <nav class="flex flex-col gap-4">
+        <h6 class="footer-title normal-case">Projects</h6>
+        {
+          publishedProducts.map((product) => (
+            <a class="link link-hover" href={product.link} target="_blank" rel="noopener noreferrer">
+              {product.title}
+            </a>
+          ))
+        }
+      </nav>
+
+      <nav class="flex flex-col gap-4">
+        <h6 class="footer-title normal-case">Learn</h6>
+        <a class="link link-hover" href="/blog">Blog</a>
+        <a class="link link-hover" href="https://discord.gg/qa8kez8QBx" target="_blank" rel="noopener noreferrer">
+          Discord
+        </a>
+        <a class="link link-hover" href="https://github.com/feathersdev" target="_blank" rel="noopener noreferrer">
+          Github
+        </a>
+      </nav>
+
+      <nav class="flex flex-col gap-4">
+        <h6 class="footer-title normal-case">About</h6>
+        <a class="link link-hover" href="/tos">Terms of Service</a>
+        <a class="link link-hover" href="/privacy">Privacy Policy</a>
+      </nav>
+    </div>
+
+    <div class="mx-auto h-1 max-w-[87rem] bg-gradient-to-r from-primary/10 via-primary/20 to-primary/10"></div>
+
+    <div class="flex items-center justify-center py-3">
+      <p class="text-center text-sm text-neutral-content/30">
+        Copyright © 2012 - {year} feathers.dev
+      </p>
+    </div>
+  </div>
+</footer>

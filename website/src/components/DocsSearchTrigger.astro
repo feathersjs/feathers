@@ -1,0 +1,30 @@
+---
+import Icon from './Icon.astro'
+
+interface Props {
+  class?: string
+}
+const { class: className } = Astro.props
+---
+
+<div class:list={['w-full', className]}>
+  <button
+    type="button"
+    class="btn btn-ghost bg-base-100 border border-base-300 w-full justify-start gap-2 font-normal text-base-content/60 hover:text-base-content hover:bg-base-100 hover:border-base-content/20 whitespace-nowrap"
+    data-search-open
+  >
+    <Icon name="heroicons:magnifying-glass" class="w-4 h-4" />
+    <span class="grow text-left">Search docs...</span>
+    <kbd class="kbd kbd-sm hidden sm:inline-flex" data-search-shortcut>Ctrl K</kbd>
+  </button>
+</div>
+
+<script is:inline>
+  ;(function () {
+    var isMac = navigator.platform && /mac/i.test(navigator.platform)
+    if (!isMac) return
+    document.querySelectorAll('[data-search-shortcut]').forEach(function (element) {
+      element.textContent = '⌘K'
+    })
+  })()
+</script>

@@ -18,3 +18,10 @@
 
 # Authentication subpages redirect to eagle.feathersjs.com
 /api/authentication/* https://eagle.feathersjs.com/api/authentication/:splat 301
+
+# Legacy client documentation
+/api/client/rest https://eagle.feathersjs.com/api/client/rest 301
+/api/client/socketio https://eagle.feathersjs.com/api/client/socketio 301
+
+# Blog
+/blog https://blog.feathersjs.com/ 301

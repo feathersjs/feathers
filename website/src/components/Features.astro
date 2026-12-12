@@ -1,0 +1,66 @@
+---
+import SectionHeader from './SectionHeader.astro'
+
+interface Props {
+  class?: string
+}
+const { class: className } = Astro.props
+---
+
+<section class:list={['mx-auto mt-12 max-w-328 p-6 lg:p-12', className]} data-pagefind-ignore>
+  <SectionHeader title="Why Feathers?" />
+
+  <div class="flex flex-wrap justify-center gap-6">
+    <div class="hover-3d">
+      <div class="card w-72 bg-base-100 shadow-xl">
+        <div class="card-body space-y-4">
+          <div class="flex justify-center">
+            <img src="/img/feature-icons/Fast_Icon.svg" alt="" class="h-42 w-42" />
+          </div>
+          <h3 class="card-title">Fast</h3>
+          <p class="opacity-70">
+            Leveraging a unique architecture, Feathers lets you focus on building your APIs and real-time
+            applications quickly. You automatically get scalable HTTP and real-time APIs and stay prepared
+            for whatever else the future might bring.
+          </p>
+        </div>
+      </div>
+      <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+    </div>
+
+    <div class="hover-3d">
+      <div class="card w-72 bg-base-100 shadow-xl">
+        <div class="card-body space-y-4">
+          <div class="flex justify-center">
+            <img src="/img/feature-icons/Universal_Icon.svg" alt="" class="h-42 w-42" />
+          </div>
+          <h3 class="card-title">Universal</h3>
+          <p class="opacity-70">
+            Feathers can be used with NodeJS, in the browser, with React Native or with any other API
+            client. You can use any database with
+            <a href="/api/databases/adapters.html" class="link link-primary">many supported out of the box</a>
+            and connect your API seamlessly to any frontend framework.
+          </p>
+        </div>
+      </div>
+      <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+    </div>
+
+    <div class="hover-3d">
+      <div class="card w-72 bg-base-100 shadow-xl">
+        <div class="card-body space-y-4">
+          <div class="flex justify-center">
+            <img src="/img/feature-icons/Flexible_Icon.svg" alt="" class="h-42 w-42" />
+          </div>
+          <h3 class="card-title">Flexible</h3>
+          <p class="opacity-70">
+            Built for TypeScript, Feathers provides the structure to create complex applications but is
+            flexible enough to not be in the way. With a large ecosystem of plugins you can include exactly
+            what you need. No more, no less.
+          </p>
+        </div>
+      </div>
+      <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
+    </div>
+  </div>
+</section>

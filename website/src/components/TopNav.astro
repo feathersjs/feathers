@@ -1,0 +1,45 @@
+---
+import Icon from './Icon.astro'
+import Logo from './Logo.astro'
+import ThemeToggle from './ThemeToggle.astro'
+
+interface Props {
+  class?: string
+}
+const { class: className } = Astro.props
+---
+
+<div class:list={['relative flex flex-col', className]} data-pagefind-ignore>
+  <Logo class="sm:hidden mt-3 max-w-8/12 pl-4" />
+
+  <div class="navbar pt-0 sm:pt-3">
+    <div class="navbar-start">
+      <Logo class="hidden sm:block" />
+    </div>
+
+    <div class="navbar-center">
+      <div class="flex flex-row items-center gap-6 rounded-box bg-base-100/10 p-3 sm:px-12">
+        <a href="/guides">Guides</a>
+        <a href="/api">API</a>
+        <a href="/help">Help</a>
+      </div>
+    </div>
+
+    <div class="navbar-end gap-2">
+      <button type="button" class="btn btn-ghost gap-2 font-normal" data-search-open>
+        <Icon name="heroicons:magnifying-glass" class="w-5 h-5" />
+        <span class="hidden lg:inline">Search</span>
+      </button>
+      <ThemeToggle />
+      <a
+        class="btn btn-ghost btn-circle"
+        href="https://github.com/feathersjs/feathers"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GitHub"
+      >
+        <Icon name="mdi:github" size="24" />
+      </a>
+    </div>
+  </div>
+</div>

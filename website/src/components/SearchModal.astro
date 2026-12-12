@@ -1,0 +1,232 @@
+---
+import Icon from './Icon.astro'
+---
+
+<div
+  id="docs-search"
+  class="fixed inset-0 z-[100] hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Search documentation"
+>
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" data-search-close></div>
+
+  <div
+    class="relative mx-auto mt-[8vh] flex max-h-[80vh] w-[min(44rem,92vw)] flex-col overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-2xl"
+  >
+    <div class="flex items-center gap-3 border-b border-base-300 px-4 py-3">
+      <Icon name="heroicons:magnifying-glass" class="h-5 w-5 shrink-0 opacity-60" />
+      <input
+        id="docs-search-input"
+        type="text"
+        class="grow bg-transparent text-lg outline-none placeholder:text-base-content/40"
+        placeholder="Search the Feathers docs..."
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="Search the Feathers docs"
+      />
+      <kbd class="kbd kbd-sm hidden sm:inline-flex">Esc</kbd>
+    </div>
+
+    <div id="docs-search-results" class="grow overflow-y-auto p-2">
+      <div class="px-3 py-2 text-sm opacity-50">Start typing to search the documentation.</div>
+    </div>
+
+    <div class="flex items-center gap-3 border-t border-base-300 px-4 py-2 text-xs opacity-50">
+      <span><kbd class="kbd kbd-xs">↑</kbd> <kbd class="kbd kbd-xs">↓</kbd> to navigate</span>
+      <span><kbd class="kbd kbd-xs">↵</kbd> to open</span>
+      <span><kbd class="kbd kbd-xs">Esc</kbd> to close</span>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  ;(function () {
+    var modal = document.getElementById('docs-search')
+    var input = document.getElementById('docs-search-input')
+    var results = document.getElementById('docs-search-results')
+    if (!modal || !input || !results) return
+
+    var pagefind = null
+    var pagefindError = false
+    var timer = null
+    var selected = -1
+
+    function sectionFor(url) {
+      if (url.indexOf('/guides') === 0) return 'Guides'
+      if (url.indexOf('/api') === 0) return 'API'
+      if (url.indexOf('/help') === 0) return 'Help'
+      return 'Docs'
+    }
+
+    function showPopular() {
+      var links = [
+        { title: 'Getting started with Feathers', url: '/guides/' },
+        { title: 'API documentation', url: '/api/' },
+        { title: 'Getting help', url: '/help/' },
+        { title: 'Frequently asked questions', url: '/help/faq/' }
+      ]
+
+      results.innerHTML =
+        '<div class="px-3 py-2 text-xs font-semibold uppercase opacity-50">Popular</div>' +
+        links
+          .map(function (link) {
+            return (
+              '<a href="' +
+              link.url +
+              '" class="block rounded-lg px-3 py-2 hover:bg-base-200" data-search-result>' +
+              '<span class="font-medium">' +
+              link.title +
+              '</span>' +
+              '</a>'
+            )
+          })
+          .join('')
+    }
+
+    function setSelected(index) {
+      var items = results.querySelectorAll('[data-search-result]')
+      if (!items.length) return
+      if (selected >= 0 && items[selected]) items[selected].classList.remove('bg-base-200')
+      selected = (index + items.length) % items.length
+      items[selected].classList.add('bg-base-200')
+      items[selected].scrollIntoView({ block: 'nearest' })
+    }
+
+    function open() {
+      modal.classList.remove('hidden')
+      document.body.style.overflow = 'hidden'
+      input.value = ''
+      input.focus()
+      showPopular()
+      selected = -1
+    }
+
+    function close() {
+      modal.classList.add('hidden')
+      document.body.style.overflow = ''
+    }
+
+    async function loadPagefind() {
+      if (pagefind) return pagefind
+      if (pagefindError) return null
+
+      try {
+        pagefind = await import('/pagefind/pagefind.js')
+        await pagefind.options({ excerptLength: 25 })
+        return pagefind
+      } catch (error) {
+        pagefindError = true
+        return null
+      }
+    }
+
+    function render(data) {
+      if (!data.length) {
+        results.innerHTML = '<div class="px-3 py-6 text-center text-sm opacity-50">No results found.</div>'
+        return
+      }
+
+      selected = -1
+      results.innerHTML = data
+        .map(function (item) {
+          var title = (item.meta && item.meta.title) || (item.sub_results[0] && item.sub_results[0].title) || item.url
+          var subResults = (item.sub_results || []).filter(function (sub) {
+            return sub.url !== item.url && sub.title
+          })
+
+          var sections = subResults
+            .slice(0, 4)
+            .map(function (sub) {
+              return (
+                '<a href="' +
+                sub.url +
+                '" class="block truncate rounded px-1 text-xs text-primary hover:underline">' +
+                sub.title +
+                '</a>'
+              )
+            })
+            .join('')
+
+          return (
+            '<div class="rounded-lg px-3 py-2 hover:bg-base-200">' +
+            '<a href="' +
+            item.url +
+            '" class="block" data-search-result>' +
+            '<div class="flex items-center justify-between gap-3">' +
+            '<span class="font-medium">' +
+            title +
+            '</span>' +
+            '<span class="badge badge-sm badge-ghost shrink-0">' +
+            sectionFor(item.url) +
+            '</span>' +
+            '</div>' +
+            (item.excerpt ? '<p class="mt-1 text-sm opacity-70">' + item.excerpt + '</p>' : '') +
+            '</a>' +
+            (sections ? '<div class="mt-1 flex flex-col gap-0.5">' + sections + '</div>' : '') +
+            '</div>'
+          )
+        })
+        .join('')
+    }
+
+    async function search(query) {
+      if (query.length < 2) {
+        showPopular()
+        return
+      }
+
+      var pf = await loadPagefind()
+      if (!pf) {
+        results.innerHTML =
+          '<div class="px-3 py-6 text-center text-sm opacity-50">Search is available in the production build.</div>'
+        return
+      }
+
+      var searchResult = await pf.search(query)
+      var data = await Promise.all(searchResult.results.slice(0, 10).map(function (result) { return result.data() }))
+      render(data)
+    }
+
+    document.querySelectorAll('[data-search-open]').forEach(function (button) {
+      button.addEventListener('click', open)
+    })
+
+    modal.querySelectorAll('[data-search-close]').forEach(function (element) {
+      element.addEventListener('click', close)
+    })
+
+    input.addEventListener('input', function () {
+      clearTimeout(timer)
+      var query = input.value.trim()
+      timer = setTimeout(function () {
+        search(query)
+      }, 150)
+    })
+
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        setSelected(selected + 1)
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        setSelected(selected - 1)
+      } else if (event.key === 'Enter') {
+        var items = results.querySelectorAll('[data-search-result]')
+        if (items.length) {
+          event.preventDefault()
+          ;(items[selected >= 0 ? selected : 0]).click()
+        }
+      }
+    })
+
+    document.addEventListener('keydown', function (event) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        modal.classList.contains('hidden') ? open() : close()
+      } else if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+        close()
+      }
+    })
+  })()
+</script>

@@ -1,0 +1,33 @@
+---
+import Titles from './Titles.astro'
+
+interface Props {
+  class?: string
+}
+const { class: className } = Astro.props
+---
+
+<div class:list={[className]}>
+  <Titles
+    title="Subscribe to our Newsletter"
+    description="Get new Feathers content as it becomes available."
+  />
+
+  <form
+    action="https://buttondown.email/api/emails/embed-subscribe/feathers"
+    method="post"
+    target="popupwindow"
+    onsubmit="window.open('https://buttondown.email/feathers', 'popupwindow')"
+    class="embeddable-buttondown-form flex flex-col"
+  >
+    <div class="join join-vertical mt-8 md:join-horizontal">
+      <label class="input join-item w-full bg-white/10 py-3 px-3">
+        <span class="sr-only">Enter your email</span>
+        <input id="bd-email" type="email" name="email" placeholder="Enter your email" class="grow" />
+      </label>
+      <button class="btn btn-primary join-item" type="submit" value="Subscribe" name="Submit">
+        Subscribe
+      </button>
+    </div>
+  </form>
+</div>

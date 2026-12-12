@@ -1,0 +1,22 @@
+---
+import { render } from 'astro:content'
+import Discord from './Discord.astro'
+import DocsLayout from '../layouts/DocsLayout.astro'
+
+interface Props {
+  entry: any
+  showDiscord?: boolean
+}
+
+const { entry, showDiscord = false } = Astro.props
+
+const { Content, headings } = await render(entry)
+const h1 = headings.find((heading: { depth: number }) => heading.depth === 1)?.text
+const title = entry.data.title ?? h1 ?? 'FeathersJS'
+const description = entry.data.description
+---
+
+<DocsLayout title={title} description={description} headings={headings} tocTitle={title}>
+  {showDiscord && <Discord class="mb-8" />}
+  <Content />
+</DocsLayout>

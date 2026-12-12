@@ -1,0 +1,111 @@
+---
+import '../assets/css/main.css'
+import SearchModal from '../components/SearchModal.astro'
+
+interface Props {
+  title?: string
+  description?: string
+  image?: string
+}
+
+const siteUrl = 'https://feathersjs.com'
+const siteName = 'FeathersJS'
+const defaultTitle = 'FeathersJS - The API and Real-time Application Framework'
+const defaultDescription =
+  'A framework for real-time applications and REST APIs. Build prototypes in minutes and production-ready apps in days.'
+
+const {
+  title = defaultTitle,
+  description = defaultDescription,
+  image = `${siteUrl}/og.png`
+} = Astro.props
+
+const canonical = new URL(Astro.url.pathname, siteUrl).href
+---
+
+<!doctype html>
+<html lang="en" data-theme="feathers-light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="canonical" href={canonical} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+
+    <script is:inline>
+      ;(function () {
+        try {
+          var stored = localStorage.getItem('color-mode')
+          var dark = stored === 'dark'
+          document.documentElement.dataset.theme = dark ? 'feathers-dark' : 'feathers-light'
+        } catch (error) {
+          document.documentElement.dataset.theme = 'feathers-light'
+        }
+      })()
+    </script>
+  </head>
+  <body class="min-h-full">
+    <slot />
+
+    <SearchModal />
+
+    <script is:inline>
+      ;(function () {
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
+          button.addEventListener('click', function () {
+            var isDark = document.documentElement.dataset.theme === 'feathers-dark'
+            var next = isDark ? 'light' : 'dark'
+            document.documentElement.dataset.theme = next === 'dark' ? 'feathers-dark' : 'feathers-light'
+            try {
+              localStorage.setItem('color-mode', next)
+            } catch (error) {
+              /* ignore */
+            }
+          })
+        })
+
+        // Add a copy button to every code block in prose content
+        document.querySelectorAll('.prose pre').forEach(function (pre) {
+          if (pre.parentElement && pre.parentElement.querySelector('.code-copy-button')) return
+
+          var button = document.createElement('button')
+          button.type = 'button'
+          button.className = 'btn btn-xs btn-neutral code-copy-button'
+          button.textContent = 'Copy'
+
+          button.addEventListener('click', function () {
+            var code = pre.querySelector('code') || pre
+            var text = code.textContent || ''
+            navigator.clipboard
+              .writeText(text)
+              .then(function () {
+                button.textContent = 'Copied!'
+                setTimeout(function () {
+                  button.textContent = 'Copy'
+                }, 1500)
+              })
+              .catch(function (error) {
+                console.error('Failed to copy code', error)
+              })
+          })
+
+          pre.appendChild(button)
+        })
+      })()
+    </script>
+  </body>
+</html>
