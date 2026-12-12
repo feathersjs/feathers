@@ -40,6 +40,7 @@ module.exports = function createConfig (output, isProduction = false) {
   };
   const production = {
     mode: 'production',
+    devtool: 'source-map',
     output: {
       filename: `${output}.min.js`
     },
