@@ -1,6 +1,14 @@
 import assert from 'assert'
 import { hooks } from '@feathersjs/hooks'
-import { feathers, ServiceInterface, Application, HookContext, NextFunction } from '../src'
+import {
+  feathers,
+  ServiceInterface,
+  Application,
+  HookContext,
+  HookOptions,
+  NextFunction,
+  Paginated
+} from '../src'
 
 interface Todo {
   id: number
@@ -37,6 +45,48 @@ class TodoService implements ServiceInterface<Todo, TodoData> {
     assert.ok(app)
   }
 }
+
+interface Company {
+  id: number
+}
+
+interface CompanyData {
+  id: number
+}
+
+class CompanyService {
+  async find(): Promise<Paginated<Company> | Company[]> {
+    return []
+  }
+
+  async get(id: number): Promise<Company> {
+    return { id }
+  }
+
+  async create(data: CompanyData): Promise<Company>
+  async create(data: CompanyData[]): Promise<Company[]>
+  async create(data: CompanyData | CompanyData[]): Promise<Company | Company[]> {
+    return Array.isArray(data) ? [] : data
+  }
+
+  async update(id: number | null, data: CompanyData): Promise<Company | Company[]> {
+    return data
+  }
+
+  async patch(id: number | null, data: Partial<CompanyData>): Promise<Company | Company[]> {
+    return { id: id ?? 0, ...data }
+  }
+
+  async remove(id: number | null): Promise<Company | Company[]> {
+    return { id: id ?? 0 }
+  }
+
+  hooks(_options: HookOptions<Application, CompanyService>) {
+    return this
+  }
+}
+
+type Equal<X, Y> = (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false
 
 interface Configuration {
   port: number
@@ -109,6 +159,72 @@ describe('Feathers typings', () => {
         },
         myHook
       ]
+    })
+  })
+
+  it('narrows the hook context result by service method', () => {
+    const checks: [
+      Equal<HookContext<Application, CompanyService, 'create'>['result'], Company | Company[] | undefined>,
+      Equal<
+        HookContext<Application, CompanyService, 'find'>['result'],
+        Paginated<Company> | Company[] | undefined
+      >,
+      Equal<HookContext<Application, CompanyService, 'get'>['result'], Company | undefined>,
+      Equal<
+        HookContext<Application, CompanyService>['result'],
+        Company | Company[] | Paginated<Company> | undefined
+      >
+    ] = [true, true, true, true]
+
+    assert.deepStrictEqual(checks, [true, true, true, true])
+
+    const service = new CompanyService()
+
+    service.hooks({
+      create: [
+        async (context, next) => {
+          await next()
+
+          if (context.result && !Array.isArray(context.result)) {
+            const id: number = context.result.id
+            assert.ok(id)
+          }
+
+          // @ts-expect-error
+          const paginated: Paginated<Company> | undefined = context.result
+          assert.strictEqual(paginated, undefined)
+        }
+      ],
+      find: [
+        async (context, next) => {
+          await next()
+
+          if (context.result && !Array.isArray(context.result)) {
+            const total: number = context.result.total
+            assert.ok(total)
+          }
+        }
+      ],
+      before: {
+        create: [
+          async (context) => {
+            if (context.result && !Array.isArray(context.result)) {
+              const id: number = context.result.id
+              assert.ok(id)
+            }
+          }
+        ]
+      },
+      after: {
+        get: [
+          async (context) => {
+            if (context.result) {
+              const id: number = context.result.id
+              assert.ok(id)
+            }
+          }
+        ]
+      }
     })
   })
 })
