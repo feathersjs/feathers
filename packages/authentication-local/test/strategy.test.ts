@@ -120,6 +120,49 @@ describe('@feathersjs/authentication-local/strategy', () => {
     }
   })
 
+  it('fails when username is not a string', async () => {
+    const authService = app.service('authentication')
+
+    await assert.rejects(
+      () =>
+        authService.create({
+          strategy: 'local',
+          email: { $gte: email, $lte: email },
+          password
+        }),
+      {
+        name: 'NotAuthenticated',
+        message: 'Invalid login'
+      }
+    )
+  })
+
+  it('fails when password is not a string', async () => {
+    const authService = app.service('authentication')
+
+    await assert.rejects(
+      () =>
+        authService.create({
+          strategy: 'local',
+          email,
+          password: 123456
+        }),
+      {
+        name: 'NotAuthenticated',
+        message: 'Invalid login'
+      }
+    )
+  })
+
+  it('maps password comparison errors to NotAuthenticated', async () => {
+    const [strategy] = app.service('authentication').getStrategies('local') as [LocalStrategy]
+
+    await assert.rejects(() => strategy.comparePassword({ email, password: {} }, password), {
+      name: 'NotAuthenticated',
+      message: 'Invalid login'
+    })
+  })
+
   it('fails when password field is not available', async () => {
     const userEmail = 'someuser@localtest.com'
     const authService = app.service('authentication')

@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.0.56](https://github.com/feathersjs/feathers/compare/v5.0.55...v5.0.56) (2026-12-08)
+
+**Note:** Version bump only for package @feathersjs/schema
+
+## [5.0.55](https://github.com/feathersjs/feathers/compare/v5.0.54...v5.0.55) (2026-12-08)
+
+### Bug Fixes
+
+- **schema:** Tighten up schema validation ([#3747](https://github.com/feathersjs/feathers/issues/3747)) ([6dceb3b](https://github.com/feathersjs/feathers/commit/6dceb3b7c99cf4f9efd33a60db01980257775c6a))
+
+## [5.0.54](https://github.com/feathersjs/feathers/compare/v5.0.53...v5.0.54) (2026-12-03)
+
+### Bug Fixes
+
+- Update all dependencies ([#3737](https://github.com/feathersjs/feathers/issues/3737)) ([59e8315](https://github.com/feathersjs/feathers/commit/59e83153d4de0ac6b254ef0d810c8171f5b04c9d))
+
 ## [5.0.51](https://github.com/feathersjs/feathers/compare/v5.0.50...v5.0.51) (2026-10-25)
 
 ### Bug Fixes

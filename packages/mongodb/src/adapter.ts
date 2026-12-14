@@ -252,6 +252,10 @@ export class MongoDbAdapter<
   }
 
   async _get(id: AdapterId, params: ServiceParams = {} as ServiceParams): Promise<Result> {
+    if (id === null) {
+      throw new BadRequest(`Invalid id '${JSON.stringify(id)}'`)
+    }
+
     const {
       query,
       filters: { $select }
@@ -470,7 +474,7 @@ export class MongoDbAdapter<
 
       return this._get(id, getParams)
         .then(async () => {
-          await model.updateOne({ [this.id]: id }, replacement, params.mongodb)
+          await model.updateOne({ [this.id]: this.getObjectId(id) }, replacement, params.mongodb)
           return this._get(id, {
             ...params,
             query: { $select }
@@ -519,7 +523,7 @@ export class MongoDbAdapter<
 
       return this._get(id, getParams)
         .then(async () => {
-          await model.replaceOne({ [this.id]: id }, replacement, params.mongodb)
+          await model.replaceOne({ [this.id]: this.getObjectId(id) }, replacement, params.mongodb)
           return this._get(id, {
             ...params,
             query: { $select }
@@ -576,7 +580,7 @@ export class MongoDbAdapter<
     if (params.pipeline) {
       return this._get(id, params)
         .then(async (result) => {
-          await model.deleteOne({ [this.id]: id }, params.mongodb)
+          await model.deleteOne({ [this.id]: this.getObjectId(id) }, params.mongodb)
           return result
         })
         .catch(errorHandler)

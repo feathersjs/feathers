@@ -3,6 +3,35 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [5.0.56](https://github.com/feathersjs/feathers/compare/v5.0.55...v5.0.56) (2026-12-08)
+
+**Note:** Version bump only for package @feathersjs/feathers
+
+## [5.0.55](https://github.com/feathersjs/feathers/compare/v5.0.54...v5.0.55) (2026-12-08)
+
+### Bug Fixes
+
+- **authentication-local:** Improve local authentication checks ([#3748](https://github.com/feathersjs/feathers/issues/3748)) ([54fc5b0](https://github.com/feathersjs/feathers/commit/54fc5b0726af9bf48d05e736dc449ea0feb113fe))
+- **mongodb:** Convert string ids in pipeline update, patch and remove ([#3743](https://github.com/feathersjs/feathers/issues/3743)) ([5888884](https://github.com/feathersjs/feathers/commit/5888884542ea2ff93ea7936165b1f15d2f7bdd2f))
+- **schema:** Tighten up schema validation ([#3747](https://github.com/feathersjs/feathers/issues/3747)) ([6dceb3b](https://github.com/feathersjs/feathers/commit/6dceb3b7c99cf4f9efd33a60db01980257775c6a))
+
+## [5.0.54](https://github.com/feathersjs/feathers/compare/v5.0.53...v5.0.54) (2026-12-03)
+
+### Bug Fixes
+
+- **adapter-commons:** Fix isObject check ([#3741](https://github.com/feathersjs/feathers/issues/3741)) ([73ea737](https://github.com/feathersjs/feathers/commit/73ea737faceec64b588b8170963d3ddfbbbd25e0))
+- **generators:** approve required pnpm dependency builds ([#3710](https://github.com/feathersjs/feathers/issues/3710)) ([30a9b3c](https://github.com/feathersjs/feathers/commit/30a9b3c15abc54a8c9215487fac3ee444e15ddc1))
+- **mongodb:** Do not allow null in get ([#3739](https://github.com/feathersjs/feathers/issues/3739)) ([dd6f3b3](https://github.com/feathersjs/feathers/commit/dd6f3b30fca99bdb317180f647e96fd2356f8b5f))
+- **socketio:** Align context.dispatch with REST handler ([#3740](https://github.com/feathersjs/feathers/issues/3740)) ([1dc09ff](https://github.com/feathersjs/feathers/commit/1dc09ff10b762adc3632024978c421979a97ae05))
+- **socketio:** attach to a server built on uWebSockets.js ([#3731](https://github.com/feathersjs/feathers/issues/3731)) ([0c3dfb2](https://github.com/feathersjs/feathers/commit/0c3dfb28f1854e5fba921650d45e5f0b47660187))
+- Update all dependencies ([#3737](https://github.com/feathersjs/feathers/issues/3737)) ([59e8315](https://github.com/feathersjs/feathers/commit/59e83153d4de0ac6b254ef0d810c8171f5b04c9d))
+
+## [5.0.53](https://github.com/feathersjs/feathers/compare/v5.0.52...v5.0.53) (2026-10-28)
+
+### Bug Fixes
+
+- **authentication-oauth:** validate redirects for a relative oauth.redirect ([1f1e4b3](https://github.com/feathersjs/feathers/commit/1f1e4b3b32aa19a6226a53ec47f8ebab92462c7f))
+
 ## [5.0.52](https://github.com/feathersjs/feathers/compare/v5.0.51...v5.0.52) (2026-10-28)
 
 ### Bug Fixes

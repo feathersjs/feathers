@@ -51,6 +51,16 @@ Note that `@feathersjs/express` also exposes the Express [built-in middleware](#
 
 `express(app, expressApp) -> app` allows to extend an existing Express application with the Feathers application `app`.
 
+`expressApp` can also be an Express compatible application, for example [ultimate-express](https://github.com/dimdenGD/ultimate-express) or [fulmine.js](https://github.com/nigrosimone/fulmine.js). They are built on uWebSockets.js, and [Socket.io](./socketio.md#using-uwebsockets-js) attaches to them automatically.
+
+```ts
+import { feathers } from '@feathersjs/feathers'
+import express from '@feathersjs/express'
+import ultimateExpress from 'ultimate-express'
+
+const app = express(feathers(), ultimateExpress())
+```
+
 ## express()
 
 If no Feathers application is passed, `express() -> app` returns a plain Express application just like a normal call to Express would.

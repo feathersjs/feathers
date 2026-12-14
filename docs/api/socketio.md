@@ -29,7 +29,7 @@ This page describes how to set up a Socket.io server. The [Socket.io client chap
 
 ### socketio()
 
-`app.configure(socketio())` sets up the Socket.io transport with the default configuration using either the server provided by [app.listen](./application.md#listenport) or passed in [app.setup(server)](./application.md#setupserver).
+`app.configure(socketio())` sets up the Socket.io transport with the default configuration using either the server provided by [app.listen](./application.md#listen-port) or passed in [app.setup(server)](./application.md#setup-server).
 
 ```ts
 import { feathers } from '@feathersjs/feathers'
@@ -109,6 +109,8 @@ app.configure(
 
 app.listen(3030)
 ```
+
+When the server passed to `app.setup(server)` is itself built on uWS and exposes its app as `server.uwsApp`, Socket.io is attached to it with `io.attachApp` automatically.
 
 ### socketio(options [, callback])
 

@@ -1,6 +1,6 @@
 {
   "name": "@feathersjs/commons",
-  "version": "5.0.50",
+  "version": "5.0.56",
   "description": "Shared Feathers utility functions",
   "homepage": "https://feathersjs.com",
   "keywords": [
@@ -53,11 +53,11 @@
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.0.0",
-    "mocha": "^12.0.1",
+    "@types/node": "^26.6.11",
+    "mocha": "^12.0.3",
     "shx": "^0.4.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
-  "gitHead": "cc972d02f607b0af5516f57eb3ccc316d51e36c1"
+  "gitHead": "198c9fe8b6a2af90a42759c910b1eedf893c0a05"
 }

@@ -207,6 +207,7 @@ export const querySyntax = <
     },
     $sort: {
       type: 'object',
+      additionalProperties: false,
       properties: keys.reduce(
         (res, key) => {
           const result = res as any

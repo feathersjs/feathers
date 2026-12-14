@@ -178,4 +178,20 @@ describe('@feathersjs/schema/json-schema', () => {
     assert.equal(validator({ _id: { $where: '1==1' } }), false)
     assert.equal(validator({ $or: [{ _id: { $where: '1==1' } }] }), false)
   })
+
+  it('querySyntax does not allow additional properties in $sort', async () => {
+    const querySchema = {
+      type: 'object',
+      additionalProperties: false,
+      properties: querySyntax({ id: { type: 'number' }, text: { type: 'string' } })
+    } as const
+    const validator = new Ajv({ strict: false }).compile(querySchema)
+
+    assert.equal(validator({ $sort: { id: 1 } }), true)
+    assert.equal(validator({ $sort: { id: 1, text: -1 } }), true)
+
+    assert.equal(validator({ $sort: { $where: 1 } }), false)
+    assert.equal(validator({ $sort: { something: 1 } }), false)
+    assert.equal(validator(JSON.parse('{"$sort": {"__proto__": 1}}')), false)
+  })
 })

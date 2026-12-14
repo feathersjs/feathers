@@ -106,7 +106,15 @@ export class LocalStrategy extends AuthenticationBaseStrategy {
 
     debug('Verifying password')
 
-    const result = await bcrypt.compare(password, hash)
+    let result: boolean
+
+    try {
+      result = await bcrypt.compare(password, hash)
+    } catch (error: any) {
+      debug('Error verifying password', error)
+
+      throw new NotAuthenticated(errorMessage)
+    }
 
     if (result) {
       return entity
@@ -124,8 +132,8 @@ export class LocalStrategy extends AuthenticationBaseStrategy {
     const username = get(data, usernameField)
     const password = get(data, passwordField)
 
-    if (!password) {
-      // exit early if there is no password
+    if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
+      // exit early if the username or password are missing or not strings
       throw new NotAuthenticated(errorMessage)
     }
 
