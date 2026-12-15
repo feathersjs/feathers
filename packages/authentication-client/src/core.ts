@@ -67,11 +67,30 @@ export class AuthenticationClient {
   }
 
   handleSocket(socket: any) {
-    // When the socket disconnects and we are still authenticated, try to reauthenticate right away
-    // the websocket connection will handle timeouts and retries
+    let reauthenticateOnConnect = false
+
+    const attemptReauthentication = () => {
+      this.reAuthenticate(true).then(
+        () => {
+          reauthenticateOnConnect = false
+        },
+        () => {
+          reauthenticateOnConnect = !socket.connected
+        }
+      )
+    }
+
     socket.on('disconnect', () => {
       if (this.authenticated) {
-        this.reAuthenticate(true)
+        reauthenticateOnConnect = true
+        attemptReauthentication()
+      }
+    })
+
+    socket.on('connect', () => {
+      if (reauthenticateOnConnect && !this.authenticated && !this.app.get('authentication')) {
+        reauthenticateOnConnect = false
+        attemptReauthentication()
       }
     })
   }

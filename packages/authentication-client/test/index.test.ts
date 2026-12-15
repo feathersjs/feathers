@@ -1,4 +1,5 @@
 import assert from 'assert'
+import { EventEmitter } from 'events'
 import { feathers, Application } from '@feathersjs/feathers'
 
 import client from '../src'
@@ -220,6 +221,76 @@ describe('@feathersjs/authentication-client', () => {
 
       assert.deepStrictEqual(found.accessToken, accessToken)
       assert.deepStrictEqual(found.user, user)
+    })
+
+    it('retries reauthentication on reconnect after it failed while disconnected', async () => {
+      const socket: any = new EventEmitter()
+      socket.connected = true
+
+      const socketApp: any = feathers()
+      socketApp.io = socket
+
+      let createCalls = 0
+      let failNextCreate = false
+
+      socketApp.configure(client())
+      socketApp.use('/authentication', {
+        async create(data: any) {
+          createCalls++
+
+          if (failNextCreate) {
+            failNextCreate = false
+
+            const error: any = new Error('operation has timed out')
+            error.code = 500
+
+            throw error
+          }
+
+          return {
+            accessToken,
+            data,
+            user
+          }
+        }
+      })
+
+      const tick = () => new Promise((resolve) => setTimeout(resolve, 10))
+
+      socket.emit('connect')
+      await tick()
+      assert.strictEqual(createCalls, 0)
+
+      await socketApp.authenticate({
+        strategy: 'testing'
+      })
+      assert.strictEqual(socketApp.authentication.authenticated, true)
+
+      failNextCreate = true
+      socket.connected = false
+      socket.emit('disconnect')
+      await tick()
+
+      assert.strictEqual(createCalls, 2)
+      assert.strictEqual(socketApp.authentication.authenticated, false)
+      assert.ok(!socketApp.get('authentication'))
+
+      socket.connected = true
+      socket.emit('connect')
+      await tick()
+
+      assert.strictEqual(createCalls, 3)
+      assert.strictEqual(socketApp.authentication.authenticated, true)
+
+      socket.connected = false
+      socket.emit('disconnect')
+      await tick()
+      socket.connected = true
+      socket.emit('connect')
+      await tick()
+
+      assert.strictEqual(createCalls, 4)
+      assert.strictEqual(socketApp.authentication.authenticated, true)
     })
 
     it('reauthenticates using different strategy', async () => {
