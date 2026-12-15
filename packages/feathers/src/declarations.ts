@@ -193,6 +193,19 @@ export type CustomMethod<T = any, R = T, P extends Params = Params> = (data: T, 
 export type ServiceMixin<A> = (service: FeathersService<A>, path: string, options: ServiceOptions) => void
 
 export type ServiceGenericType<S> = S extends ServiceInterface<infer T> ? T : any
+
+type ServiceElementType<T> = T extends Paginated<infer U> ? U : T extends readonly (infer U)[] ? U : T
+
+type ServiceResultElement<S> = ServiceElementType<ServiceGenericType<S>>
+
+export type HookContextResult<S, M extends string = string> = M extends 'find'
+  ? Paginated<ServiceResultElement<S>> | ServiceResultElement<S>[]
+  : M extends 'get'
+    ? ServiceResultElement<S>
+    : M extends 'create' | 'update' | 'patch' | 'remove'
+      ? ServiceResultElement<S> | ServiceResultElement<S>[]
+      : ServiceResultElement<S> | ServiceResultElement<S>[] | Paginated<ServiceResultElement<S>>
+
 export type ServiceGenericData<S> = S extends ServiceInterface<infer _T, infer D> ? D : any
 export type ServiceGenericParams<S> = S extends ServiceInterface<infer _T, infer _D, infer P> ? P : any
 
@@ -360,7 +373,9 @@ export type HookType = 'before' | 'after' | 'error' | 'around'
 
 type Serv<FA> = FA extends Application<infer S> ? S : never
 
-export interface HookContext<A = Application, S = any> extends BaseHookContext<ServiceGenericType<S>> {
+export interface HookContext<A = Application, S = any, M extends string = string> extends BaseHookContext<
+  HookContextResult<S, M>
+> {
   /**
    * A read only property that contains the Feathers application object. This can be used to
    * retrieve other services (via context.app.service('name')) or configuration values.
@@ -370,7 +385,7 @@ export interface HookContext<A = Application, S = any> extends BaseHookContext<S
    * A read only property with the name of the service method (one of find, get,
    * create, update, patch, remove).
    */
-  readonly method: string
+  readonly method: M
   /**
    * A read only property and contains the service name (or path) without leading or
    * trailing slashes.
@@ -419,13 +434,13 @@ export interface HookContext<A = Application, S = any> extends BaseHookContext<S
    * - A before hook to skip the actual service method (database) call
    * - An error hook to swallow the error and return a result instead
    */
-  result?: ServiceGenericType<S>
+  result?: HookContextResult<S, M>
   /**
    * A writeable, optional property and contains a 'safe' version of the data that
    * should be sent to any client. If context.dispatch has not been set context.result
    * will be sent to the client instead.
    */
-  dispatch?: ServiceGenericType<S>
+  dispatch?: HookContextResult<S, M>
   /**
    * A writeable, optional property that allows to override the standard HTTP status
    * code that should be returned.
@@ -444,27 +459,27 @@ export interface HookContext<A = Application, S = any> extends BaseHookContext<S
 }
 
 // Regular hook typings
-export type HookFunction<A = Application, S = Service> = (
+export type HookFunction<A = Application, S = Service, M extends string = string> = (
   this: S,
-  context: HookContext<A, S>
+  context: HookContext<A, S, M>
 ) => Promise<HookContext<Application, S> | void> | HookContext<Application, S> | void
 
 export type Hook<A = Application, S = Service> = HookFunction<A, S>
 
 type HookMethodMap<A, S> = {
-  [L in keyof S]?: SelfOrArray<HookFunction<A, S>>
+  [L in keyof S]?: SelfOrArray<HookFunction<A, S, L & string>>
 } & { all?: SelfOrArray<HookFunction<A, S>> }
 
 type HookTypeMap<A, S> = SelfOrArray<HookFunction<A, S>> | HookMethodMap<A, S>
 
 // New @feathersjs/hook typings
-export type AroundHookFunction<A = Application, S = Service> = (
-  context: HookContext<A, S>,
+export type AroundHookFunction<A = Application, S = Service, M extends string = string> = (
+  context: HookContext<A, S, M>,
   next: NextFunction
 ) => Promise<void>
 
 export type AroundHookMap<A, S> = {
-  [L in keyof S]?: AroundHookFunction<A, S>[]
+  [L in keyof S]?: AroundHookFunction<A, S, L & string>[]
 } & { all?: AroundHookFunction<A, S>[] }
 
 export type HookMap<A, S> = {
