@@ -23,8 +23,11 @@ export class Feathers<Services, Settings>
   extends EventEmitter
   implements FeathersApplication<Services, Settings>
 {
-  services: Services = {} as Services
-  settings: Settings = {} as Settings
+  // Null-prototype objects so that service paths and setting names
+  // like `__proto__` or `hasOwnProperty` are stored as plain keys
+  // instead of mutating or shadowing Object.prototype members.
+  services: Services = Object.create(null) as Services
+  settings: Settings = Object.create(null) as Settings
   mixins: ServiceMixin<Application<Services, Settings>>[] = [hookMixin, eventMixin]
   version: string = version
   _isSetup = false
@@ -62,7 +65,9 @@ export class Feathers<Services, Settings>
     location: L
   ): FeathersService<this, keyof any extends keyof Services ? Service : Services[L]> {
     const path = (stripSlashes(location) || '/') as L
-    const current = this.services.hasOwnProperty(path) ? this.services[path] : undefined
+    const current = Object.prototype.hasOwnProperty.call(this.services, path)
+      ? this.services[path]
+      : undefined
 
     if (typeof current === 'undefined') {
       this.use(path, this.defaultService(path) as any)

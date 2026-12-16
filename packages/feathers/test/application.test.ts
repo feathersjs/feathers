@@ -320,6 +320,41 @@ describe('Feathers application', () => {
         message: "Can not find service 'toString'"
       })
     })
+
+    it('supports services registered at prototype member paths', async () => {
+      const app = feathers()
+
+      app.use('hasOwnProperty', {
+        async find() {
+          return ['hasOwnProperty']
+        }
+      } as any)
+      app.use('__proto__', {
+        async find() {
+          return ['__proto__']
+        }
+      } as any)
+      app.use('users', {
+        async find() {
+          return ['users']
+        }
+      } as any)
+
+      assert.deepStrictEqual(await app.service('hasOwnProperty' as any).find(), ['hasOwnProperty'])
+      assert.deepStrictEqual(await app.service('__proto__' as any).find(), ['__proto__'])
+      assert.deepStrictEqual(await app.service('users' as any).find(), ['users'])
+      assert.deepStrictEqual(Object.keys(app.services).sort(), ['__proto__', 'hasOwnProperty', 'users'])
+    })
+
+    it('stores settings with prototype member names as plain keys', () => {
+      const app = feathers()
+
+      app.set('__proto__' as any, { polluted: true } as any)
+
+      assert.deepStrictEqual(Object.keys(app.settings), ['__proto__'])
+      assert.strictEqual(app.get('polluted' as any), undefined)
+      assert.strictEqual(app.get('toString' as any), undefined)
+    })
   })
 
   describe('Express app options compatibility', function () {
