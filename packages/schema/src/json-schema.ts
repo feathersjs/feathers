@@ -165,6 +165,7 @@ export const queryProperties = <
  *
  * @param definition The property definitions to create the query syntax schema for
  * @param extensions Additional properties to add to the query property schema
+ * @param options Options for the query syntax schema
  * @returns A JSON schema for the complete query syntax
  */
 export const querySyntax = <
@@ -172,15 +173,17 @@ export const querySyntax = <
   X extends { [K in keyof T]?: { [key: string]: JSONSchema } }
 >(
   definition: T,
-  extensions: X = {} as X
+  extensions: X = {} as X,
+  options: { additionalProperties?: boolean } = {}
 ) => {
   const keys = Object.keys(definition)
   const props = queryProperties(definition, extensions)
+  const additionalProperties = options.additionalProperties ?? false
   const $or = {
     type: 'array',
     items: {
       type: 'object',
-      additionalProperties: false,
+      additionalProperties,
       properties: props
     }
   } as const
@@ -188,7 +191,7 @@ export const querySyntax = <
     type: 'array',
     items: {
       type: 'object',
-      additionalProperties: false,
+      additionalProperties,
       properties: {
         ...props,
         $or

@@ -131,6 +131,26 @@ describe('@feathersjs/schema/typebox', () => {
       assert.equal(validator({ $and: [{ $or: [{ age: { $gt: 18 } }], $where: '1==1' }] }), false)
       assert.equal(validator({ $and: [{ $or: [{ age: { $gt: 18 } }], something: 'wrong' }] }), false)
     })
+
+    it('additionalProperties option also applies inside $or and $and', async () => {
+      const querySchema = querySyntax(
+        Type.Object({
+          name: Type.String(),
+          age: Type.Number()
+        }),
+        {},
+        { additionalProperties: true }
+      )
+      const validator = new Ajv().compile(querySchema)
+
+      assert.equal(validator({ 'some.nested.path': true }), true)
+      assert.equal(validator({ $or: [{ 'some.nested.path': true }] }), true)
+      assert.equal(validator({ $and: [{ 'some.nested.path': true }] }), true)
+      assert.equal(validator({ $and: [{ $or: [{ 'some.nested.path': true }] }] }), true)
+
+      // Known properties are still validated
+      assert.equal(validator({ $or: [{ age: 'not a number' }] }), false)
+    })
   })
 
   it('$in and $nin works with array type', async () => {
