@@ -5,6 +5,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server'
 import { Ajv, FromSchema, getValidator, hooks, querySyntax } from '@feathersjs/schema'
 import { feathers } from '@feathersjs/feathers'
 import errors from '@feathersjs/errors'
+import { VALIDATED } from '@feathersjs/adapter-commons'
 import { MongoDBService, AdapterId } from '../src'
 
 const testSuite = adapterTests([
@@ -973,6 +974,86 @@ describe('Feathers MongoDB Service', () => {
       await assert.rejects(() => app.service('people').get({ $regex: '^' } as any), {
         name: 'BadRequest'
       })
+    })
+
+    it('always rejects $where', async () => {
+      // `$where` would run as JavaScript on the database server, even when the operator list allows it
+      const service = new MongoDBService({
+        Model: db.collection('people-where'),
+        multi: true,
+        operators: ['$where']
+      })
+      const dave: any = await service.create({ name: 'Dave', age: 32 })
+      const isBadRequest = (error: any) =>
+        error.name === 'BadRequest' && error.message === 'Invalid query parameter $where'
+      const validated = (query: any) => {
+        Object.defineProperty(query, VALIDATED, { value: true })
+        return query
+      }
+
+      try {
+        for (const query of [
+          { $where: 'true' },
+          { $and: [{ $where: 'true' }] },
+          { $or: [{ name: 'Dave' }, { $where: 'true' }] },
+          { $and: [{ $or: [{ $where: 'true' }] }] },
+          { $nor: [{ $where: 'false' }] }
+        ] as any[]) {
+          await assert.rejects(
+            () => service.find({ paginate: false, query: validated({ ...query }) }),
+            isBadRequest
+          )
+          await assert.rejects(() => service._find({ paginate: false, query }), isBadRequest)
+          await assert.rejects(
+            () => service._find({ paginate: false, query, pipeline: [] } as any),
+            isBadRequest
+          )
+          await assert.rejects(() => service._get(dave._id, { query }), isBadRequest)
+          await assert.rejects(() => service._get(dave._id, { query, pipeline: [] } as any), isBadRequest)
+          await assert.rejects(() => service._patch(null, { age: 1 }, { query }), isBadRequest)
+          await assert.rejects(
+            () => service._update(dave._id, { name: 'Dave', age: 1 }, { query }),
+            isBadRequest
+          )
+          await assert.rejects(() => service._remove(null, { query }), isBadRequest)
+        }
+
+        assert.deepStrictEqual(await service.get(dave._id), dave)
+      } finally {
+        await db.collection('people-where').drop()
+      }
+    })
+
+    it('rejects $and and $or that are not arrays', async () => {
+      // No schema hooks on this service, so the query reaches the adapter
+      const service = app.service('people-customid')
+      await service.create({ customid: 'and-or', name: 'Dave', age: 32 } as any)
+
+      try {
+        for (const query of [{ $and: { name: 'Dave' } }, { $or: { name: 'Dave' } }] as any[]) {
+          const isBadRequest = (error: any) =>
+            error.name === 'BadRequest' && error.message === `${Object.keys(query)[0]} must be an array`
+
+          await assert.rejects(() => service.find({ paginate: false, query }), isBadRequest)
+          await assert.rejects(() => service._find({ paginate: false, query }), isBadRequest)
+          await assert.rejects(() => service.get('and-or', { query }), isBadRequest)
+          await assert.rejects(() => service.get('and-or', { query, pipeline: [] } as any), isBadRequest)
+          await assert.rejects(() => service.patch('and-or', { age: 1 }, { query }), isBadRequest)
+          await assert.rejects(() => service.remove('and-or', { query }), isBadRequest)
+        }
+
+        const found: any = await service.find({
+          paginate: false,
+          query: { $and: [{ name: 'Dave' }, { age: 32 }], $or: [{ age: 32 }, { name: 'Nobody' }] } as any
+        })
+
+        assert.deepStrictEqual(
+          found.map((current: any) => current.customid),
+          ['and-or']
+        )
+      } finally {
+        await service.remove('and-or')
+      }
     })
   })
 

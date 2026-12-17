@@ -5,7 +5,7 @@ import { FilterQueryOptions, FilterSettings, PaginationParams } from './declarat
 
 const parse = (value: any) => (typeof value !== 'undefined' ? parseInt(value, 10) : value)
 
-const isPlainObject = (value: any) => {
+export const isPlainObject = (value: any) => {
   if (!_.isObject(value)) {
     return false
   }
