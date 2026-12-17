@@ -188,7 +188,7 @@ app.use('/todos', new TodoService(), {
   koa: {
     before: [
       async (ctx, next) => {
-        ctx.feathers // data that will be merged into sevice `params`
+        ctx.feathers // data that will be merged into service `params`
 
         // This will run all subsequent middleware and the service call
         await next()

@@ -83,7 +83,7 @@ There are additionally several legacy options in the [common API options](./comm
 
 ### createQuery(params)
 
-`service.createQuery(params)` returns a query builder for a service request, including all conditions matching the query syntax. This method can be overriden to e.g. [include associations](#associations) or used in a hook customize the query and then passing it to the service call as [params.knex](#paramsknex).
+`service.createQuery(params)` returns a query builder for a service request, including all conditions matching the query syntax. This method can be overridden to e.g. [include associations](#associations) or used in a hook customize the query and then passing it to the service call as [params.knex](#paramsknex).
 
 ```ts
 app.service('messages').hooks({
@@ -170,7 +170,7 @@ Through the REST API:
 
 ### $ilike
 
-For PostgreSQL only, the keywork $ilike can be used instead of $like to make the match case insensitive. The following query retrieves all messages that start with `hello` (case insensitive):
+For PostgreSQL only, the keyword $ilike can be used instead of $like to make the match case insensitive. The following query retrieves all messages that start with `hello` (case insensitive):
 
 ```ts
 app.service('messages').find({
@@ -294,7 +294,7 @@ The Knex adapter comes with three hooks that allows to run service method calls 
 
 To use the transactions feature, you must ensure that the three hooks (start, end and rollback) are being used.
 
-At the start of any request, a new transaction will be started. All the changes made during the request to the services that are using knex will use the transaction. At the end of the request, if successful, the changes will be commited. If an error occurs, the changes will be forfeit, all the `creates`, `patches`, `updates` and `deletes` are not going to be commited.
+At the start of any request, a new transaction will be started. All the changes made during the request to the services that are using knex will use the transaction. At the end of the request, if successful, the changes will be committed. If an error occurs, the changes will be forfeit, all the `creates`, `patches`, `updates` and `deletes` are not going to be committed.
 
 The object that contains `transaction` is stored in the `params.transaction` of each request.
 

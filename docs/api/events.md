@@ -27,7 +27,7 @@ const messages = app.service('messages')
 messages.on('patched', (message: Message) => console.log('message patched', message))
 
 // Only listen to an event once
-messsages.once('removed', (message: Message) => console.log('First time a message has been removed', message))
+messages.once('removed', (message: Message) => console.log('First time a message has been removed', message))
 
 // A reference to a handler
 const onCreatedListener = (message: Message) => console.log('New message created', message)
