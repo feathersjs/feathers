@@ -1,7 +1,7 @@
 {
   "name": "create-feathers",
   "description": "Create a new Feathers application",
-  "version": "5.0.56",
+  "version": "5.0.57",
   "homepage": "https://feathersjs.com",
   "bin": {
     "create-feathers": "./bin/create-feathers.js"
@@ -48,7 +48,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/cli": "^5.0.56"
+    "@feathersjs/cli": "^5.0.57"
   },
   "gitHead": "198c9fe8b6a2af90a42759c910b1eedf893c0a05"
 }
