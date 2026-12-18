@@ -2,7 +2,7 @@ import { createContext, feathers, HookContext } from '@feathersjs/feathers'
 import assert from 'assert'
 import { VALIDATED } from '@feathersjs/adapter-commons'
 import { MemoryService } from '@feathersjs/memory'
-import { getDispatch, resolve, resolveExternal, validateQuery } from '../src'
+import { getDispatch, resolve, resolveExternal, resolveResult, validateQuery, virtual } from '../src'
 import { app, Message, User } from './fixture'
 
 describe('@feathersjs/schema/hooks', () => {
@@ -133,6 +133,39 @@ describe('@feathersjs/schema/hooks', () => {
       }
     })
     assert.deepStrictEqual(Object.keys(messages[0]), ['text', 'user'])
+  })
+
+  it('resolves synchronous and asynchronous properties with $select and safe dispatch', async () => {
+    const record = { message: 'Hello', password: 'secret' }
+    const localApp = feathers().use('mixed', {
+      async find(params: any) {
+        assert.strictEqual(params.query.$select, undefined)
+        return [record]
+      }
+    })
+    const service = localApp.service('mixed')
+
+    service.hooks({
+      around: {
+        all: [
+          resolveExternal(resolve<typeof record, HookContext>({ password: () => undefined })),
+          resolveResult(
+            resolve<typeof record & { name: string }, HookContext>({
+              name: virtual((data) => `${data.message} world`),
+              message: async (value) => `${value}!`
+            })
+          )
+        ]
+      }
+    })
+
+    const context = await service.find(
+      { query: { $select: ['name', 'message', 'password'] } },
+      createContext(service, 'find')
+    )
+
+    assert.deepStrictEqual(context.result, [{ name: 'Hello world', message: 'Hello!', password: 'secret' }])
+    assert.deepStrictEqual(context.dispatch, [{ name: 'Hello world', message: 'Hello!' }])
   })
 
   it('resolves find results with paginated result object', async () => {
