@@ -125,4 +125,22 @@ describe('app.routes', () => {
 
     assert.strictEqual(app.lookup('my/service'), null)
   })
+
+  it('registers and looks up services at Object.prototype member paths', async () => {
+    for (const name of ['__proto__', 'hasOwnProperty', 'toString', 'constructor']) {
+      const app = feathers().configure(routing())
+
+      app.use(name, {
+        async get(id: string) {
+          return { id, name }
+        }
+      })
+
+      const result = app.lookup(`${name}/1`)
+
+      assert.ok(result)
+      assert.strictEqual(result.service, app.service(name))
+      assert.deepStrictEqual(await result.service.get(result.params.__id), { id: '1', name })
+    }
+  })
 })

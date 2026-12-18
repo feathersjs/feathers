@@ -320,6 +320,56 @@ describe('Feathers application', () => {
         message: "Can not find service 'toString'"
       })
     })
+
+    it('supports services at Object.prototype member paths', async () => {
+      const app = feathers()
+      const names = ['__proto__', 'hasOwnProperty', 'toString', 'constructor']
+      const setups: string[] = []
+
+      for (const name of names) {
+        app.use(
+          name as any,
+          {
+            async find() {
+              return [name]
+            },
+            async setup(_app: any, path: string) {
+              setups.push(path)
+            }
+          } as any
+        )
+      }
+      app.use('users', {
+        async find() {
+          return ['users']
+        }
+      } as any)
+
+      for (const name of [...names, 'users']) {
+        assert.deepStrictEqual(await app.service(name as any).find(), [name])
+      }
+
+      assert.deepStrictEqual(Object.keys(app.services), [...names, 'users'])
+      assert.strictEqual(Object.getPrototypeOf(app.services), Object.prototype)
+
+      await app.setup()
+
+      assert.deepStrictEqual(setups, names)
+
+      await app.unuse('__proto__' as any)
+
+      assert.deepStrictEqual(Object.keys(app.services), names.slice(1).concat('users'))
+      assert.throws(() => app.service('__proto__' as any), {
+        message: "Can not find service '__proto__'"
+      })
+    })
+
+    it('.unuse does not return Object.prototype members', async () => {
+      const app = feathers()
+
+      assert.strictEqual(await app.unuse('toString' as any), undefined)
+      assert.strictEqual(await app.unuse('__proto__' as any), undefined)
+    })
   })
 
   describe('Express app options compatibility', function () {
@@ -351,6 +401,27 @@ describe('Feathers application', () => {
         const app = feathers()
         app.set('foo', 'bar')
         assert.strictEqual(app.get('foo'), 'bar')
+      })
+
+      it('does not return Object.prototype members', () => {
+        const app = feathers()
+
+        assert.strictEqual(app.get('toString' as any), undefined)
+        assert.strictEqual(app.get('__proto__' as any), undefined)
+        assert.strictEqual(app.get('constructor' as any), undefined)
+      })
+
+      it('stores settings at Object.prototype member names', () => {
+        const app = feathers()
+
+        app.set('__proto__' as any, { polluted: true } as any)
+        app.set('toString' as any, 'setting' as any)
+
+        assert.deepStrictEqual(app.get('__proto__' as any), { polluted: true })
+        assert.strictEqual(app.get('toString' as any), 'setting')
+        assert.strictEqual(app.get('polluted' as any), undefined)
+        assert.deepStrictEqual(Object.keys(app.settings), ['__proto__', 'toString'])
+        assert.strictEqual(Object.getPrototypeOf(app.settings), Object.prototype)
       })
     })
   })

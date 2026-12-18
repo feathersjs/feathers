@@ -19,6 +19,15 @@ import { enableHooks } from './hooks'
 
 const debug = createDebug('@feathersjs/feathers')
 
+// Services and settings are plain objects. Store and read entries as own
+// properties so that names like `__proto__`, `toString` or `hasOwnProperty`
+// are kept as keys instead of hitting the `__proto__` setter or resolving
+// to inherited Object.prototype members.
+const hasOwn = (target: object, key: string) => Object.prototype.hasOwnProperty.call(target, key)
+
+const setOwn = (target: object, key: string, value: unknown) =>
+  Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true })
+
 export class Feathers<Services, Settings>
   extends EventEmitter
   implements FeathersApplication<Services, Settings>
@@ -40,11 +49,11 @@ export class Feathers<Services, Settings>
   }
 
   get<L extends keyof Settings & string>(name: L): Settings[L] {
-    return this.settings[name]
+    return hasOwn(this.settings as object, name) ? this.settings[name] : undefined
   }
 
   set<L extends keyof Settings & string>(name: L, value: Settings[L]) {
-    this.settings[name] = value
+    setOwn(this.settings as object, name, value)
     return this
   }
 
@@ -62,7 +71,7 @@ export class Feathers<Services, Settings>
     location: L
   ): FeathersService<this, keyof any extends keyof Services ? Service : Services[L]> {
     const path = (stripSlashes(location) || '/') as L
-    const current = this.services.hasOwnProperty(path) ? this.services[path] : undefined
+    const current = hasOwn(this.services as object, path) ? this.services[path] : undefined
 
     if (typeof current === 'undefined') {
       this.use(path, this.defaultService(path) as any)
@@ -177,7 +186,7 @@ export class Feathers<Services, Settings>
     // Add all the mixins
     this.mixins.forEach((fn) => fn.call(this, protoService, location, serviceOptions))
 
-    this.services[location] = protoService
+    setOwn(this.services as object, location, protoService)
 
     // If we ran setup already, set this service up explicitly, this will not `await`
     if (this._isSetup && typeof protoService.setup === 'function') {
@@ -192,7 +201,7 @@ export class Feathers<Services, Settings>
     location: L
   ): Promise<FeathersService<this, keyof any extends keyof Services ? Service : Services[L]>> {
     const path = (stripSlashes(location) || '/') as L
-    const service = this.services[path] as Service
+    const service = (hasOwn(this.services as object, path) ? this.services[path] : undefined) as Service
 
     if (service && typeof service.teardown === 'function') {
       await service.teardown(this as any, path)
