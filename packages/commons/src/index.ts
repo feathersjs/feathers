@@ -3,6 +3,18 @@ export function stripSlashes(name: string) {
   return name.replace(/^(\/+)|(\/+)$/g, '')
 }
 
+// Checks for an own (not inherited) property, also on objects that shadow
+// or lack `hasOwnProperty`
+export function hasOwn(target: object, key: PropertyKey) {
+  return Object.prototype.hasOwnProperty.call(target, key)
+}
+
+// Sets an own, enumerable property. Unlike assignment, this stores keys like
+// `__proto__` as a plain key instead of changing the object's prototype
+export function setOwn<T extends object>(target: T, key: PropertyKey, value: unknown): T {
+  return Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true })
+}
+
 export type KeyValueCallback<T> = (value: any, key: string) => T
 
 // A set of lodash-y utility functions that use ES6

@@ -1,6 +1,6 @@
 import version from './version'
 import { EventEmitter } from 'events'
-import { stripSlashes, createDebug } from '@feathersjs/commons'
+import { stripSlashes, createDebug, hasOwn, setOwn } from '@feathersjs/commons'
 import { HOOKS, hooks, middleware } from '@feathersjs/hooks'
 import { eventHook, eventMixin } from './events'
 import { hookMixin } from './hooks'
@@ -18,15 +18,6 @@ import {
 import { enableHooks } from './hooks'
 
 const debug = createDebug('@feathersjs/feathers')
-
-// Services and settings are plain objects. Store and read entries as own
-// properties so that names like `__proto__`, `toString` or `hasOwnProperty`
-// are kept as keys instead of hitting the `__proto__` setter or resolving
-// to inherited Object.prototype members.
-const hasOwn = (target: object, key: string) => Object.prototype.hasOwnProperty.call(target, key)
-
-const setOwn = (target: object, key: string, value: unknown) =>
-  Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true })
 
 export class Feathers<Services, Settings>
   extends EventEmitter
@@ -48,6 +39,9 @@ export class Feathers<Services, Settings>
     })
   }
 
+  // Services and settings are plain objects, so entries are written with `setOwn`
+  // and read with `hasOwn`. Names like `__proto__` or `toString` are then stored
+  // as keys instead of hitting the `__proto__` setter or Object.prototype members.
   get<L extends keyof Settings & string>(name: L): Settings[L] {
     return hasOwn(this.settings as object, name) ? this.settings[name] : undefined
   }

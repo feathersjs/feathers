@@ -1,6 +1,6 @@
 /* tslint:disable:no-unused-expression */
 import { strict as assert } from 'assert'
-import { _, stripSlashes, isPromise, createSymbol } from '../src'
+import { _, stripSlashes, isPromise, createSymbol, hasOwn, setOwn } from '../src'
 
 describe('@feathersjs/commons utils', () => {
   it('stripSlashes', () => {
@@ -10,6 +10,33 @@ describe('@feathersjs/commons utils', () => {
     assert.equal(stripSlashes('/some/thing/'), 'some/thing')
     assert.equal(stripSlashes('//some/thing/'), 'some/thing')
     assert.equal(stripSlashes('//some//thing////'), 'some//thing')
+  })
+
+  it('hasOwn', () => {
+    const obj: any = { a: 1, hasOwnProperty: 'shadowed' }
+
+    assert.equal(hasOwn(obj, 'a'), true)
+    assert.equal(hasOwn(obj, 'hasOwnProperty'), true)
+    assert.equal(hasOwn(obj, 'toString'), false)
+    assert.equal(hasOwn(obj, '__proto__'), false)
+    assert.equal(hasOwn(Object.create(null), 'a'), false)
+  })
+
+  it('setOwn', () => {
+    const obj: any = {}
+
+    assert.equal(setOwn(obj, '__proto__', { polluted: true }), obj)
+    setOwn(obj, 'toString', 'value')
+    setOwn(obj, 'toString', 'changed')
+
+    assert.deepEqual(Object.keys(obj), ['__proto__', 'toString'])
+    assert.deepEqual(obj['__proto__'], { polluted: true })
+    assert.equal(obj.toString, 'changed')
+    assert.equal(obj.polluted, undefined)
+    assert.equal(Object.getPrototypeOf(obj), Object.prototype)
+
+    delete obj['__proto__']
+    assert.deepEqual(Object.keys(obj), ['toString'])
   })
 
   it('isPromise', () => {
