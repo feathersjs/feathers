@@ -119,6 +119,49 @@ describe('router', () => {
     assert.ok(!r.root.hasChildren)
   })
 
+  it('keeps sibling routes that share a placeholder when removing a path', () => {
+    const r = new Router<string>()
+
+    r.insert('/users/:userId/posts', 'posts')
+    r.insert('/users/:userId/comments', 'comments')
+
+    r.remove('/users/:userId/posts')
+
+    assert.strictEqual(r.lookup('users/1/posts'), null)
+    assert.deepStrictEqual(r.lookup('users/1/comments'), { params: { userId: '1' }, data: 'comments' })
+
+    r.remove('/users/:userId/comments')
+
+    assert.ok(!r.root.hasChildren)
+  })
+
+  it('keeps routes nested below a removed placeholder or parent path', () => {
+    const r = new Router<string>()
+
+    r.insert('/hello/:id', 'one')
+    r.insert('/hello/:id/you', 'two')
+    r.insert('/other', 'parent')
+    r.insert('/other/child', 'child')
+
+    r.remove('/hello/:id')
+    r.remove('/other/child')
+
+    assert.strictEqual(r.lookup('hello/there'), null)
+    assert.deepStrictEqual(r.lookup('hello/there/you'), { params: { id: 'there' }, data: 'two' })
+    assert.deepStrictEqual(r.lookup('other'), { params: {}, data: 'parent' })
+    assert.strictEqual(r.lookup('other/child'), null)
+  })
+
+  it('does nothing when removing a path that does not exist', () => {
+    const r = new Router<string>()
+
+    r.insert('/hello/:id', 'one')
+    r.remove('/hello/:other')
+    r.remove('/nothing/:id')
+
+    assert.deepStrictEqual(r.lookup('hello/there'), { params: { id: 'there' }, data: 'one' })
+  })
+
   it('re-initialize a service with children. (#3432)', () => {
     const r = new Router<string>()
 
