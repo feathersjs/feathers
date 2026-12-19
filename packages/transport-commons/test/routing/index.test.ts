@@ -125,4 +125,24 @@ describe('app.routes', () => {
 
     assert.strictEqual(app.lookup('my/service'), null)
   })
+
+  it('keeps other services with the same route parameter when unregistering one', async () => {
+    const service = {
+      find(): Promise<any[]> {
+        return Promise.resolve([])
+      }
+    }
+
+    app.use('/users', { ...service })
+    app.use('/users/:userId/posts', { ...service })
+    app.use('/users/:userId/comments', { ...service })
+
+    await app.unuse('/users/:userId/posts')
+
+    assert.ok(!app.services['users/:userId/posts'])
+    assert.strictEqual(app.lookup('users/1/posts'), null)
+    assert.strictEqual(app.lookup('users/1').service, app.service('/users'))
+    assert.strictEqual(app.lookup('users/1/comments').service, app.service('/users/:userId/comments'))
+    assert.deepStrictEqual(app.lookup('users/1/comments/2').params, { userId: '1', __id: '2' })
+  })
 })
