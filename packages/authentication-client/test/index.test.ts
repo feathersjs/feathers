@@ -1,4 +1,5 @@
 import assert from 'assert'
+import { EventEmitter } from 'events'
 import { feathers, Application } from '@feathersjs/feathers'
 
 import client from '../src'
@@ -242,6 +243,195 @@ describe('@feathersjs/authentication-client', () => {
         data,
         user
       })
+    })
+  })
+
+  describe('socket reauthentication', () => {
+    const createSocket = () => {
+      const socket = new EventEmitter() as any
+      socket.connected = true
+      return socket
+    }
+    const tick = () => new Promise((resolve) => setImmediate(resolve))
+
+    it('does nothing on connect or disconnect when not authenticated', async () => {
+      const socket = createSocket()
+      const authService = app.service('authentication') as any
+      let calls = 0
+
+      authService.create = function () {
+        calls++
+        return Promise.resolve({ accessToken, data: {}, user })
+      }
+
+      app.authentication.handleSocket(socket)
+
+      socket.emit('connect')
+      socket.connected = false
+      socket.emit('disconnect')
+      await tick()
+
+      assert.strictEqual(calls, 0)
+      assert.strictEqual(app.authentication.authenticated, false)
+    })
+
+    it('retries reauthentication on reconnect after timing out while disconnected', async () => {
+      const socket = createSocket()
+      await app.authenticate({ strategy: 'testing' })
+
+      const authService = app.service('authentication') as any
+      let calls = 0
+      let rejectReauthentication: (error: Error) => void
+
+      authService.create = function (data: any) {
+        calls++
+
+        if (calls === 1) {
+          return new Promise((_resolve, reject) => {
+            rejectReauthentication = reject
+          })
+        }
+
+        return Promise.resolve({
+          accessToken,
+          data,
+          user
+        })
+      }
+
+      app.authentication.handleSocket(socket)
+
+      socket.connected = false
+      socket.emit('disconnect')
+      await tick()
+
+      const failedAuthentication = app.get('authentication')
+      assert.strictEqual(calls, 1)
+
+      rejectReauthentication(new Error('operation has timed out'))
+      await assert.rejects(failedAuthentication, { message: 'operation has timed out' })
+      assert.strictEqual(app.authentication.authenticated, false)
+      assert.strictEqual(await app.authentication.getAccessToken(), accessToken)
+
+      const loggedIn = new Promise((resolve) => app.once('login', resolve))
+      socket.connected = true
+      socket.emit('connect')
+      await tick()
+
+      assert.strictEqual(calls, 2)
+      await loggedIn
+      assert.strictEqual(app.authentication.authenticated, true)
+      assert.ok(app.get('authentication'))
+    })
+
+    it('does not retry while a reauthentication attempt is still in flight', async () => {
+      const socket = createSocket()
+      await app.authenticate({ strategy: 'testing' })
+
+      const authService = app.service('authentication') as any
+      let calls = 0
+      let resolveReauthentication: (result: any) => void
+
+      authService.create = function () {
+        calls++
+
+        return new Promise((resolve) => {
+          resolveReauthentication = resolve
+        })
+      }
+
+      app.authentication.handleSocket(socket)
+
+      socket.connected = false
+      socket.emit('disconnect')
+      await tick()
+
+      assert.strictEqual(calls, 1)
+      socket.connected = true
+      socket.emit('connect')
+      await tick()
+      assert.strictEqual(calls, 1)
+
+      resolveReauthentication({
+        accessToken,
+        data: { strategy: 'jwt', accessToken },
+        user
+      })
+      await app.get('authentication')
+      assert.strictEqual(app.authentication.authenticated, true)
+    })
+
+    it('does not re-arm the retry when reauthentication fails while connected', async () => {
+      const socket = createSocket()
+      await app.authenticate({ strategy: 'testing' })
+
+      const authService = app.service('authentication') as any
+      let calls = 0
+      let rejectReauthentication: (error: Error) => void
+
+      authService.create = function () {
+        calls++
+
+        return new Promise((_resolve, reject) => {
+          rejectReauthentication = reject
+        })
+      }
+
+      app.authentication.handleSocket(socket)
+
+      socket.connected = false
+      socket.emit('disconnect')
+      await tick()
+
+      const failedAuthentication = app.get('authentication')
+      socket.connected = true
+      socket.emit('connect')
+      await tick()
+
+      rejectReauthentication(new Error('Invalid token'))
+      await assert.rejects(failedAuthentication, { message: 'Invalid token' })
+      assert.strictEqual(app.authentication.authenticated, false)
+
+      socket.emit('connect')
+      await tick()
+
+      assert.strictEqual(calls, 1)
+      assert.strictEqual(app.authentication.authenticated, false)
+    })
+
+    it('does not retry reauthentication after logout', async () => {
+      const socket = createSocket()
+      await app.authenticate({ strategy: 'testing' })
+
+      const authService = app.service('authentication') as any
+      let calls = 0
+      let rejectReauthentication: (error: Error) => void
+
+      authService.create = function () {
+        calls++
+
+        return new Promise((_resolve, reject) => {
+          rejectReauthentication = reject
+        })
+      }
+
+      app.authentication.handleSocket(socket)
+
+      socket.connected = false
+      socket.emit('disconnect')
+      await tick()
+
+      const failedAuthentication = app.get('authentication')
+      rejectReauthentication(new Error('operation has timed out'))
+      await assert.rejects(failedAuthentication, { message: 'operation has timed out' })
+      await app.logout()
+
+      socket.connected = true
+      socket.emit('connect')
+      await tick()
+
+      assert.strictEqual(calls, 1)
+      assert.strictEqual(app.authentication.authenticated, false)
     })
   })
 })

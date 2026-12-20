@@ -43,6 +43,7 @@ export class AuthenticationClient {
   app: Application
   authenticated: boolean
   options: AuthenticationClientOptions
+  private reauthenticateOnReconnect: boolean
 
   constructor(app: Application, options: AuthenticationClientOptions) {
     const socket = app.io
@@ -51,6 +52,7 @@ export class AuthenticationClient {
     this.app = app
     this.options = options
     this.authenticated = false
+    this.reauthenticateOnReconnect = false
     this.app.set('storage', storage)
 
     if (socket) {
@@ -67,11 +69,30 @@ export class AuthenticationClient {
   }
 
   handleSocket(socket: any) {
+    const reauthenticate = () => {
+      this.reAuthenticate(true).catch(() => {
+        // If reauthentication failed while still disconnected (e.g. ack timeout), retry on reconnect
+        this.reauthenticateOnReconnect = socket.connected === false
+      })
+    }
+
     // When the socket disconnects and we are still authenticated, try to reauthenticate right away
     // the websocket connection will handle timeouts and retries
     socket.on('disconnect', () => {
       if (this.authenticated) {
-        this.reAuthenticate(true)
+        reauthenticate()
+      }
+    })
+
+    socket.on('connect', () => {
+      if (!this.reauthenticateOnReconnect) {
+        return
+      }
+
+      this.reauthenticateOnReconnect = false
+
+      if (!this.authenticated && !this.app.get('authentication')) {
+        reauthenticate()
       }
     })
   }
@@ -144,6 +165,7 @@ export class AuthenticationClient {
   reset() {
     this.app.set('authentication', null)
     this.authenticated = false
+    this.reauthenticateOnReconnect = false
 
     return Promise.resolve(null)
   }
@@ -231,6 +253,8 @@ export class AuthenticationClient {
    * @returns The log out result.
    */
   logout(): Promise<AuthenticationResult | null> {
+    this.reauthenticateOnReconnect = false
+
     return Promise.resolve(this.app.get('authentication'))
       .then(() =>
         this.service.remove(null).then((authResult: AuthenticationResult) =>
