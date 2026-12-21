@@ -33,7 +33,7 @@ export function compare(
 
   // null or undefined
   if (a == null) {
-    return -1
+    return b == null ? 0 : -1
   }
   if (b == null) {
     return 1
