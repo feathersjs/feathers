@@ -283,6 +283,50 @@ describe('SSE client', function () {
       expect(signals[0].aborted).toBe(true)
     })
 
+    it('reconnects if a server that sends heartbeats goes silent', async () => {
+      const getRequests = async (start: string) => {
+        let requests = 0
+        const app = feathers().configure(
+          fetchClient(
+            (async (_url: any, init: RequestInit) => {
+              requests++
+
+              return eventStream(
+                new ReadableStream({
+                  start(controller) {
+                    controller.enqueue(new TextEncoder().encode(start))
+                    init.signal.addEventListener('abort', () => {
+                      try {
+                        controller.error(init.signal.reason)
+                      } catch (_error) {
+                        // Already cancelled
+                      }
+                    })
+                  }
+                })
+              )
+            }) as typeof fetch,
+            { baseUrl: '', sse: { path: 'sse', reconnectionDelay: 5, heartbeatTimeout: 30 } }
+          )
+        )
+        const errors: any[] = []
+
+        app.service('sse').on('disconnected', (error: any) => errors.push(error))
+        await app.setup()
+        await wait(100)
+        await app.teardown()
+
+        return { requests, errors }
+      }
+      const silent = await getRequests(`${connected}: heartbeat\n\n`)
+
+      expect(silent.requests).toBeGreaterThan(1)
+      expect(silent.errors[0].name).toBe('Timeout')
+
+      // Without heartbeats a silent stream can also be idle
+      expect((await getRequests(connected)).requests).toBe(1)
+    })
+
     it('teardown cancels a pending reconnection', async () => {
       let requests = 0
       const client = getClient(async () => {

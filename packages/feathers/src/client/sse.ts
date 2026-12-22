@@ -4,6 +4,11 @@ export interface SseClientOptions {
   path: string
   reconnectionDelay?: number
   reconnectionDelayMax?: number
+  /**
+   * Reconnect if the server sent heartbeats but then nothing for this many milliseconds, for
+   * example after the network changed. Set to `0` to disable. Default: `30000`
+   */
+  heartbeatTimeout?: number
   params?: Params
 }
 
@@ -26,6 +31,7 @@ export function sseClient(options: SseClientOptions) {
       path,
       reconnectionDelay = 1000,
       reconnectionDelayMax = 5000,
+      heartbeatTimeout = 30000,
       params: defaultParams = {}
     } = options
     const sseService = client.service(path)
@@ -59,6 +65,7 @@ export function sseClient(options: SseClientOptions) {
       currentConnection = abortController
 
       const sseParams = {
+        heartbeatTimeout,
         ...params,
         connection: {
           ...params.connection,

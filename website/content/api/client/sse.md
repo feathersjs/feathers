@@ -44,6 +44,7 @@ await app.setup()
 | `path` | (required) | The SSE service path registered on the server |
 | `reconnectionDelay` | `1000` | Initial delay (ms) before reconnecting |
 | `reconnectionDelayMax` | `5000` | Maximum delay (ms) between reconnection attempts |
+| `heartbeatTimeout` | `30000` | Reconnect if the server sent heartbeats but then nothing for this long (ms). Set to `0` to disable. Has to be longer than the `heartbeatInterval` of the server |
 | `params` | `{}` | Default params to pass when establishing the SSE connection (e.g. query parameters) |
 
 ## Events

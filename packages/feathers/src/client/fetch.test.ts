@@ -449,4 +449,35 @@ describe('FetchClient without a server', () => {
 
     expect(cancelled).toBe(true)
   })
+
+  it('reads events independent of how they are split into chunks', async () => {
+    const text =
+      ': comment\r\n\r\ndata: {"a":"é"}\r\n\r\nevent: x\ndata:1\n\ndata: [1,\ndata: 2]\r\rdata: 3\n\n'
+    const bytes = new TextEncoder().encode(text)
+
+    for (let size = 1; size <= bytes.length; size++) {
+      const body = new ReadableStream({
+        start(controller) {
+          for (let i = 0; i < bytes.length; i += size) {
+            controller.enqueue(bytes.slice(i, i + size))
+          }
+          controller.close()
+        }
+      })
+
+      expect(await readEvents(body)).toEqual([{ a: 'é' }, 1, [1, 2], 3])
+    }
+  })
+
+  it('sends an empty object for custom methods without data', async () => {
+    let body: unknown
+    const service = getService(async (_url: any, init: RequestInit) => {
+      body = init.body
+
+      return Response.json({})
+    })
+
+    await (service as any).customMethod()
+    expect(body).toBe('{}')
+  })
 })

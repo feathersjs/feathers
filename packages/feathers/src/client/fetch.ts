@@ -1,5 +1,5 @@
 import { Params, Id, Query, NullableId } from '../declarations.js'
-import { BadRequest, Unavailable, convert, errors } from '../errors.js'
+import { BadRequest, Timeout, Unavailable, convert, errors } from '../errors.js'
 import { _, stripSlashes } from '../commons.js'
 import { protectedProperties } from '../service.js'
 
@@ -14,8 +14,29 @@ function toError(error: Error & { code: string }, status?: number) {
   return convert(error, status)
 }
 
+function withTimeout<T>(promise: Promise<T>, timeout: number): Promise<T> {
+  if (!(timeout > 0)) {
+    return promise
+  }
+
+  let timer: ReturnType<typeof setTimeout>
+  const timedOut = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () => reject(new Timeout(`Received nothing from the event stream for ${timeout} ms`)),
+      timeout
+    )
+  })
+
+  return Promise.race([promise, timedOut]).finally(() => clearTimeout(timer))
+}
+
 export interface FetchClientParams extends Params {
   connection?: any
+  /**
+   * Fail event streams that send heartbeats if nothing has been received for this many
+   * milliseconds. Streams without heartbeats never time out since they can be idle.
+   */
+  heartbeatTimeout?: number
 }
 
 interface FetchClientSettings {
@@ -110,7 +131,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     }
 
     if (response.headers.get('content-type')?.startsWith('text/event-stream')) {
-      return this.handleEventStream(response)
+      return this.handleEventStream(response, params.heartbeatTimeout)
     }
 
     return response.json()
@@ -124,42 +145,67 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
         headers: {
           'X-Service-Method': method
         },
-        body
+        // The server does not accept custom method calls without a body
+        body: body === undefined ? {} : body
       },
       params
     )
   }
 
-  async *handleEventStream(res: Response) {
+  async *handleEventStream(res: Response, heartbeatTimeout = 0) {
     const reader = res.body.getReader()
     const decoder = new TextDecoder()
-    let buffer = ''
+    // The parts of the last line that is still incomplete
+    let pending: string[] = []
+    let data: string[] = []
+    let endsWithCR = false
+    let hasHeartbeat = false
 
     try {
       while (true) {
-        const { value, done } = await reader.read()
+        const { value, done } = await withTimeout(reader.read(), hasHeartbeat ? heartbeatTimeout : 0)
 
         if (done) {
           break
         }
 
-        buffer += decoder.decode(value, { stream: true })
+        const text = decoder.decode(value, { stream: true })
 
-        // SSE events are separated by an empty line
-        const events = buffer.split(/\r\n\r\n|\n\n|\r\r/)
-        // Keep the last potentially incomplete event in the buffer
-        buffer = events.pop() || ''
+        if (text === '') {
+          continue
+        }
 
-        for (const event of events) {
-          const data = event
-            .split(/\r\n|\n|\r/)
-            .filter((line) => line.startsWith('data:'))
-            .map((line) => line.substring('data:'.length).replace(/^ /, ''))
-            .join('\n')
+        // Lines can end with \r\n, \n or \r and \r\n can be split between two chunks
+        const lines = (endsWithCR && text[0] === '\n' ? text.substring(1) : text).split(/\r\n|\n|\r/)
 
-          if (data) {
-            yield JSON.parse(data)
+        endsWithCR = text.endsWith('\r')
+
+        const incomplete = lines.pop()
+
+        for (let line of lines) {
+          if (pending.length > 0) {
+            line = pending.join('') + line
+            pending = []
           }
+
+          if (line.startsWith('data:')) {
+            data.push(line.substring(line[5] === ' ' ? 6 : 5))
+          } else if (line.startsWith(':')) {
+            hasHeartbeat = true
+          } else if (line === '' && data.length > 0) {
+            // An empty line ends the event
+            const event = data.join('\n')
+
+            data = []
+
+            if (event) {
+              yield JSON.parse(event)
+            }
+          }
+        }
+
+        if (incomplete) {
+          pending.push(incomplete)
         }
       }
     } finally {
