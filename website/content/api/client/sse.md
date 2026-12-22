@@ -65,7 +65,7 @@ app.service('sse').on('connected', (controller: AbortController) => {
 
 ### disconnected
 
-Emitted when the SSE connection is lost. The callback receives the error that caused the disconnection.
+Emitted when the SSE connection is lost or closed by the server. The callback receives the error that caused the disconnection.
 
 ```ts
 app.service('sse').on('disconnected', (error: Error) => {
@@ -131,3 +131,5 @@ await app.setup()
 // Later, to disconnect:
 controller.abort()
 ```
+
+Calling `app.teardown()` closes the connection as well and also cancels a pending reconnection attempt.

@@ -213,4 +213,93 @@ describe('SSE client', function () {
     server.closeAllConnections()
     server.close()
   })
+
+  describe('connection lifecycle', () => {
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    const connected = 'data: {"event":"connected","path":"sse"}\n\n'
+    const getClient = (connection: typeof fetch) =>
+      feathers().configure(
+        fetchClient(connection, {
+          sse: { path: 'sse', reconnectionDelay: 10, reconnectionDelayMax: 10 }
+        })
+      )
+    const eventStream = (body: BodyInit) =>
+      new Response(body, { headers: { 'content-type': 'text/event-stream' } })
+
+    it('reconnects when the server ends the stream', async () => {
+      let requests = 0
+      const client = getClient(async () => {
+        requests++
+        return eventStream(requests === 1 ? connected : new ReadableStream())
+      })
+      const disconnected = new Promise<Error>((resolve) =>
+        client.service('sse').once('disconnected', resolve)
+      )
+
+      await client.setup()
+
+      expect((await disconnected).message).toBe('The server closed the SSE connection')
+
+      await wait(50)
+      expect(requests).toBe(2)
+      await client.teardown()
+    })
+
+    it('increases the delay if the server never sends an event', async () => {
+      const attempts: number[] = []
+      const client = getClient(async () => eventStream(''))
+
+      client.service('sse').on('reconnecting', (info: ReconnectingEvent) => attempts.push(info.attempt))
+
+      await client.setup()
+      await wait(100)
+      await client.teardown()
+
+      expect(attempts.slice(0, 3)).toEqual([1, 2, 3])
+    })
+
+    it('teardown closes the connection and does not reconnect', async () => {
+      const signals: AbortSignal[] = []
+      const client = getClient(async (_url, init) => {
+        signals.push(init.signal)
+
+        return eventStream(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(connected))
+              init.signal.addEventListener('abort', () => controller.error(init.signal.reason))
+            }
+          })
+        )
+      })
+      const isConnected = new Promise((resolve) => client.service('sse').once('connected', resolve))
+
+      await client.setup()
+      await isConnected
+      await client.teardown()
+      await wait(50)
+
+      expect(signals).toHaveLength(1)
+      expect(signals[0].aborted).toBe(true)
+    })
+
+    it('teardown cancels a pending reconnection', async () => {
+      let requests = 0
+      const client = getClient(async () => {
+        requests++
+        throw new Error('Offline')
+      })
+      const reconnecting = new Promise((resolve) => client.service('sse').once('reconnecting', resolve))
+
+      await client.setup()
+      await reconnecting
+
+      const before = requests
+
+      await client.teardown()
+      await wait(50)
+
+      expect(requests).toBe(before)
+    })
+  })
 })

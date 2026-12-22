@@ -3,6 +3,9 @@ import { BadRequest, Unavailable, convert, errors } from '../errors.js'
 import { _, stripSlashes } from '../commons.js'
 import { protectedProperties } from '../service.js'
 
+// Properties JavaScript looks up on its own, e.g. when awaiting or stringifying a service
+const nonRemoteProperties = ['then', 'toJSON']
+
 function toError(error: Error & { code: string }, status?: number) {
   if (error.code === 'ECONNREFUSED') {
     return new Unavailable(error.message, _.pick(error, 'address', 'port', 'config'))
@@ -44,9 +47,9 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     let url = this.base
 
     if (route) {
-      Object.keys(route).forEach((key) => {
-        url = url.replace(`:${key}`, route[key])
-      })
+      url = url.replace(/\/:([^/]+)/g, (placeholder, key) =>
+        Object.prototype.hasOwnProperty.call(route, key) ? `/${route[key]}` : placeholder
+      )
     }
 
     if (typeof id !== 'undefined' && id !== null) {
@@ -75,7 +78,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
       ...params.headers
     }
 
-    if (options.body) {
+    if (options.body !== undefined && options.body !== null) {
       // Pass through FormData directly (browser sets Content-Type with boundary)
       if (options.body instanceof FormData) {
         fetchOptions.body = options.body
@@ -106,7 +109,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
       return null
     }
 
-    if (response.headers.get('content-type') === 'text/event-stream') {
+    if (response.headers.get('content-type')?.startsWith('text/event-stream')) {
       return this.handleEventStream(response)
     }
 
@@ -132,32 +135,36 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     const decoder = new TextDecoder()
     let buffer = ''
 
-    while (true) {
-      const { value, done } = await reader.read()
+    try {
+      while (true) {
+        const { value, done } = await reader.read()
 
-      if (done) {
-        break
-      }
+        if (done) {
+          break
+        }
 
-      if (value) {
         buffer += decoder.decode(value, { stream: true })
 
-        // SSE events are separated by \n\n
-        const events = buffer.split('\n\n')
+        // SSE events are separated by an empty line
+        const events = buffer.split(/\r\n\r\n|\n\n|\r\r/)
         // Keep the last potentially incomplete event in the buffer
         buffer = events.pop() || ''
 
         for (const event of events) {
-          if (!event.trim()) continue
+          const data = event
+            .split(/\r\n|\n|\r/)
+            .filter((line) => line.startsWith('data:'))
+            .map((line) => line.substring('data:'.length).replace(/^ /, ''))
+            .join('\n')
 
-          const lines = event.split('\n')
-          const dataLine = lines.find((line) => line.startsWith('data: '))
-
-          if (dataLine) {
-            yield JSON.parse(dataLine.substring('data: '.length))
+          if (data) {
+            yield JSON.parse(data)
           }
         }
       }
+    } finally {
+      // Close the connection when the consumer stops early
+      reader.cancel().catch(() => {})
     }
   }
 
@@ -181,7 +188,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     throw error
   }
 
-  _find(params?: P) {
+  _find(params: P = {} as P) {
     return this.request(
       {
         url: this.makeUrl(params.query, null, params.route),
@@ -196,7 +203,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     return this._find(params)
   }
 
-  async _get(id: Id, params?: P) {
+  async _get(id: Id, params: P = {} as P) {
     if (id === null || typeof id === 'undefined') {
       throw new BadRequest("id for 'get' can not be null of undefined")
     }
@@ -214,7 +221,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     return this._get(id, params)
   }
 
-  _create(data: D, params?: P) {
+  _create(data: D, params: P = {} as P) {
     return this.request(
       {
         url: this.makeUrl(params.query, null, params.route),
@@ -229,7 +236,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     return this._create(data, params)
   }
 
-  async _update(id: NullableId, data: D, params?: P) {
+  async _update(id: NullableId, data: D, params: P = {} as P) {
     if (typeof id === 'undefined') {
       throw new Error("id for 'update' can not be undefined, only 'null' when updating multiple entries")
     }
@@ -248,7 +255,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     return this._update(id, data, params)
   }
 
-  async _patch(id: NullableId, data: D, params?: P) {
+  async _patch(id: NullableId, data: D, params: P = {} as P) {
     if (typeof id === 'undefined') {
       throw new Error("id for 'patch' can not be undefined, only 'null' when updating multiple entries")
     }
@@ -267,7 +274,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     return this._patch(id, data, params)
   }
 
-  async _remove(id: NullableId, params?: P) {
+  async _remove(id: NullableId, params: P = {} as P) {
     if (typeof id === 'undefined') {
       throw new Error("id for 'remove' can not be undefined, only 'null' when removing multiple entries")
     }
@@ -307,7 +314,8 @@ export class ProxiedFetchClient<
           typeof prop === 'string' &&
           !prop.startsWith('_') &&
           !prop.startsWith('Symbol(') &&
-          !protectedProperties.includes(prop)
+          !protectedProperties.includes(prop) &&
+          !nonRemoteProperties.includes(prop)
         ) {
           return function (data: any, params?: P) {
             return target.callCustomMethod(prop, data, params)
