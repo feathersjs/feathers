@@ -192,7 +192,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     )
   }
 
-  find(params?: P) {
+  async find(params?: P) {
     return this._find(params)
   }
 
@@ -225,7 +225,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     )
   }
 
-  create(data: D, params?: P) {
+  async create(data: D, params?: P) {
     return this._create(data, params)
   }
 

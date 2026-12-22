@@ -5,13 +5,15 @@
  *   - Numeric bracket indices for arrays: a[0]=x&a[1]=y
  *   - All parsed values are strings
  *   - Array index limit of 2000 (indices beyond the limit are silently dropped)
- *   - Nesting depth limit of 5 (deeper segments kept as literal bracket keys)
- *   - Prototype-poisoning keys (__proto__, constructor, prototype) ignored
+ *   - Nesting depth limit of 10 instead of 5 (deeper segments kept as literal bracket keys)
+ *   - Keys inherited from Object.prototype (__proto__, constructor, toString...) and `prototype` ignored
  *   - Malformed percent-encoding falls back to raw string (not dropped)
  *   - Empty bracket notation a[]=x treated as implicit sequential index
  *   - Parameter count limit of 2000 (pairs beyond the limit are silently dropped)
- *   - Stringify depth limit of 5 (deeper nesting silently stops)
+ *   - Stringify throws for everything the limits above would drop or change when parsing, since a
+ *     query that lost some of its filters can match more records than intended
  */
+import { BadRequest } from './errors.js'
 
 // ---------------------------------------------------------------------------
 // Shared constants
@@ -20,10 +22,10 @@
 /** Indices strictly less than this become array elements; >= are silently dropped. */
 const ARRAY_INDEX_LIMIT = 2000
 /** Maximum bracket nesting depth before remaining segments are kept as literals. */
-const DEPTH_LIMIT = 5
+const DEPTH_LIMIT = 10
 /** Maximum number of key=value pairs to parse before silently dropping the rest. */
 const PARAMETER_LIMIT = 2000
-const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+const UNSAFE_KEYS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype'])
 
 // ---------------------------------------------------------------------------
 // Stringify
@@ -41,7 +43,11 @@ type StringifyValue =
 export type StringifyInput = Record<string, StringifyValue> | StringifyValue[]
 
 function stringifyValue(prefix: string, value: StringifyValue, pairs: string[], depth: number): void {
-  if (value === undefined || depth > DEPTH_LIMIT) return
+  if (value === undefined) return
+
+  if (depth > DEPTH_LIMIT) {
+    throw new BadRequest(`Query can not be nested more than ${DEPTH_LIMIT} levels deep`)
+  }
 
   if (value === null) {
     pairs.push(encodeURIComponent(prefix) + '=')
@@ -54,6 +60,10 @@ function stringifyValue(prefix: string, value: StringifyValue, pairs: string[], 
   }
 
   if (Array.isArray(value)) {
+    if (value.length > ARRAY_INDEX_LIMIT) {
+      throw new BadRequest(`Query array '${prefix}' can not have more than ${ARRAY_INDEX_LIMIT} entries`)
+    }
+
     for (let i = 0; i < value.length; i++) {
       stringifyValue(`${prefix}[${i}]`, value[i], pairs, depth + 1)
     }
@@ -79,6 +89,10 @@ export function stringify(obj: StringifyInput): string {
     stringifyValue(key, (obj as Record<string, StringifyValue>)[key], pairs, 1)
   }
 
+  if (pairs.length > PARAMETER_LIMIT) {
+    throw new BadRequest(`Query can not have more than ${PARAMETER_LIMIT} values`)
+  }
+
   return pairs.join('&')
 }
 
@@ -94,7 +108,7 @@ const BRACKET_RE = /\[([^\]]*)\]/g
  * 'filter[status]'        → ['filter', 'status']
  * 'a[0][b]'               → ['a', '0', 'b']
  * '$limit'                → ['$limit']
- * 'a[b][c][d][e][f][g]'  → ['a', 'b', 'c', 'd', 'e', '[f][g]']  (depth 5)
+ * 'a[0][1]...[9][10]'     → ['a', '0', '1', ..., '8', '[9][10]']  (depth 10)
  */
 function splitPath(key: string): string[] {
   const bracket = key.indexOf('[')
@@ -159,17 +173,41 @@ function compactArrays(obj: Record<string, any>): any {
   return arr
 }
 
-/**
- * Set a value at a deep path inside result, creating intermediaries as needed.
- * Empty-string segments (from a[]=x notation) are converted to implicit
- * sequential indices within that parent object.
- */
 function isOutOfRange(key: string): boolean {
   const n = Number(key)
   return key !== '' && Number.isInteger(n) && n >= ARRAY_INDEX_LIMIT
 }
 
-function setDeep(root: Record<string, any>, keys: string[], value: string): void {
+/** Repeated keys become arrays. Their `length` and methods can not be set, e.g. a=x&a=y&a[length]=z */
+function isArrayProperty(node: Record<string, any>, key: string): boolean {
+  return Array.isArray(node) && key in Array.prototype
+}
+
+/** Tracks from where to look for the next free index of an object or array. */
+type NextIndices = Map<object, number>
+
+/**
+ * Get the next free index for the empty bracket notation a[]=x. Indices are never
+ * removed so the search can continue where the previous one stopped.
+ */
+function getNextIndex(node: Record<string, any>, nextIndices: NextIndices): string {
+  let index = nextIndices.get(node) || 0
+
+  while (Object.prototype.hasOwnProperty.call(node, String(index))) {
+    index++
+  }
+
+  nextIndices.set(node, index)
+
+  return String(index)
+}
+
+/**
+ * Set a value at a deep path inside result, creating intermediaries as needed.
+ * Empty-string segments (from a[]=x notation) are converted to implicit
+ * sequential indices within that parent object.
+ */
+function setDeep(root: Record<string, any>, keys: string[], value: string, nextIndices: NextIndices): void {
   // Validate all segments before mutating — prevents empty parent shells
   for (const key of keys) {
     if (UNSAFE_KEYS.has(key) || isOutOfRange(key)) return
@@ -182,12 +220,10 @@ function setDeep(root: Record<string, any>, keys: string[], value: string): void
 
     // Empty bracket a[]=x — resolve to next sequential numeric index
     if (key === '') {
-      let nextIndex = 0
-      while (Object.prototype.hasOwnProperty.call(node, String(nextIndex))) {
-        nextIndex++
-      }
-      key = String(nextIndex)
+      key = getNextIndex(node, nextIndices)
     }
+
+    if (isArrayProperty(node, key)) return
 
     if (node[key] === undefined || node[key] === null || typeof node[key] !== 'object') {
       node[key] = {}
@@ -199,12 +235,10 @@ function setDeep(root: Record<string, any>, keys: string[], value: string): void
 
   // Empty bracket a[]=x — resolve to next sequential numeric index
   if (last === '') {
-    let nextIndex = 0
-    while (Object.prototype.hasOwnProperty.call(node, String(nextIndex))) {
-      nextIndex++
-    }
-    last = String(nextIndex)
+    last = getNextIndex(node, nextIndices)
   }
+
+  if (isArrayProperty(node, last)) return
 
   if (node[last] === undefined) {
     node[last] = value
@@ -229,6 +263,7 @@ export function parse(str: string): Record<string, any> {
   if (!str) return {}
 
   const result: Record<string, any> = {}
+  const nextIndices: NextIndices = new Map()
   let count = 0
 
   for (const pair of str.split('&')) {
@@ -249,7 +284,7 @@ export function parse(str: string): Record<string, any> {
     const keys = splitPath(key)
     if (keys.some((k) => UNSAFE_KEYS.has(k))) continue
 
-    setDeep(result, keys, val)
+    setDeep(result, keys, val, nextIndices)
   }
 
   // Compact nested objects into arrays (but not the root — top-level keys are
