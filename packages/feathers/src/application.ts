@@ -14,6 +14,7 @@ import type {
   Service,
   ServiceOptions,
   ServiceInterface,
+  RealTimeConnection,
   Application,
   FeathersService,
   ApplicationHookOptions
@@ -42,6 +43,7 @@ export class Feathers<Services, Settings>
 
   // Channel-related properties
   public [CHANNELS]: { [key: string]: Channel } = {}
+  private channelMemberships = new WeakMap<RealTimeConnection, Set<Channel>>()
   public [PUBLISHERS]: { [ALL_EVENTS]?: Publisher; [key: string]: Publisher } = {}
 
   constructor() {
@@ -52,10 +54,8 @@ export class Feathers<Services, Settings>
     })
     // A disconnected connection always leaves all its channels
     this.on('disconnect', (connection) => {
-      for (const channel of Object.values(this[CHANNELS])) {
-        if (channel.connections.includes(connection)) {
-          channel.leave(connection)
-        }
+      for (const channel of [...(this.channelMemberships.get(connection) || [])]) {
+        channel.leave(connection)
       }
     })
   }
@@ -81,6 +81,7 @@ export class Feathers<Services, Settings>
       if (!this[CHANNELS][name]) {
         const channel = new Channel()
 
+        channel.memberships = this.channelMemberships
         channel.once('empty', () => {
           channel.removeAllListeners()
           delete this[CHANNELS][name]
