@@ -99,7 +99,7 @@ export function compare(
 }
 
 // lodash-y get - probably want to use lodash get instead
-const get = (value: any, path: string[]) => path.reduce((value, key) => value[key], value)
+const get = (value: any, path: string[]) => path.reduce((value, key) => value?.[key], value)
 
 // An in-memory sorting function according to the
 // $sort special query parameter
