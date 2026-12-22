@@ -87,6 +87,25 @@ describe('@feathersjs/adapter-commons', () => {
       ])
     })
 
+    it('sorts null and undefined values as equal', () => {
+      const array = [
+        { _id: 1, value: null },
+        { _id: 2 },
+        { _id: 3, value: null },
+        { _id: 4 },
+        { _id: 5, value: 1 }
+      ]
+
+      assert.deepStrictEqual(
+        array.sort(sorter({ value: 1 })).map(({ _id }) => _id),
+        [1, 2, 3, 4, 5]
+      )
+      assert.deepStrictEqual(
+        array.sort(sorter({ value: -1 })).map(({ _id }) => _id),
+        [5, 1, 2, 3, 4]
+      )
+    })
+
     it('two property sorter', () => {
       const array = [
         {
