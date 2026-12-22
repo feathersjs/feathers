@@ -1,5 +1,6 @@
-import type { Application, HookContext, Params } from '../index.js'
-import type { Middleware } from './middleware.js'
+import type { Application, HookContext, Http, Params } from '../index.js'
+import type { NextFunction } from '../hooks/index.js'
+import type { HandlerContext, Middleware } from './middleware.js'
 import { BadRequest, MethodNotAllowed, NotFound } from '../errors.js'
 import { hooks, middleware } from '../hooks/index.js'
 import * as utils from './utils.js'
@@ -34,22 +35,46 @@ export const CORS_HEADERS = [
   utils.METHOD_HEADER
 ]
 
+// Responses with these status codes can not have a body
+const NULL_BODY_STATUS = [101, 204, 205, 304]
+
 function handleResponse(request: Request, context: HookContext) {
   const { status, headers: responseHeaders, body } = utils.getResponse(context)
-  const init = {
-    status,
-    headers: {
-      'access-control-allow-origin': request.headers.get('Origin') || '*',
-      vary: 'Origin',
-      ...(responseHeaders as Record<string, string>)
+  const headers = new Headers({
+    'access-control-allow-origin': request.headers.get('Origin') || '*',
+    vary: 'Origin'
+  })
+
+  for (const [name, value] of Object.entries(responseHeaders as Http['headers'])) {
+    // The default `vary` header has to stay since the response depends on the origin
+    if (name.toLowerCase() !== 'vary') {
+      headers.delete(name)
+    }
+
+    for (const entry of Array.isArray(value) ? value : [value]) {
+      headers.append(name, entry)
     }
   }
 
-  if (!body) {
-    return new Response(null, init)
+  if (!body || NULL_BODY_STATUS.includes(status)) {
+    return new Response(null, { status, headers })
   }
 
-  return Response.json(body, init)
+  return Response.json(body, { status, headers })
+}
+
+/**
+ * Removes the body from responses to `HEAD` requests, which otherwise are the same as for `GET`.
+ */
+async function headResponse(context: HandlerContext, next: NextFunction) {
+  await next()
+
+  if (context.request.method === 'HEAD' && context.result instanceof Response) {
+    const { status, statusText, headers, body } = context.result
+
+    body?.cancel().catch(() => {})
+    context.result = new Response(null, { status, statusText, headers })
+  }
 }
 
 export interface HandlerOptions {
@@ -229,5 +254,5 @@ export function createHandler(
     }
   }
 
-  return hooks(handler, middleware(mw).params('request', 'params', 'data'))
+  return hooks(handler, middleware([...mw, headResponse]).params('request', 'params', 'data'))
 }

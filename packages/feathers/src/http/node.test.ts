@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect } from 'vitest'
 import { createServer, Server } from 'node:http'
+import { connect as connectHttp2, createServer as createHttp2Server } from 'node:http2'
 import { AddressInfo, connect } from 'node:net'
 import { feathers } from '../index.js'
 import { createHandler, SseService } from './index.js'
@@ -27,8 +28,9 @@ describe('http/node', () => {
     })
 
   afterEach(async () => {
-    server.closeAllConnections()
-    await new Promise((resolve) => server.close(resolve))
+    server?.closeAllConnections()
+    await new Promise((resolve) => (server ? server.close(resolve) : resolve(undefined)))
+    server = undefined
   })
 
   it('responds with 400 when the request can not be converted', async () => {
@@ -40,6 +42,68 @@ describe('http/node', () => {
     expect(method).toContain('"name":"BadRequest"')
     expect(host).toMatch(/^HTTP\/1.1 400/)
     expect(await (await fetch(`http://localhost:${port}`)).text()).toBe('ok')
+  })
+
+  it('supports requests that contain the entire URL', async () => {
+    const port = await listen(async (request) => new Response(request.url))
+    const result = await sendRaw(
+      port,
+      'GET http://example.com/test HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n'
+    )
+
+    expect(result).toMatch(/^HTTP\/1.1 200/)
+    expect(result).toContain('http://example.com/test')
+  })
+
+  it('works with HTTP/2 servers', async () => {
+    const app = feathers()
+
+    app.use('messages', {
+      async find() {
+        return [{ id: 1 }]
+      },
+      async create(data: any) {
+        return data
+      },
+      async get() {
+        return (async function* () {
+          yield 1
+          yield 2
+        })()
+      }
+    })
+
+    const http2Server = createHttp2Server(toNodeHandler(createHandler(app)))
+
+    await new Promise<void>((resolve) => http2Server.listen(0, resolve))
+
+    const client = connectHttp2(`http://localhost:${(http2Server.address() as AddressInfo).port}`)
+    const send = (headers: any, body?: string) =>
+      new Promise<[number, string]>((resolve, reject) => {
+        const request = client.request(headers)
+        let status: number
+        let result = ''
+
+        request.on('response', (headers) => (status = headers[':status']))
+        request.on('data', (data) => (result += data))
+        request.on('end', () => resolve([status, result]))
+        request.on('error', reject)
+        request.end(body)
+      })
+
+    try {
+      expect(await send({ ':path': '/messages' })).toEqual([200, '[{"id":1}]'])
+      expect(await send({ ':path': '/messages/1' })).toEqual([200, 'data: 1\n\ndata: 2\n\n'])
+      expect(
+        await send(
+          { ':method': 'POST', ':path': '/messages', 'content-type': 'application/json' },
+          '{"text":"hi"}'
+        )
+      ).toEqual([201, '{"text":"hi"}'])
+    } finally {
+      client.close()
+      await new Promise<void>((resolve) => http2Server.close(() => resolve()))
+    }
   })
 
   it('responds with a generic 500 when the handler rejects', async () => {

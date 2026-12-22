@@ -225,3 +225,27 @@ describe('http/middleware', () => {
     })
   })
 })
+
+describe('bodyParser content types', () => {
+  const send = (contentType: string, body: string) =>
+    getHandler()('/messages', { method: 'POST', headers: { 'content-type': contentType }, body })
+
+  it('only looks at the media type', async () => {
+    const { data } = await (await send('Application/JSON; charset=utf-8', '{"a":1}')).json()
+
+    expect(data).toEqual({ a: 1 })
+  })
+
+  it('does not parse other types that mention JSON in a parameter', async () => {
+    // Browsers send this to other origins without a preflight request
+    const response = await send('text/plain; a=application/json', '{"a":1}')
+
+    expect((await response.json()).data).not.toEqual({ a: 1 })
+  })
+
+  it('keeps repeated form fields and ignores `__proto__`', async () => {
+    const response = await send('application/x-www-form-urlencoded', 'a=1&a=2&b=3&__proto__=4&__proto__=5')
+
+    expect((await response.json()).data).toEqual({ a: ['1', '2'], b: '3' })
+  })
+})

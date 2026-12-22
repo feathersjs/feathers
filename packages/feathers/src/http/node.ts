@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Readable } from 'node:stream'
+import type { TLSSocket } from 'node:tls'
 import { createDebug } from '../debug.js'
 import { BadRequest, FeathersError, GeneralError } from '../errors.js'
 
@@ -12,7 +13,8 @@ function toRequest(req: IncomingMessage, signal: AbortSignal): Request {
   const headers = new Headers()
 
   for (const [key, value] of Object.entries(req.headers)) {
-    if (value) {
+    // HTTP/2 pseudo headers like `:path` are not valid header names
+    if (value && !key.startsWith(':')) {
       if (Array.isArray(value)) {
         value.forEach((v) => headers.append(key, v))
       } else {
@@ -21,7 +23,10 @@ function toRequest(req: IncomingMessage, signal: AbortSignal): Request {
     }
   }
 
-  const url = `http://${req.headers.host || 'localhost'}${req.url}`
+  const protocol = (req.socket as TLSSocket).encrypted ? 'https' : 'http'
+  const host = req.headers[':authority'] || req.headers.host || 'localhost'
+  // Proxies can send the entire URL instead of only the path
+  const url = /^https?:\/\//i.test(req.url) ? req.url : `${protocol}://${host}${req.url}`
   const method = req.method || 'GET'
   const hasBody = ['POST', 'PUT', 'PATCH'].includes(method)
 
@@ -45,8 +50,8 @@ async function writeResponse(response: Response, res: ServerResponse): Promise<v
   res.statusCode = response.status
 
   response.headers.forEach((value, key) => {
-    // Multiple cookies can not be combined into a single header
-    if (key !== 'set-cookie') {
+    // Multiple cookies can not be combined into a single header and HTTP/2 has no `connection` header
+    if (key !== 'set-cookie' && !(key === 'connection' && res.req.httpVersionMajor > 1)) {
       res.setHeader(key, value)
     }
   })
