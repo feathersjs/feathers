@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { feathers, Application } from '../index.js'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { createHandler } from './index.js'
+import { toNodeHandler } from './node.js'
 import { SseService, SsePayload } from './sse.service.js'
 
 class TestService {
@@ -360,5 +364,81 @@ describe('SseService', () => {
       expect(((await next).value as SsePayload).data).toEqual({ id: 1 })
       await second.return(undefined)
     })
+  })
+
+  describe('teardown', () => {
+    it('ends open streams, also when they are waiting for an event', async () => {
+      const waiting = await app.service('sse').find(connection)
+      const idle = await app.service('sse').find({ query: {} })
+      const disconnected: any[] = []
+
+      app.on('disconnect', (connection) => disconnected.push(connection))
+      await waiting.next()
+      await idle.next()
+
+      const next = waiting.next()
+
+      await app.teardown()
+
+      expect((await next).done).toBe(true)
+      expect((await idle.next()).done).toBe(true)
+      expect(disconnected.length).toBe(2)
+    })
+
+    it('does not accept connections until the application is set up again', async () => {
+      await app.teardown()
+      await expect(app.service('sse').find(connection)).rejects.toMatchObject({ code: 503 })
+      await app.setup()
+
+      const stream = await app.service('sse').find(connection)
+
+      expect((await stream.next()).value.event).toBe('connected')
+      await stream.return()
+    })
+
+    it('lets a Node server close', async () => {
+      const server = createServer(toNodeHandler(createHandler(app)))
+
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+
+      const { port } = server.address() as AddressInfo
+      const response = await fetch(`http://127.0.0.1:${port}/sse`)
+      const reader = response.body.getReader()
+
+      await reader.read()
+
+      const closed = new Promise((resolve) => server.close(resolve))
+
+      await app.teardown()
+      expect((await reader.read()).done).toBe(true)
+      server.closeIdleConnections()
+      await closed
+    })
+  })
+
+  it('ends the stream of clients that are too slow', async () => {
+    const limited = feathers()
+
+    limited.use('sse', new SseService({ maxBufferedEvents: 2 }))
+    limited.use('test', new TestService())
+    limited.on('connection', (connection) => limited.channel('all').join(connection))
+    limited.publish(() => limited.channel('all'))
+    await limited.setup()
+
+    const stream = await limited.service('sse').find(connection)
+    const create = async (id: number) => {
+      await limited.service('test').create({ id })
+      await new Promise((resolve) => setTimeout(resolve, 5))
+    }
+
+    await stream.next()
+    await create(1)
+    await create(2)
+    expect((await stream.next()).value.data).toEqual({ id: 1 })
+    await create(3)
+    expect(limited.channels).toEqual(['all'])
+    await create(4)
+    expect(limited.channels).toEqual([])
+    expect((await stream.next()).done).toBe(true)
   })
 })

@@ -405,6 +405,19 @@ Each event sent to the client includes:
 - `data` - The event payload
 - `path` - The service path that emitted the event
 
+If a client does not read events fast enough, up to 1000 of them are kept in memory. After that its stream is closed and the client can connect again. This limit can be changed with `new SseService({ maxBufferedEvents: 5000 })`.
+
+### Shutting down
+
+[app.teardown()](./application#teardownserver) closes all open event streams. A Node server waits for them, so call it together with `server.close()`:
+
+```ts
+process.on('SIGTERM', async () => {
+  server.close()
+  await app.teardown(server)
+})
+```
+
 ### With Node.js
 
 ```ts

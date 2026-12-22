@@ -121,7 +121,9 @@ function handleAsyncIterable(request: Request, context: HookContext, heartbeatIn
       vary: 'Origin',
       'content-type': 'text/event-stream',
       'cache-control': 'no-cache',
-      connection: 'keep-alive'
+      connection: 'keep-alive',
+      // Otherwise nginx holds events back until its buffer is full
+      'x-accel-buffering': 'no'
     }
   })
 }

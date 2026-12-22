@@ -1,5 +1,6 @@
 import { CombinedChannel } from '../channel/combined.js'
 import { Application, HookContext, Params } from '../declarations.js'
+import { Unavailable } from '../errors.js'
 import { createPayload, SharedEvent } from './event-stream.js'
 
 export type SsePayload = {
@@ -67,14 +68,31 @@ class EventStreams {
   }
 }
 
+export interface SseServiceOptions {
+  /**
+   * How many events can wait for a client that does not read them fast enough. The stream is
+   * closed when there are more. Default: `1000`
+   */
+  maxBufferedEvents?: number
+}
+
 export class SseService {
   app?: Application
   path?: string
   streams?: EventStreams
+  openStreams = new Set<AsyncGenerator<SsePayload>>()
+  isClosed = false
+
+  constructor(public options: SseServiceOptions = {}) {}
 
   async find(connection: Params) {
     const eventBuffer: SsePayload[] = []
-    const { app, path, streams } = this
+    const { app, path, streams, openStreams } = this
+    const { maxBufferedEvents = 1000 } = this.options
+
+    if (this.isClosed) {
+      throw new Unavailable('The server is shutting down')
+    }
 
     if (!app || !path) {
       throw new Error('Can not initialize SSE. Did you call app.setup()?')
@@ -91,12 +109,19 @@ export class SseService {
     }
 
     const addEvent: EventListener = (payload) => {
+      if (eventBuffer.length >= maxBufferedEvents) {
+        // Ends the stream instead of leaving out events. Clients can connect again.
+        eventBuffer.length = 0
+        stream.return(undefined).catch(() => {})
+        return
+      }
+
       eventBuffer.push(payload)
       pendingResolve?.()
       pendingResolve = null
     }
 
-    const createStream = async function* () {
+    const createStream = async function* (): AsyncGenerator<SsePayload, void, unknown> {
       const { signal } = (connection as Params & { request?: Request }).request || {}
 
       if (!isActive || signal?.aborted) {
@@ -106,6 +131,7 @@ export class SseService {
       // Only connect once the stream is read since otherwise it is never cleaned up
       signal?.addEventListener('abort', stop, { once: true })
       streams.add(connection, addEvent)
+      openStreams.add(stream)
 
       try {
         app.emit('connection', connection)
@@ -133,6 +159,7 @@ export class SseService {
         isActive = false
         signal?.removeEventListener('abort', stop)
         streams.remove(connection, addEvent)
+        openStreams.delete(stream)
         app.emit('disconnect', connection)
       }
     }
@@ -152,10 +179,17 @@ export class SseService {
   async setup(app: Application, path: string) {
     this.app = app
     this.path = path
+    this.isClosed = false
 
     // Keep open streams if the application is set up again
     if (this.streams?.app !== app) {
       this.streams = new EventStreams(app)
     }
+  }
+
+  /** Closes all open streams since servers wait for them when shutting down */
+  async teardown(_app: Application, _path: string) {
+    this.isClosed = true
+    await Promise.all([...this.openStreams].map((stream) => stream.return(undefined)))
   }
 }
