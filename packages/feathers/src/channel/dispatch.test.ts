@@ -3,6 +3,7 @@ import assert from 'assert'
 import { feathers, Application, HookContext } from '../index.js'
 import { Channel } from './base.js'
 import { CombinedChannel } from './combined.js'
+import { createHandler, SseService } from '../http/index.js'
 
 class TestService {
   events = ['foo']
@@ -259,6 +260,112 @@ describe('app.publish', () => {
 
       await app.service('test').create(data)
       await publishPromise
+    })
+  })
+
+  describe('event data with `context.dispatch`', () => {
+    const connection = { id: 1 }
+    const getEvents = async (dispatch: (result: any) => any, run: () => Promise<any>) => {
+      const events: any[] = []
+
+      app.channel('testing').join(connection)
+      app.service('test').publish(() => app.channel('testing'))
+      app.service('test').hooks({
+        after: {
+          create: [
+            async (context: HookContext) => {
+              context.dispatch = dispatch(context.result)
+            }
+          ]
+        }
+      })
+      app.on('publish', (_event: string, _channel: Channel, _hook: HookContext, data: any) => {
+        events.push(data)
+      })
+
+      await run()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+
+      return events
+    }
+    const removePassword = ({ password: _password, ...user }: any) => user
+    const first = { name: 'First', password: 'one' }
+    const second = { name: 'Second', password: 'two' }
+
+    beforeEach(() => {
+      app.use('/test', new TestService())
+    })
+
+    it('sends `context.dispatch` instead of the result', async () => {
+      const events = await getEvents(removePassword, () => app.service('test').create(first))
+
+      assert.deepStrictEqual(events, [{ name: 'First' }])
+    })
+
+    it('sends the matching entry for results that are an array', async () => {
+      const events = await getEvents(
+        (result) => result.map(removePassword),
+        () => app.service('test').create([first, second])
+      )
+
+      assert.deepStrictEqual(events, [{ name: 'First' }, { name: 'Second' }])
+    })
+
+    it('never sends the original entry if `context.dispatch` has a different format', async () => {
+      const events = await getEvents(
+        () => ({ created: 2 }),
+        () => app.service('test').create([first, second])
+      )
+
+      assert.deepStrictEqual(events, [{ created: 2 }, { created: 2 }])
+    })
+
+    it('does not change the data of events that are sent manually', async () => {
+      let context: HookContext
+      const events = await getEvents(
+        (result) => removePassword(result),
+        async () => {
+          app.service('test').once('created', (_data: any, hook: HookContext) => {
+            context = hook
+          })
+          await app.service('test').create(first)
+          app.service('test').emit('foo', { custom: true }, context)
+        }
+      )
+
+      assert.deepStrictEqual(events, [{ name: 'First' }, { custom: true }])
+    })
+
+    it('is used for server sent events', async () => {
+      app.use('/sse', new SseService())
+      app.on('connection', (connection: any) => app.channel('testing').join(connection))
+      app.service('test').hooks({
+        after: {
+          create: [
+            async (context: HookContext) => {
+              context.dispatch = removePassword(context.result)
+            }
+          ]
+        }
+      })
+      app.service('test').publish(() => app.channel('testing'))
+      await app.setup()
+
+      const response = await createHandler(app)(new Request('http://localhost/sse'))
+      const reader = response.body.getReader()
+
+      await reader.read()
+      await app.service('test').create(first)
+
+      const { value } = await reader.read()
+
+      assert.deepStrictEqual(JSON.parse(new TextDecoder().decode(value).replace('data: ', '')), {
+        event: 'created',
+        data: { name: 'First' },
+        path: 'test'
+      })
+
+      await reader.cancel()
     })
   })
 })
