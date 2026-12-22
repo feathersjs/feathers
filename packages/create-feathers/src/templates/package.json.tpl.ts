@@ -3,7 +3,7 @@ import type { AppGeneratorContext } from '../commons.js'
 
 const startCommands = {
   node: 'tsx src/index.ts',
-  deno: 'deno run --unstable-sloppy-imports --allow-net src/index.ts',
+  deno: 'deno run --unstable-sloppy-imports --allow-net --allow-env src/index.ts',
   bun: 'bun src/index.ts'
 }
 

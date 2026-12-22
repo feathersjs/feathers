@@ -34,8 +34,7 @@ To use real-time functionality with Server-Sent Events in Deno, register the [SS
 
 ```ts
 import { feathers } from 'feathers'
-import { createHandler } from 'feathers/http'
-import { SseService } from 'feathers/sse'
+import { createHandler, SseService } from 'feathers/http'
 
 const app = feathers()
 

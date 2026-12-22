@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { generate, getContext } from './index.js'
 import { generate as generateIndex } from './templates/index.tpl.js'
+import { generate as generatePackageJson } from './templates/package.json.tpl.js'
 import type { AppGeneratorContext } from './commons.js'
 
 const PORT = 30301
@@ -98,4 +99,21 @@ describe('create-feathers', () => {
       assert.ok(index.includes('await app.setup(server)'), `${platform} entry point calls app.setup`)
     })
   }
+
+  it('allows the Deno app to read the PORT environment variable', async () => {
+    tmpDir = await mkdtemp(join(tmpdir(), 'feathers-test-'))
+
+    await generatePackageJson(
+      getContext({
+        cwd: tmpDir,
+        name: 'test-app',
+        platform: 'deno',
+        pkg: {}
+      }) as unknown as AppGeneratorContext
+    )
+
+    const { scripts } = JSON.parse(await readFile(join(tmpDir, 'package.json'), 'utf-8'))
+
+    assert.ok(scripts.start.includes('--allow-env'))
+  })
 })
