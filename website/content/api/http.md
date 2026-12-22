@@ -124,8 +124,7 @@ const nodeHandler = toNodeHandler(handler)
 This adapter:
 
 - Converts Node's `IncomingMessage` to a Web Standard `Request`
-- Buffers JSON, form-urlencoded, and multipart requests for proper parsing
-- Streams all other content types directly
+- Streams the request body
 - Writes the Web Standard `Response` back to Node's `ServerResponse`
 
 ## Middleware
@@ -138,6 +137,14 @@ Catches errors and returns them as properly formatted JSON responses with approp
 
 ```ts
 import { errorHandler } from 'feathers/http'
+```
+
+Only the message and data of [Feathers errors](./errors) are sent to the client. Any other error responds with a generic `500` since its message may contain internal information. Those errors are passed to `onError`, which defaults to `console.error`:
+
+```ts
+errorHandler({
+  onError: (error, context) => logger.error(error)
+})
 ```
 
 ### queryParser
@@ -166,6 +173,11 @@ Parses request bodies based on content type:
 ```ts
 import { bodyParser } from 'feathers/http'
 ```
+
+Options:
+
+- `maxSize` - The maximum size of JSON, form-urlencoded and multipart bodies in bytes. Larger bodies respond with a `413`. Defaults to 10 MiB. Streamed content types are not limited, so the service has to check their size.
+- `keepBody` - Set to `true` if you need to read the body of `params.request`, for example to verify a webhook signature. This keeps a second copy of the body in memory. Defaults to `false`.
 
 ### Custom Middleware
 
@@ -216,9 +228,11 @@ app.use('users/:userId/messages', messageService)
 // params.route = { userId: '123' }
 ```
 
+Values are URL decoded, so `GET /users/a%20b/messages` sets `userId` to `a b`.
+
 ### params.request
 
-The original Web Standard `Request` object is available as `params.request`.
+The original Web Standard `Request` object is available as `params.request`. Its body has already been read unless the `keepBody` option of the [bodyParser](#bodyparser) is set.
 
 ## Content Types
 
@@ -449,16 +463,37 @@ The handler automatically sets CORS headers based on the request's `Origin` head
 
 ```
 Access-Control-Allow-Origin: <request origin or *>
+Vary: Origin
 ```
 
 For preflight `OPTIONS` requests, the handler returns:
 
 ```
 Access-Control-Allow-Origin: <origin>
-Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS
+Access-Control-Allow-Methods: <methods supported by the service>, OPTIONS
 Access-Control-Allow-Headers: accept, accept-language, content-language, content-type, range, authorization, x-service-method
-Access-Control-Allow-Credentials: true
+Vary: Origin
 ```
+
+### cors
+
+Use the `cors` middleware to restrict origins or to allow requests with credentials. It has to be the first middleware so that it also applies to errors.
+
+```ts
+import { createHandler, cors, errorHandler, queryParser, bodyParser } from 'feathers/http'
+
+const handler = createHandler(app, [
+  cors({ origin: 'https://example.com', credentials: true }),
+  errorHandler(),
+  queryParser(),
+  bodyParser()
+])
+```
+
+- `origin` - An allowed origin, a list of origins or a function `(origin) => boolean`. Defaults to every origin.
+- `credentials` - Allow requests with credentials like cookies. Requires `origin` to be set. Defaults to `false`.
+- `headers` - Request headers to allow in addition to the default ones.
+- `maxAge` - How long browsers can cache a preflight response, in seconds.
 
 ## Custom Methods
 
