@@ -40,7 +40,7 @@
     "build:docs": "npm run build --workspace docs",
     "update-dependencies": "npm exec --workspaces --include-workspace-root -- ncu -u --dep prod,dev,optional,peer",
     "clean": "find . -name node_modules -exec rm -rf '{}' + && find . -name package-lock.json -exec rm -rf '{}' +",
-    "test:deno": "deno test --config deno/tsconfig.json deno/test.ts",
+    "test:bun": "bun packages/feathers/fixtures/runtime.js",
     "test": "npm run lint && npm run compile && vitest run --coverage",
     "vitest": "vitest run --coverage",
     "bench": "vitest bench --run",
