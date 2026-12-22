@@ -39,6 +39,7 @@ function handleResponse(request: Request, context: HookContext) {
     status,
     headers: {
       'access-control-allow-origin': request.headers.get('Origin') || '*',
+      vary: 'Origin',
       ...(responseHeaders as Record<string, string>)
     }
   }
@@ -97,11 +98,29 @@ function handleAsyncIterable(request: Request, context: HookContext) {
   return new Response(readable, {
     headers: {
       'access-control-allow-origin': request.headers.get('Origin') || '*',
+      vary: 'Origin',
       'content-type': 'text/event-stream',
       'cache-control': 'no-cache',
       connection: 'keep-alive'
     }
   })
+}
+
+/**
+ * Decodes the URL parameters. Does not change the static `routeParams` from the service options.
+ */
+function decodeParams(params: { [key: string]: string } = {}, routeParams: { [key: string]: any } = {}) {
+  const result: { [key: string]: string } = {}
+
+  for (const [name, value] of Object.entries(params)) {
+    try {
+      result[name] = value === routeParams[name] ? value : decodeURIComponent(value)
+    } catch (_error) {
+      throw new BadRequest(`Invalid URL parameter '${name}'`)
+    }
+  }
+
+  return result
 }
 
 export function createHandler(
@@ -123,29 +142,26 @@ export function createHandler(
     }
 
     // lookup the route for the request
-    const { service, params: { __id = null, ...route } = {} } = lookup
+    const { service, params: lookupParams } = lookup
 
     if (request.method === 'OPTIONS') {
-      const methods = Object.keys(serviceToHttpMethod).reduce((result, name) => {
-        if (typeof (service as any)[name] === 'function') {
-          result.add(serviceToHttpMethod[name as keyof typeof serviceToHttpMethod])
-        }
-
-        return result
-      }, new Set<string>())
+      const { methods } = getServiceOptions(service)
+      const httpMethods = new Set(
+        methods.map((name) => serviceToHttpMethod[name as keyof typeof serviceToHttpMethod] || 'POST')
+      )
       // Handle CORS pre-flight request
       return new Response(null, {
         status: 204,
         headers: {
           'access-control-allow-origin': headers.origin || '*',
-          'access-control-allow-methods': [...methods, 'OPTIONS'].join(', '),
+          'access-control-allow-methods': [...httpMethods, 'OPTIONS'].join(', '),
           'access-control-allow-headers': CORS_HEADERS.join(', '),
-          'access-control-allow-credentials': 'true'
+          vary: 'Origin'
         }
       })
     }
 
-    const id = __id === null ? null : decodeURIComponent(__id)
+    const { __id: id = null, ...route } = decodeParams(lookupParams, getServiceOptions(service).routeParams)
     // If the request has a method override header, use it instead of the request method.
     const methodOverride = headers[utils.METHOD_HEADER]
     // Get the service method for the request.

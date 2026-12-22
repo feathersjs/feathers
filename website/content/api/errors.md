@@ -53,6 +53,7 @@ The following error types, all of which are instances of `FeathersError`, are av
 - 409: `Conflict`
 - 410: `Gone`
 - 411: `LengthRequired`
+- 413: `PayloadTooLarge`
 - 422: `Unprocessable`
 - 429: `TooManyRequests`
 - 500: `GeneralError`

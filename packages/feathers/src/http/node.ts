@@ -1,23 +1,14 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { Readable } from 'node:stream'
 import { createDebug } from '../debug.js'
 import { BadRequest, FeathersError, GeneralError } from '../errors.js'
 
 const debug = createDebug('@feathersjs/feathers/http/node')
 
 /**
- * Content types that require buffering (structured data formats).
- * These cannot be streamed because they need to be fully parsed.
- */
-const BUFFERED_CONTENT_TYPES = [
-  'multipart/form-data',
-  'application/x-www-form-urlencoded',
-  'application/json'
-]
-
-/**
  * Converts a Node.js IncomingMessage to a Web Standard Request.
  */
-async function toRequest(req: IncomingMessage, signal: AbortSignal): Promise<Request> {
+function toRequest(req: IncomingMessage, signal: AbortSignal): Request {
   const headers = new Headers()
 
   for (const [key, value] of Object.entries(req.headers)) {
@@ -32,45 +23,17 @@ async function toRequest(req: IncomingMessage, signal: AbortSignal): Promise<Req
 
   const url = `http://${req.headers.host || 'localhost'}${req.url}`
   const method = req.method || 'GET'
-  const contentType = req.headers['content-type'] || ''
   const hasBody = ['POST', 'PUT', 'PATCH'].includes(method)
 
   if (!hasBody) {
     return new Request(url, { method, headers, signal })
   }
 
-  const needsBuffering = BUFFERED_CONTENT_TYPES.some((type) => contentType.includes(type))
-
-  if (needsBuffering) {
-    const chunks: Uint8Array[] = []
-
-    for await (const chunk of req) {
-      chunks.push(chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk))
-    }
-
-    const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0)
-    const body = new Uint8Array(totalLength)
-    let offset = 0
-
-    for (const chunk of chunks) {
-      body.set(chunk, offset)
-      offset += chunk.length
-    }
-
-    return new Request(url, {
-      method,
-      headers,
-      signal,
-      body: body.length > 0 ? body : undefined
-    })
-  }
-
-  // Stream non-buffered content types
   return new Request(url, {
     method,
     headers,
     signal,
-    body: req as unknown as ReadableStream<Uint8Array>,
+    body: Readable.toWeb(req),
     duplex: 'half'
   } as RequestInit)
 }
@@ -180,7 +143,7 @@ export function toNodeHandler(handler: (request: Request) => Promise<Response>) 
     })
 
     try {
-      request = await toRequest(req, abortController.signal)
+      request = toRequest(req, abortController.signal)
     } catch (error) {
       debug('Could not convert Node request', error)
       writeError(new BadRequest('Invalid request'), res)
