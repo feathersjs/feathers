@@ -97,6 +97,31 @@ describe('app.publish', () => {
       await publishPromise
     })
 
+    it('does not keep empty channels created by a publisher', async () => {
+      app.channel('existing')
+      app.channel('joined').join(c1)
+      app
+        .service('test')
+        .publish((data: any) => [
+          app.channel('existing'),
+          app.channel('joined'),
+          app.channel(`rooms/${data.id}`).send({}),
+          app.channel(`users/${data.id}`, 'admins')
+        ])
+
+      const published: Channel[] = []
+
+      app.on('publish', (_event: string, channel: Channel) => published.push(channel))
+
+      for (let id = 0; id < 5; id++) {
+        await app.service('test').create({ id })
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 10))
+      assert.strictEqual(published.length, 5)
+      assert.deepStrictEqual(app.channels, ['existing', 'joined'])
+    })
+
     it('promise event dispatching', async () => {
       app.channel('testing').join(c1)
       app.channel('othertest').join(c2)

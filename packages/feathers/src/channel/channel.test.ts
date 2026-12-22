@@ -18,6 +18,17 @@ describe('app.channel', () => {
       assert.deepStrictEqual(app.channels, ['test'])
     })
 
+    it('supports names of inherited properties', () => {
+      const c1 = { id: 1 }
+
+      for (const name of ['constructor', 'toString', '__proto__']) {
+        app.channel(name).join(c1)
+        assert.deepStrictEqual(app.channels, [name])
+        app.channel(name).leave(c1)
+        assert.deepStrictEqual(app.channels, [])
+      }
+    })
+
     it('.join', () => {
       const test = app.channel('test')
       const c1 = { id: 1 }

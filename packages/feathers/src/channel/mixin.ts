@@ -7,6 +7,7 @@ const debug = createDebug('@feathersjs/transport-commons/channels')
 
 const CHANNELS = Symbol.for('@feathersjs/transport-commons/channels')
 const PUBLISHERS = Symbol.for('@feathersjs/transport-commons/publishers')
+const RUN_PUBLISHER = Symbol.for('@feathersjs/transport-commons/run-publisher')
 const ALL_EVENTS = Symbol.for('@feathersjs/transport-commons/all-events')
 
 function flattenDeep<T>(arr: Array<T | T[]>): T[] {
@@ -31,7 +32,7 @@ export function channelServiceMixin(app: Application) {
     }
 
     // Add publish methods to service
-    service[PUBLISHERS] = {}
+    service[PUBLISHERS] = Object.create(null)
     service.publish = function (event: Event | Publisher, publisher?: Publisher) {
       return (service as any).registerPublisher(event, publisher)
     }
@@ -73,7 +74,7 @@ export function channelServiceMixin(app: Application) {
           (() => {})
 
         try {
-          Promise.resolve(publisher(data, hook))
+          Promise.resolve((app as any)[RUN_PUBLISHER](publisher, data, hook))
             .then((result: any) => {
               if (!result) {
                 return
@@ -99,4 +100,4 @@ export function channelServiceMixin(app: Application) {
   }
 }
 
-export { PUBLISHERS, ALL_EVENTS, CHANNELS }
+export { PUBLISHERS, ALL_EVENTS, CHANNELS, RUN_PUBLISHER }

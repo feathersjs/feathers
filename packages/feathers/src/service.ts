@@ -23,7 +23,7 @@ export const defaultEventMap = {
 
 export const defaultServiceEvents = Object.values(defaultEventMap)
 
-export const protectedMethods = Object.keys(Object.prototype)
+export const protectedMethods = Object.getOwnPropertyNames(Object.prototype)
   .concat(Object.keys(EventEmitter.prototype))
   .concat([
     'all',
