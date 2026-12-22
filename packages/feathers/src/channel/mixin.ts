@@ -15,6 +15,25 @@ function flattenDeep<T>(arr: Array<T | T[]>): T[] {
   }, [])
 }
 
+/**
+ * Returns the data to send for an event, using the safe `context.dispatch` data if it is set.
+ */
+function getEventData(data: unknown, { result, dispatch }: HookContext) {
+  if (dispatch === undefined) {
+    return data
+  }
+
+  // Methods that return an array send an event for each entry
+  const index = Array.isArray(result) ? result.indexOf(data) : -1
+
+  if (index !== -1) {
+    return Array.isArray(dispatch) ? dispatch[index] : dispatch
+  }
+
+  // Events that are sent manually with other data are not related to the result
+  return data === result ? dispatch : data
+}
+
 export type Event = string | typeof ALL_EVENTS
 
 export type Publisher<T = any, A = Application, S = any> = (
@@ -85,7 +104,7 @@ export function channelServiceMixin(app: Application) {
               const channel = new CombinedChannel(results)
 
               if (channel && channel.length > 0) {
-                app.emit('publish', event, channel, hook, data)
+                app.emit('publish', event, channel, hook, getEventData(data, hook))
               } else {
                 debug('No connections to publish to')
               }
