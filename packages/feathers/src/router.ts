@@ -10,7 +10,8 @@ export interface LookupResult<T> extends LookupData {
 
 export class RouteNode<T = any> {
   data?: T
-  children: { [key: string]: RouteNode } = {}
+  // Has no prototype so that paths like `/constructor` do not match inherited properties
+  children: { [key: string]: RouteNode } = Object.create(null)
   placeholders: RouteNode[] = []
 
   constructor(
@@ -20,6 +21,10 @@ export class RouteNode<T = any> {
 
   get hasChildren() {
     return Object.keys(this.children).length !== 0 || this.placeholders.length !== 0
+  }
+
+  get isEmpty() {
+    return this.data === undefined && !this.hasChildren
   }
 
   insert(path: string[], data: T): RouteNode<T> {
@@ -67,14 +72,20 @@ export class RouteNode<T = any> {
       const placeholderName = current.substring(1)
       const placeholder = this.placeholders.find((p) => p.name === placeholderName)
 
-      placeholder.remove(path)
-      this.placeholders = this.placeholders.filter((p) => p !== placeholder)
+      if (placeholder) {
+        placeholder.remove(path)
+
+        // Other routes can share this placeholder, only drop it if it is unused
+        if (placeholder.isEmpty) {
+          this.placeholders = this.placeholders.filter((p) => p !== placeholder)
+        }
+      }
     } else if (this.children[current]) {
       const child = this.children[current]
 
       child.remove(path)
 
-      if (!child.hasChildren) {
+      if (child.isEmpty) {
         delete this.children[current]
       }
     }

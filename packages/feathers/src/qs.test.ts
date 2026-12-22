@@ -285,6 +285,37 @@ describe('qs', () => {
     // -----------------------------------------------------------------------
     // parse — security: array index overflow
     // -----------------------------------------------------------------------
+    describe('inherited properties', () => {
+      it('ignores keys inherited from Object.prototype', () => {
+        assert.deepStrictEqual(parse('toString=x&a[valueOf]=1&hasOwnProperty[b]=2&ok=1'), { ok: '1' })
+      })
+
+      it('does not change properties of arrays from repeated keys', () => {
+        assert.deepStrictEqual(parse('a=x&a=y&a[length]=5&a[length][b]=1&a[push]=z'), { a: ['x', 'y'] })
+      })
+
+      it('allows array property names in objects', () => {
+        assert.deepStrictEqual(parse('length=1&a[length]=5&a[map]=x'), {
+          length: '1',
+          a: { length: '5', map: 'x' }
+        })
+      })
+    })
+
+    describe('implicit indices', () => {
+      it('uses the next free index', () => {
+        assert.deepStrictEqual(parse('a[1]=b&a[]=a&a[]=c&a[3]=d&a[]=e'), { a: ['a', 'b', 'c', 'd', 'e'] })
+      })
+
+      it('tracks indices for every object', () => {
+        assert.deepStrictEqual(parse('a[]=1&b[]=2&a[]=3&b[]=4&c[d][]=5&c[d][]=6'), {
+          a: ['1', '3'],
+          b: ['2', '4'],
+          c: { d: ['5', '6'] }
+        })
+      })
+    })
+
     describe('array index overflow protection', () => {
       it('drops indices >= 2000', () => {
         const result = parse('a[2000]=v')
