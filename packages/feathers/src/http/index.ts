@@ -51,36 +51,48 @@ function handleResponse(request: Request, context: HookContext) {
 }
 
 function handleAsyncIterable(request: Request, context: HookContext) {
-  const { readable, writable } = new TransformStream()
-  const writer = writable.getWriter()
-
-  const abortSignal = request.signal
-
-  abortSignal.addEventListener('abort', () => {
-    writer.close()
-  })
-
-  const handleStream = async () => {
-    try {
-      for await (const item of context.result) {
-        try {
-          await writer.write(new TextEncoder().encode(`data: ${JSON.stringify(item)}\n\n`))
-        } catch (error) {
-          // Handle invalid state errors gracefully
-          if ((error as { code?: string }).code === 'ERR_INVALID_STATE') {
-            break
+  const iterator: AsyncIterator<unknown> = context.result[Symbol.asyncIterator]()
+  const encoder = new TextEncoder()
+  // Not awaited since a generator only returns once its pending `await` is settled
+  const stopIterator = () => {
+    Promise.resolve(iterator.return?.()).catch(() => {})
+  }
+  const readable = new ReadableStream<Uint8Array>({
+    start(controller) {
+      request.signal.addEventListener(
+        'abort',
+        () => {
+          stopIterator()
+          try {
+            controller.close()
+          } catch (_error) {
+            // The stream is already closed, cancelled or errored
           }
+        },
+        { once: true }
+      )
+    },
+    async pull(controller) {
+      // An error thrown by the iterator errors the stream
+      const { done, value } = await iterator.next()
+
+      if (request.signal.aborted) {
+        return
+      }
+
+      if (done) {
+        controller.close()
+      } else {
+        try {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(value)}\n\n`))
+        } catch (error) {
+          stopIterator()
           throw error
         }
       }
-    } finally {
-      try {
-        await writer.close()
-      } catch (_error) {}
-    }
-  }
-
-  handleStream()
+    },
+    cancel: stopIterator
+  })
 
   return new Response(readable, {
     headers: {

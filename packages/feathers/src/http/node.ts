@@ -1,4 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { createDebug } from '../debug.js'
+import { BadRequest, FeathersError, GeneralError } from '../errors.js'
+
+const debug = createDebug('@feathersjs/feathers/http/node')
 
 /**
  * Content types that require buffering (structured data formats).
@@ -13,7 +17,7 @@ const BUFFERED_CONTENT_TYPES = [
 /**
  * Converts a Node.js IncomingMessage to a Web Standard Request.
  */
-async function toRequest(req: IncomingMessage): Promise<Request> {
+async function toRequest(req: IncomingMessage, signal: AbortSignal): Promise<Request> {
   const headers = new Headers()
 
   for (const [key, value] of Object.entries(req.headers)) {
@@ -32,7 +36,7 @@ async function toRequest(req: IncomingMessage): Promise<Request> {
   const hasBody = ['POST', 'PUT', 'PATCH'].includes(method)
 
   if (!hasBody) {
-    return new Request(url, { method, headers })
+    return new Request(url, { method, headers, signal })
   }
 
   const needsBuffering = BUFFERED_CONTENT_TYPES.some((type) => contentType.includes(type))
@@ -56,6 +60,7 @@ async function toRequest(req: IncomingMessage): Promise<Request> {
     return new Request(url, {
       method,
       headers,
+      signal,
       body: body.length > 0 ? body : undefined
     })
   }
@@ -64,6 +69,7 @@ async function toRequest(req: IncomingMessage): Promise<Request> {
   return new Request(url, {
     method,
     headers,
+    signal,
     body: req as unknown as ReadableStream<Uint8Array>,
     duplex: 'half'
   } as RequestInit)
@@ -76,24 +82,74 @@ async function writeResponse(response: Response, res: ServerResponse): Promise<v
   res.statusCode = response.status
 
   response.headers.forEach((value, key) => {
-    res.setHeader(key, value)
+    // Multiple cookies can not be combined into a single header
+    if (key !== 'set-cookie') {
+      res.setHeader(key, value)
+    }
   })
 
-  if (response.body) {
-    const reader = response.body.getReader()
+  const cookies = response.headers.getSetCookie()
 
-    try {
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        res.write(value)
-      }
-    } finally {
-      reader.releaseLock()
+  if (cookies.length > 0) {
+    res.setHeader('set-cookie', cookies)
+  }
+
+  if (!response.body) {
+    res.end()
+    return
+  }
+
+  const reader = response.body.getReader()
+  const cancel = () => {
+    reader.cancel().catch(() => {})
+  }
+
+  // The client already disconnected while the handler was running
+  if (res.destroyed) {
+    cancel()
+    return
+  }
+
+  const closed = new Promise<void>((resolve) => {
+    res.once('close', () => {
+      cancel()
+      resolve()
+    })
+  })
+
+  // Reading ends when the body is complete or has been cancelled
+  while (true) {
+    const { done, value } = await reader.read()
+
+    if (done) {
+      break
+    }
+
+    if (res.write(value) === false) {
+      // Wait for slow clients instead of buffering the entire body
+      await Promise.race([new Promise((resolve) => res.once('drain', resolve)), closed])
     }
   }
 
   res.end()
+}
+
+/**
+ * Ends the response with an error or closes the connection if the response already started.
+ */
+function writeError(error: FeathersError, res: ServerResponse) {
+  if (res.headersSent) {
+    res.destroy()
+    return
+  }
+
+  for (const name of res.getHeaderNames()) {
+    res.removeHeader(name)
+  }
+
+  res.statusCode = error.code
+  res.setHeader('content-type', 'application/json')
+  res.end(JSON.stringify(error))
 }
 
 /**
@@ -114,8 +170,28 @@ async function writeResponse(response: Response, res: ServerResponse): Promise<v
  */
 export function toNodeHandler(handler: (request: Request) => Promise<Response>) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    const request = await toRequest(req)
-    const response = await handler(request)
-    await writeResponse(response, res)
+    const abortController = new AbortController()
+    let request: Request
+
+    res.once('close', () => {
+      if (!res.writableFinished) {
+        abortController.abort()
+      }
+    })
+
+    try {
+      request = await toRequest(req, abortController.signal)
+    } catch (error) {
+      debug('Could not convert Node request', error)
+      writeError(new BadRequest('Invalid request'), res)
+      return
+    }
+
+    try {
+      await writeResponse(await handler(request), res)
+    } catch (error) {
+      debug('Could not send response', error)
+      writeError(new GeneralError('Internal server error'), res)
+    }
   }
 }

@@ -1,0 +1,157 @@
+import { afterEach, describe, it, expect } from 'vitest'
+import { createServer, Server } from 'node:http'
+import { AddressInfo, connect } from 'node:net'
+import { feathers } from '../index.js'
+import { createHandler } from './index.js'
+import { toNodeHandler } from './node.js'
+
+describe('http/node', () => {
+  let server: Server
+
+  const listen = async (handler: (request: Request) => Promise<Response>) => {
+    server = createServer(toNodeHandler(handler))
+    await new Promise<void>((resolve) => server.listen(0, resolve))
+
+    return (server.address() as AddressInfo).port
+  }
+
+  const sendRaw = (port: number, message: string) =>
+    new Promise<string>((resolve, reject) => {
+      const socket = connect(port, 'localhost')
+      let result = ''
+
+      socket.on('data', (data) => (result += data))
+      socket.on('end', () => resolve(result))
+      socket.on('error', reject)
+      socket.write(message)
+    })
+
+  afterEach(async () => {
+    server.closeAllConnections()
+    await new Promise((resolve) => server.close(resolve))
+  })
+
+  it('responds with 400 when the request can not be converted', async () => {
+    const port = await listen(async () => new Response('ok'))
+    const method = await sendRaw(port, 'TRACE / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n')
+    const host = await sendRaw(port, 'GET / HTTP/1.1\r\nHost: a b\r\nConnection: close\r\n\r\n')
+
+    expect(method).toMatch(/^HTTP\/1.1 400/)
+    expect(method).toContain('"name":"BadRequest"')
+    expect(host).toMatch(/^HTTP\/1.1 400/)
+    expect(await (await fetch(`http://localhost:${port}`)).text()).toBe('ok')
+  })
+
+  it('responds with a generic 500 when the handler rejects', async () => {
+    const port = await listen(async () => {
+      throw new Error('Secret')
+    })
+    const response = await fetch(`http://localhost:${port}`)
+
+    expect(response.status).toBe(500)
+    expect((await response.json()).message).toBe('Internal server error')
+  })
+
+  it('sends every set-cookie header', async () => {
+    const headers = new Headers({ 'x-test': 'yes' })
+
+    headers.append('set-cookie', 'a=1')
+    headers.append('set-cookie', 'b=2')
+
+    const port = await listen(async () => new Response('ok', { headers }))
+    const response = await fetch(`http://localhost:${port}`)
+
+    expect(response.headers.getSetCookie()).toEqual(['a=1', 'b=2'])
+    expect(response.headers.get('x-test')).toBe('yes')
+  })
+
+  it('aborts the request signal and cancels the body when the client disconnects', async () => {
+    let signal: AbortSignal
+    let onCancel: () => void
+    const cancelled = new Promise<void>((resolve) => (onCancel = resolve))
+    const port = await listen(async (request) => {
+      signal = request.signal
+
+      return new Response(
+        new ReadableStream({
+          start: (controller) => controller.enqueue(new TextEncoder().encode('first')),
+          cancel: () => onCancel()
+        })
+      )
+    })
+    const abortController = new AbortController()
+    const response = await fetch(`http://localhost:${port}`, { signal: abortController.signal })
+
+    await response.body.getReader().read()
+    expect(signal.aborted).toBe(false)
+
+    abortController.abort()
+    await cancelled
+
+    expect(signal.aborted).toBe(true)
+  })
+
+  it('does not abort the request signal after a complete response', async () => {
+    let signal: AbortSignal
+    const port = await listen(async (request) => {
+      signal = request.signal
+      return new Response('ok')
+    })
+
+    await (await fetch(`http://localhost:${port}`, { headers: { connection: 'close' } })).text()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(signal.aborted).toBe(false)
+  })
+
+  it('stops reading the response body while the client is not reading', async () => {
+    const total = 200
+    let chunks = 0
+    const port = await listen(
+      async () =>
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              if (++chunks > total) {
+                controller.close()
+              } else {
+                controller.enqueue(new Uint8Array(1024 * 1024))
+              }
+            }
+          })
+        )
+    )
+    const socket = connect(port, 'localhost')
+
+    socket.pause()
+    socket.write('GET / HTTP/1.1\r\nHost: localhost\r\n\r\n')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    socket.destroy()
+
+    expect(chunks).toBeGreaterThan(0)
+    expect(chunks).toBeLessThan(total)
+  })
+
+  it('closes the connection when an async iterable fails and keeps serving requests', async () => {
+    const app = feathers()
+
+    app.use('stream', {
+      async find() {
+        return (async function* () {
+          yield { message: 'first' }
+          throw new Error('Stream failed')
+        })()
+      },
+      async get(id: string) {
+        return { id }
+      }
+    })
+
+    const port = await listen(createHandler(app) as (request: Request) => Promise<Response>)
+    const readStream = async () => (await fetch(`http://localhost:${port}/stream`)).text()
+
+    // Depending on timing the connection closes before or after the first event has been sent
+    await expect(readStream()).rejects.toThrow()
+    expect(await (await fetch(`http://localhost:${port}/stream/1`)).json()).toEqual({ id: '1' })
+  })
+})
