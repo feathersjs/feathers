@@ -40,6 +40,32 @@ describe('app.channel', () => {
       assert.strictEqual(test.length, 3, 'Joining multiple times does nothing')
     })
 
+    it('a disconnected connection leaves all its channels', () => {
+      const c1 = { id: 1 }
+      const c2 = { id: 2 }
+
+      app.channel('all').join(c1, c2)
+      app.channel('first', 'second').join(c1)
+      app.channel('left').join(c1, c2)
+      app.channel('left').leave(c1)
+
+      const empty: string[] = []
+
+      app.channel('left').on('empty', () => empty.push('left'))
+      app.channel('second').on('empty', () => empty.push('second'))
+      app.emit('disconnect', c1)
+
+      assert.deepStrictEqual(app.channels, ['all', 'left'])
+      assert.deepStrictEqual(app.channel('all').connections, [c2])
+      assert.deepStrictEqual(app.channel('left').connections, [c2])
+      assert.deepStrictEqual(empty, ['second'])
+
+      app.channel('all').join(c1)
+      app.emit('disconnect', c1)
+
+      assert.deepStrictEqual(app.channel('all').connections, [c2], 'Works after joining again')
+    })
+
     it('.leave', () => {
       const test = app.channel('test')
       const c1 = { id: 1 }
