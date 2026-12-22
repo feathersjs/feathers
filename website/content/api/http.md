@@ -6,7 +6,7 @@ The `feathers/http` module provides a Web Standard HTTP handler that works acros
 
 ## createHandler
 
-`createHandler(app, middleware?)` creates a Web Standard request handler that processes HTTP requests for your Feathers application.
+`createHandler(app, middleware?, options?)` creates a Web Standard request handler that processes HTTP requests for your Feathers application.
 
 ```ts
 import { feathers } from 'feathers'
@@ -29,6 +29,8 @@ The handler has the signature `(request: Request) => Promise<Response>` which is
 
 - `app` - The Feathers application
 - `middleware` - Optional array of middleware. Defaults to `[errorHandler(), queryParser(), bodyParser()]`
+- `options` - Optional settings:
+  - `heartbeatInterval` - How often to send a comment on event streams, in milliseconds. This keeps servers and proxies from closing idle connections. Set to `0` to disable. Defaults to `8000`
 
 ## Runtime Usage
 

@@ -249,5 +249,73 @@ describe('SseService', () => {
       const disconnectedConnection = await disconnectPromise
       expect(disconnectedConnection).toBe(connection)
     })
+
+    it('cleans up a waiting generator when it is closed', async () => {
+      const generator = await app.service('sse').find(connection)
+
+      await generator.next()
+
+      const next = generator.next()
+
+      expect(app.listenerCount('publish')).toBe(1)
+      await generator.return(undefined)
+
+      expect((await next).done).toBe(true)
+      expect(app.listenerCount('publish')).toBe(0)
+    })
+
+    it('cleans up a waiting generator when the request is aborted', async () => {
+      const abortController = new AbortController()
+      const request = new Request('http://localhost/sse', { signal: abortController.signal })
+      const disconnected = new Promise((resolve) => app.once('disconnect', resolve))
+      const params = { ...connection, request }
+      const generator = await app.service('sse').find(params)
+
+      await generator.next()
+
+      const next = generator.next()
+
+      abortController.abort()
+
+      expect((await next).done).toBe(true)
+      expect(await disconnected).toBe(params)
+      expect(app.listenerCount('publish')).toBe(0)
+    })
+
+    it('does not connect until the stream is read', async () => {
+      let connections = 0
+
+      app.on('connection', () => connections++)
+
+      const generator = await app.service('sse').find(connection)
+
+      expect(connections).toBe(0)
+      expect(app.listenerCount('publish')).toBe(0)
+
+      await generator.next()
+
+      expect(connections).toBe(1)
+      expect(app.listenerCount('publish')).toBe(1)
+      await generator.return(undefined)
+    })
+
+    it('leaves all channels on disconnect', async () => {
+      const other = {}
+      const empty = app.channel('empty')
+
+      app.on('connection', (connection) => app.channel('first', 'second').join(connection))
+      app.channel('second').join(other)
+
+      const generator = await app.service('sse').find(connection)
+
+      await generator.next()
+      expect(app.channel('first').connections).toEqual([connection])
+
+      await generator.return(undefined)
+
+      expect(app.channels).toEqual(['empty', 'second'])
+      expect(app.channel('second').connections).toEqual([other])
+      expect(app.channel('empty')).toBe(empty)
+    })
   })
 })

@@ -50,6 +50,14 @@ export class Feathers<Services, Settings>
     this.registerHooks({
       around: [eventHook]
     })
+    // A disconnected connection always leaves all its channels
+    this.on('disconnect', (connection) => {
+      for (const channel of Object.values(this[CHANNELS])) {
+        if (channel.connections.includes(connection)) {
+          channel.leave(connection)
+        }
+      }
+    })
   }
 
   get channels(): string[] {

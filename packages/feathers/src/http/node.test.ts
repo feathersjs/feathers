@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect } from 'vitest'
 import { createServer, Server } from 'node:http'
 import { AddressInfo, connect } from 'node:net'
 import { feathers } from '../index.js'
-import { createHandler } from './index.js'
+import { createHandler, SseService } from './index.js'
 import { toNodeHandler } from './node.js'
 
 describe('http/node', () => {
@@ -153,5 +153,31 @@ describe('http/node', () => {
     // Depending on timing the connection closes before or after the first event has been sent
     await expect(readStream()).rejects.toThrow()
     expect(await (await fetch(`http://localhost:${port}/stream/1`)).json()).toEqual({ id: '1' })
+  })
+
+  it('sends heartbeats and disconnects idle event streams', async () => {
+    const app = feathers()
+
+    app.use('sse', new SseService())
+    await app.setup()
+
+    const handler = createHandler(app, undefined, { heartbeatInterval: 20 })
+    const port = await listen(handler as (request: Request) => Promise<Response>)
+    const disconnected = new Promise((resolve) => app.once('disconnect', resolve))
+    const abortController = new AbortController()
+    const response = await fetch(`http://localhost:${port}/sse`, { signal: abortController.signal })
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+    let text = ''
+
+    while (!text.includes(': heartbeat\n\n: heartbeat\n\n')) {
+      text += (await reader.read()).value
+    }
+
+    expect(text).toMatch(/^data: {"event":"connected"/)
+
+    abortController.abort()
+    await disconnected
+
+    expect(app.listenerCount('publish')).toBe(0)
   })
 })

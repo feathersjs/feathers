@@ -22,6 +22,13 @@ export class SseService {
     let isActive = true
     let pendingResolve: (() => void) | null = null
 
+    // Wakes up a waiting generator so that it can finish and clean up
+    const stop = () => {
+      isActive = false
+      pendingResolve?.()
+      pendingResolve = null
+    }
+
     const publishHandler = (event: string, channel: CombinedChannel, hook: HookContext, data: unknown) => {
       if (isActive && channel.connections.includes(connection)) {
         const eventData = channel.dataFor ? (channel.dataFor(connection) ?? data) : data
@@ -38,11 +45,20 @@ export class SseService {
       }
     }
 
-    app.emit('connection', connection)
-    app.addListener('publish', publishHandler)
+    const createStream = async function* () {
+      const { signal } = (connection as Params & { request?: Request }).request || {}
 
-    const stream = async function* () {
+      if (!isActive || signal?.aborted) {
+        return
+      }
+
+      // Only connect once the stream is read since otherwise it is never cleaned up
+      signal?.addEventListener('abort', stop, { once: true })
+      app.addListener('publish', publishHandler)
+
       try {
+        app.emit('connection', connection)
+
         yield {
           event: 'connected',
           data: connection.query || {},
@@ -50,8 +66,12 @@ export class SseService {
         }
 
         while (isActive) {
-          while (eventBuffer.length > 0) {
+          while (isActive && eventBuffer.length > 0) {
             yield eventBuffer.shift()!
+          }
+
+          if (!isActive) {
+            break
           }
 
           await new Promise<void>((resolve) => {
@@ -60,12 +80,22 @@ export class SseService {
         }
       } finally {
         isActive = false
+        signal?.removeEventListener('abort', stop)
         app.removeListener('publish', publishHandler)
         app.emit('disconnect', connection)
       }
     }
 
-    return stream()
+    const stream = createStream()
+    const originalReturn = stream.return.bind(stream)
+
+    // A generator that is waiting for the next event only returns after it has been woken up
+    stream.return = (value) => {
+      stop()
+      return originalReturn(value)
+    }
+
+    return stream
   }
 
   async setup(app: Application, path: string) {

@@ -50,15 +50,34 @@ function handleResponse(request: Request, context: HookContext) {
   return Response.json(body, init)
 }
 
-function handleAsyncIterable(request: Request, context: HookContext) {
+export interface HandlerOptions {
+  /**
+   * How often to send a comment on event streams, in milliseconds. This keeps servers and proxies
+   * from closing idle connections. Set to `0` to disable. Default: `8000`
+   */
+  heartbeatInterval?: number
+}
+
+function handleAsyncIterable(request: Request, context: HookContext, heartbeatInterval: number) {
   const iterator: AsyncIterator<unknown> = context.result[Symbol.asyncIterator]()
   const encoder = new TextEncoder()
+  let heartbeat: ReturnType<typeof setInterval> | undefined
   // Not awaited since a generator only returns once its pending `await` is settled
   const stopIterator = () => {
+    clearInterval(heartbeat)
     Promise.resolve(iterator.return?.()).catch(() => {})
   }
   const readable = new ReadableStream<Uint8Array>({
     start(controller) {
+      if (heartbeatInterval > 0) {
+        heartbeat = setInterval(() => {
+          // Skip clients that have not read the previous data yet
+          if (controller.desiredSize > 0) {
+            controller.enqueue(encoder.encode(': heartbeat\n\n'))
+          }
+        }, heartbeatInterval)
+      }
+
       request.signal.addEventListener(
         'abort',
         () => {
@@ -73,22 +92,23 @@ function handleAsyncIterable(request: Request, context: HookContext) {
       )
     },
     async pull(controller) {
-      // An error thrown by the iterator errors the stream
-      const { done, value } = await iterator.next()
+      try {
+        const { done, value } = await iterator.next()
 
-      if (request.signal.aborted) {
-        return
-      }
-
-      if (done) {
-        controller.close()
-      } else {
-        try {
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify(value)}\n\n`))
-        } catch (error) {
-          stopIterator()
-          throw error
+        if (request.signal.aborted) {
+          return
         }
+
+        if (done) {
+          clearInterval(heartbeat)
+          controller.close()
+        } else {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(value)}\n\n`))
+        }
+      } catch (error) {
+        // Throwing errors the stream
+        stopIterator()
+        throw error
       }
     },
     cancel: stopIterator
@@ -106,7 +126,8 @@ function handleAsyncIterable(request: Request, context: HookContext) {
 
 export function createHandler(
   app: Application,
-  mw: Middleware[] = [errorHandler(), queryParser(), bodyParser()]
+  mw: Middleware[] = [errorHandler(), queryParser(), bodyParser()],
+  { heartbeatInterval = 8000 }: HandlerOptions = {}
 ) {
   const handler = async (request: Request, ...rest: unknown[]) => {
     const [params = {}, data] = rest as [Params, Record<string, unknown> | null]
@@ -184,7 +205,7 @@ export function createHandler(
     if (context.result instanceof Response) {
       return context.result
     } else if (context.result?.[Symbol.asyncIterator]) {
-      return handleAsyncIterable(request, context)
+      return handleAsyncIterable(request, context, heartbeatInterval)
     } else {
       return handleResponse(request, context)
     }
