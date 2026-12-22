@@ -37,9 +37,9 @@ describe('qs', () => {
       assert.deepStrictEqual(parse('a[b][c]=d'), { a: { b: { c: 'd' } } })
     })
 
-    it('defaults to a depth of 5', () => {
+    it('defaults to a depth of 10', () => {
       assert.deepStrictEqual(parse('a[b][c][d][e][f][g][h]=i'), {
-        a: { b: { c: { d: { e: { '[f][g][h]': 'i' } } } } }
+        a: { b: { c: { d: { e: { f: { g: { h: 'i' } } } } } } }
       })
     })
 
@@ -189,24 +189,26 @@ describe('qs', () => {
     // parse — depth limit
     // -----------------------------------------------------------------------
     describe('depth limit', () => {
-      it('collapses beyond depth 5 into literal key', () => {
-        assert.deepStrictEqual(parse('a[b][c][d][e][f][g][h]=i'), {
-          a: { b: { c: { d: { e: { '[f][g][h]': 'i' } } } } }
-        })
-      })
+      const nested = (depth: number) => 'k' + '[k]'.repeat(depth - 1)
 
       it('handles exactly at depth limit', () => {
-        // depth 5: a → b → c → d → e (5 segments)
-        assert.deepStrictEqual(parse('a[b][c][d][e]=v'), {
-          a: { b: { c: { d: { e: 'v' } } } }
-        })
+        let result = parse(`${nested(10)}=v`)
+
+        for (let i = 0; i < 10; i++) {
+          result = result.k
+        }
+
+        assert.strictEqual(result, 'v')
       })
 
-      it('handles one over depth limit', () => {
-        // depth 6: a → b → c → d → e → [f] collapses
-        assert.deepStrictEqual(parse('a[b][c][d][e][f]=v'), {
-          a: { b: { c: { d: { e: { '[f]': 'v' } } } } }
-        })
+      it('collapses beyond depth 10 into literal key', () => {
+        let result = parse(`${nested(12)}=v`)
+
+        for (let i = 0; i < 10; i++) {
+          result = result.k
+        }
+
+        assert.deepStrictEqual(result, { '[k][k]': 'v' })
       })
     })
 
@@ -478,11 +480,26 @@ describe('qs', () => {
       assert.strictEqual(stringify(['a', 'b']), '0=a&1=b')
     })
 
-    it('stops at depth limit', () => {
-      const deep = { a: { b: { c: { d: { e: { f: 'too deep' } } } } } }
-      const result = stringify(deep)
-      // depth 1:a → 2:b → 3:c → 4:d → 5:e → 6:f exceeds limit, f is dropped
-      assert.ok(!result.includes('too%20deep'))
+    it('keeps all conditions of nested queries', () => {
+      const query = { tenant: '1', $and: [{ $or: [{ a: { $in: ['1', '2'] } }, { b: '2' }] }] }
+
+      assert.deepStrictEqual(parse(stringify(query)), query)
+    })
+
+    it('throws instead of leaving out parts of the query', () => {
+      let deep: any = 'v'
+
+      for (let i = 0; i < 11; i++) {
+        deep = { k: deep }
+      }
+
+      const entries = Array.from({ length: 2001 }, (_, i) => i)
+
+      assert.strictEqual(parse(stringify(deep.k)).k.k.k.k.k.k.k.k.k.k, 'v')
+      assert.throws(() => stringify(deep), { name: 'BadRequest', message: /10 levels/ })
+      assert.throws(() => stringify({ id: { $in: entries } }), { message: /'id\[\$in\]'/ })
+      assert.throws(() => stringify({ a: entries.slice(1), b: 1 }), { message: /2000 values/ })
+      assert.strictEqual(parse(stringify({ id: { $in: entries.slice(1) } })).id.$in.length, 2000)
     })
 
     // -----------------------------------------------------------------------

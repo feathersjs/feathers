@@ -5,13 +5,15 @@
  *   - Numeric bracket indices for arrays: a[0]=x&a[1]=y
  *   - All parsed values are strings
  *   - Array index limit of 2000 (indices beyond the limit are silently dropped)
- *   - Nesting depth limit of 5 (deeper segments kept as literal bracket keys)
+ *   - Nesting depth limit of 10 instead of 5 (deeper segments kept as literal bracket keys)
  *   - Keys inherited from Object.prototype (__proto__, constructor, toString...) and `prototype` ignored
  *   - Malformed percent-encoding falls back to raw string (not dropped)
  *   - Empty bracket notation a[]=x treated as implicit sequential index
  *   - Parameter count limit of 2000 (pairs beyond the limit are silently dropped)
- *   - Stringify depth limit of 5 (deeper nesting silently stops)
+ *   - Stringify throws for everything the limits above would drop or change when parsing, since a
+ *     query that lost some of its filters can match more records than intended
  */
+import { BadRequest } from './errors.js'
 
 // ---------------------------------------------------------------------------
 // Shared constants
@@ -20,7 +22,7 @@
 /** Indices strictly less than this become array elements; >= are silently dropped. */
 const ARRAY_INDEX_LIMIT = 2000
 /** Maximum bracket nesting depth before remaining segments are kept as literals. */
-const DEPTH_LIMIT = 5
+const DEPTH_LIMIT = 10
 /** Maximum number of key=value pairs to parse before silently dropping the rest. */
 const PARAMETER_LIMIT = 2000
 const UNSAFE_KEYS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype'])
@@ -41,7 +43,11 @@ type StringifyValue =
 export type StringifyInput = Record<string, StringifyValue> | StringifyValue[]
 
 function stringifyValue(prefix: string, value: StringifyValue, pairs: string[], depth: number): void {
-  if (value === undefined || depth > DEPTH_LIMIT) return
+  if (value === undefined) return
+
+  if (depth > DEPTH_LIMIT) {
+    throw new BadRequest(`Query can not be nested more than ${DEPTH_LIMIT} levels deep`)
+  }
 
   if (value === null) {
     pairs.push(encodeURIComponent(prefix) + '=')
@@ -54,6 +60,10 @@ function stringifyValue(prefix: string, value: StringifyValue, pairs: string[], 
   }
 
   if (Array.isArray(value)) {
+    if (value.length > ARRAY_INDEX_LIMIT) {
+      throw new BadRequest(`Query array '${prefix}' can not have more than ${ARRAY_INDEX_LIMIT} entries`)
+    }
+
     for (let i = 0; i < value.length; i++) {
       stringifyValue(`${prefix}[${i}]`, value[i], pairs, depth + 1)
     }
@@ -79,6 +89,10 @@ export function stringify(obj: StringifyInput): string {
     stringifyValue(key, (obj as Record<string, StringifyValue>)[key], pairs, 1)
   }
 
+  if (pairs.length > PARAMETER_LIMIT) {
+    throw new BadRequest(`Query can not have more than ${PARAMETER_LIMIT} values`)
+  }
+
   return pairs.join('&')
 }
 
@@ -94,7 +108,7 @@ const BRACKET_RE = /\[([^\]]*)\]/g
  * 'filter[status]'        → ['filter', 'status']
  * 'a[0][b]'               → ['a', '0', 'b']
  * '$limit'                → ['$limit']
- * 'a[b][c][d][e][f][g]'  → ['a', 'b', 'c', 'd', 'e', '[f][g]']  (depth 5)
+ * 'a[0][1]...[9][10]'     → ['a', '0', '1', ..., '8', '[9][10]']  (depth 10)
  */
 function splitPath(key: string): string[] {
   const bracket = key.indexOf('[')
