@@ -4,6 +4,7 @@ import { BadRequest, MethodNotAllowed, NotFound } from '../errors.js'
 import { hooks, middleware } from '../hooks/index.js'
 import * as utils from './utils.js'
 import { BODY_METHODS, bodyParser, errorHandler, queryParser } from './middleware.js'
+import { encodeEvent, HEARTBEAT } from './event-stream.js'
 import { createContext, defaultServiceMethods, getServiceOptions } from '../index.js'
 
 export type HttpParams<Q> = Params<Q> & {
@@ -60,7 +61,6 @@ export interface HandlerOptions {
 
 function handleAsyncIterable(request: Request, context: HookContext, heartbeatInterval: number) {
   const iterator: AsyncIterator<unknown> = context.result[Symbol.asyncIterator]()
-  const encoder = new TextEncoder()
   let heartbeat: ReturnType<typeof setInterval> | undefined
   // Not awaited since a generator only returns once its pending `await` is settled
   const stopIterator = () => {
@@ -73,7 +73,7 @@ function handleAsyncIterable(request: Request, context: HookContext, heartbeatIn
         heartbeat = setInterval(() => {
           // Skip clients that have not read the previous data yet
           if (controller.desiredSize > 0) {
-            controller.enqueue(encoder.encode(': heartbeat\n\n'))
+            controller.enqueue(HEARTBEAT)
           }
         }, heartbeatInterval)
       }
@@ -103,7 +103,7 @@ function handleAsyncIterable(request: Request, context: HookContext, heartbeatIn
           clearInterval(heartbeat)
           controller.close()
         } else {
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify(value)}\n\n`))
+          controller.enqueue(encodeEvent(value))
         }
       } catch (error) {
         // Throwing errors the stream

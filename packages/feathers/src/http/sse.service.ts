@@ -1,5 +1,6 @@
 import { CombinedChannel } from '../channel/combined.js'
 import { Application, HookContext, Params } from '../declarations.js'
+import { createPayload, SharedEvent } from './event-stream.js'
 
 export type SsePayload = {
   event: string
@@ -7,13 +8,73 @@ export type SsePayload = {
   path?: string
 }
 
+type EventListener = (payload: SsePayload) => void
+
+/**
+ * Passes published events on to the streams of the connections in the channel. Uses a single
+ * `publish` listener so that an event only has to look at the connections it is sent to.
+ */
+class EventStreams {
+  listeners = new Map<Params, Set<EventListener>>()
+
+  constructor(public app: Application) {}
+
+  add(connection: Params, listener: EventListener) {
+    if (this.listeners.size === 0) {
+      this.app.addListener('publish', this.publish)
+    }
+
+    const listeners = this.listeners.get(connection)
+
+    if (listeners) {
+      listeners.add(listener)
+    } else {
+      this.listeners.set(connection, new Set([listener]))
+    }
+  }
+
+  remove(connection: Params, listener: EventListener) {
+    const listeners = this.listeners.get(connection)
+
+    listeners?.delete(listener)
+
+    if (listeners?.size === 0) {
+      this.listeners.delete(connection)
+    }
+
+    if (this.listeners.size === 0) {
+      this.app.removeListener('publish', this.publish)
+    }
+  }
+
+  publish = (event: string, channel: CombinedChannel, hook: HookContext, data: unknown) => {
+    const { path } = hook
+    const shared: SharedEvent = { event, data, path }
+
+    for (const connection of channel.connections) {
+      const listeners = this.listeners.get(connection)
+
+      if (!listeners) {
+        continue
+      }
+
+      const connectionData = channel.dataFor ? (channel.dataFor(connection) ?? data) : data
+
+      for (const listener of listeners) {
+        listener(connectionData === data ? createPayload(shared) : { event, data: connectionData, path })
+      }
+    }
+  }
+}
+
 export class SseService {
   app?: Application
   path?: string
+  streams?: EventStreams
 
   async find(connection: Params) {
     const eventBuffer: SsePayload[] = []
-    const { app, path } = this
+    const { app, path, streams } = this
 
     if (!app || !path) {
       throw new Error('Can not initialize SSE. Did you call app.setup()?')
@@ -29,20 +90,10 @@ export class SseService {
       pendingResolve = null
     }
 
-    const publishHandler = (event: string, channel: CombinedChannel, hook: HookContext, data: unknown) => {
-      if (isActive && channel.connections.includes(connection)) {
-        const eventData = channel.dataFor ? (channel.dataFor(connection) ?? data) : data
-        eventBuffer.push({
-          event,
-          data: eventData,
-          path: hook.path
-        })
-
-        if (pendingResolve) {
-          pendingResolve()
-          pendingResolve = null
-        }
-      }
+    const addEvent: EventListener = (payload) => {
+      eventBuffer.push(payload)
+      pendingResolve?.()
+      pendingResolve = null
     }
 
     const createStream = async function* () {
@@ -54,7 +105,7 @@ export class SseService {
 
       // Only connect once the stream is read since otherwise it is never cleaned up
       signal?.addEventListener('abort', stop, { once: true })
-      app.addListener('publish', publishHandler)
+      streams.add(connection, addEvent)
 
       try {
         app.emit('connection', connection)
@@ -81,7 +132,7 @@ export class SseService {
       } finally {
         isActive = false
         signal?.removeEventListener('abort', stop)
-        app.removeListener('publish', publishHandler)
+        streams.remove(connection, addEvent)
         app.emit('disconnect', connection)
       }
     }
@@ -101,5 +152,10 @@ export class SseService {
   async setup(app: Application, path: string) {
     this.app = app
     this.path = path
+
+    // Keep open streams if the application is set up again
+    if (this.streams?.app !== app) {
+      this.streams = new EventStreams(app)
+    }
   }
 }

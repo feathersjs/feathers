@@ -317,5 +317,48 @@ describe('SseService', () => {
       expect(app.channel('second').connections).toEqual([other])
       expect(app.channel('empty')).toBe(empty)
     })
+
+    it('uses a single publish listener for all streams', async () => {
+      const connections = [{}, {}, {}]
+      const generators = await Promise.all(connections.map((params) => app.service('sse').find(params)))
+
+      await Promise.all(generators.map((generator) => generator.next()))
+      expect(app.listenerCount('publish')).toBe(1)
+
+      await generators[0].return(undefined)
+      expect(app.listenerCount('publish')).toBe(1)
+
+      app.channel('all').join(...connections)
+      app.publish(() => app.channel('all'))
+
+      const events = generators.slice(1).map((generator) => generator.next())
+
+      await app.service('test').create({ id: 1 })
+
+      for (const { value } of await Promise.all(events)) {
+        expect(value).toEqual({ event: 'created', data: { id: 1 }, path: 'test' })
+      }
+
+      await Promise.all(generators.map((generator) => generator.return(undefined)))
+      expect(app.listenerCount('publish')).toBe(0)
+    })
+
+    it('supports several streams for the same connection', async () => {
+      const first = await app.service('sse').find(connection)
+      const second = await app.service('sse').find(connection)
+
+      await Promise.all([first.next(), second.next()])
+      await first.return(undefined)
+
+      app.channel('all').join(connection)
+      app.publish(() => app.channel('all'))
+
+      const next = second.next()
+
+      await app.service('test').create({ id: 1 })
+
+      expect(((await next).value as SsePayload).data).toEqual({ id: 1 })
+      await second.return(undefined)
+    })
   })
 })
