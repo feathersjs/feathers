@@ -136,16 +136,27 @@ export interface ErrorHandlerOptions {
   onError?: (error: unknown, context: HandlerContext) => void
 }
 
+/**
+ * Feathers errors can also come from another copy of this package or from Feathers v5 packages,
+ * like database adapters, where `instanceof` does not match.
+ */
+function isKnownError(error: unknown): error is FeathersError {
+  return (
+    error instanceof FeathersError ||
+    (error instanceof Error && (error as Partial<FeathersError>).type === 'FeathersError')
+  )
+}
+
 export function errorHandler({ onError = (error) => console.error(error) }: ErrorHandlerOptions = {}) {
   return async (context: HandlerContext, next: NextFunction) => {
     try {
       await next()
     } catch (error: unknown) {
-      const isKnownError = error instanceof FeathersError
+      const isKnown = isKnownError(error)
       // The message of other errors may contain internal information
-      const feathersError = isKnownError ? error : new GeneralError('Internal server error')
+      const feathersError = isKnown ? error : new GeneralError('Internal server error')
 
-      if (!isKnownError) {
+      if (!isKnown) {
         onError(error, context)
       }
 

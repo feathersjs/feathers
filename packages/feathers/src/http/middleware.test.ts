@@ -75,6 +75,29 @@ describe('http/middleware', () => {
       expect(errors[1]).toBe(null)
     })
 
+    it('sends Feathers errors from other copies of the package', async () => {
+      const errors: unknown[] = []
+      // Has the properties of a v5 error but does not extend the `FeathersError` of this package
+      const v5Error = Object.assign(new Error('No record found'), {
+        type: 'FeathersError',
+        name: 'NotFound',
+        code: 404,
+        className: 'not-found',
+        toJSON: () => ({ name: 'NotFound', message: 'No record found', code: 404, className: 'not-found' })
+      })
+      const app = feathers().use('records', {
+        async get() {
+          throw v5Error
+        }
+      })
+      const handler = createHandler(app, [errorHandler({ onError: (error) => errors.push(error) })])
+      const response = await handler(new Request('http://localhost/records/1'))
+
+      expect(response.status).toBe(404)
+      expect(await response.json()).toEqual(v5Error.toJSON())
+      expect(errors).toEqual([])
+    })
+
     it('sends Feathers errors without calling onError', async () => {
       const errors: unknown[] = []
       const request = getHandler([errorHandler({ onError: (error) => errors.push(error) })])
