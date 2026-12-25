@@ -47,7 +47,6 @@ export const generate = (ctx: AppGeneratorArguments) =>
           message: 'Which platform do you want to use?',
           choices: [
             { value: 'node', name: 'Node' },
-            { value: 'deno', name: 'Deno' },
             { value: 'bun', name: 'Bun' }
           ]
         },
@@ -74,21 +73,17 @@ export const generate = (ctx: AppGeneratorArguments) =>
     .then(runGenerators(__dirname, 'templates'))
     .then(initializeBaseContext())
     .then(
-      install(
-        (ctx) => [ctx.platform === 'deno' ? 'npm:feathers@pre' : 'feathers@pre'],
-        false,
-        (ctx): string => {
-          if (ctx.packager) {
-            return ctx.packager
-          }
-
-          if (ctx.platform === 'deno' || ctx.platform === 'bun') {
-            return ctx.platform
-          }
-
-          return 'npm'
+      install(['feathers@pre'], false, (ctx): string => {
+        if (ctx.packager) {
+          return ctx.packager
         }
-      )
+
+        if (ctx.platform === 'bun') {
+          return ctx.platform
+        }
+
+        return 'npm'
+      })
     )
     .then(
       when(
