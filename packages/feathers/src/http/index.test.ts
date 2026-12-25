@@ -1,6 +1,6 @@
 import { beforeAll, describe, it, expect } from 'vitest'
 import { restTests, verify, getApp, createTestServer } from '../../fixtures/index.js'
-import { feathers } from '../index.js'
+import { feathers, HookContext } from '../index.js'
 import { CORS_HEADERS, createHandler } from './index.js'
 
 const TEST_PORT = 4444
@@ -330,6 +330,64 @@ describe('http test', () => {
       const result = await res.json()
       expect(result.received).toBe('chunk1chunk2chunk3')
       expect(result.size).toBe(18)
+    })
+  })
+
+  describe('hook responses', () => {
+    const run = async (http: any, init?: RequestInit) => {
+      const app = feathers()
+
+      app.use('messages', {
+        async find() {
+          return [{ id: 1 }]
+        }
+      })
+      app.service('messages').hooks({
+        after: {
+          find: [
+            async (context: HookContext) => {
+              context.http = http
+            }
+          ]
+        }
+      })
+
+      return createHandler(app)(
+        new Request('http://localhost/messages', { headers: { origin: 'https://a.com' }, ...init })
+      )
+    }
+
+    it('sends every entry of headers that are an array', async () => {
+      const { headers } = await run({ headers: { 'Set-Cookie': ['a=1', 'b=2; Path=/'] } })
+
+      expect(headers.getSetCookie()).toEqual(['a=1', 'b=2; Path=/'])
+    })
+
+    it('replaces default headers independent of their case and keeps `vary`', async () => {
+      const { headers } = await run({
+        headers: { 'Access-Control-Allow-Origin': 'https://b.com', Vary: 'Accept' }
+      })
+
+      expect(headers.get('access-control-allow-origin')).toBe('https://b.com')
+      expect(headers.get('vary')).toBe('Origin, Accept')
+    })
+
+    it('does not send a body for status codes that do not support it', async () => {
+      for (const status of [204, 304]) {
+        const response = await run({ status })
+
+        expect(response.status).toBe(status)
+        expect(await response.text()).toBe('')
+      }
+    })
+
+    it('responds to HEAD like to GET but without a body', async () => {
+      const response = await run({ headers: { 'x-test': 'yes' } }, { method: 'HEAD' })
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('x-test')).toBe('yes')
+      expect(response.headers.get('content-type')).toBe('application/json')
+      expect(await response.text()).toBe('')
     })
   })
 

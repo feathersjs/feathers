@@ -103,7 +103,7 @@ export function clientTests(app: any, name: string) {
       const query = { error: true }
 
       await assert.rejects(() => getService().get(0, { query }), {
-        message: 'Something for 0 went wrong'
+        message: 'Internal server error'
       })
     })
   })
