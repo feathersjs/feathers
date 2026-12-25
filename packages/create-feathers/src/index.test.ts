@@ -87,7 +87,7 @@ describe('create-feathers', () => {
     assert.ok(response.ok, `Server responded with status ${response.status}`)
   }, 120000)
 
-  for (const platform of ['node', 'deno', 'bun'] as const) {
+  for (const platform of ['node', 'bun'] as const) {
     it(`calls app.setup in the ${platform} server entry point`, async () => {
       tmpDir = await mkdtemp(join(tmpdir(), 'feathers-test-'))
 

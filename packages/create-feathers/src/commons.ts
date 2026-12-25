@@ -14,7 +14,7 @@ export type DependencyVersions = { [key: string]: string }
 export type FeathersAppInfo = {
   packager: 'yarn' | 'npm' | 'pnpm'
 
-  platform: 'node' | 'deno' | 'bun'
+  platform: 'node' | 'bun'
 
   sse: boolean
 }

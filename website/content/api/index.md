@@ -16,7 +16,7 @@ Feathers core functionality that works on the client and the server
 
 Expose a Feathers application as an API server
 
-- [HTTP](./http) - Web Standard HTTP handler for Deno, Bun, Cloudflare Workers, and Node.js
+- [HTTP](./http) - Web Standard HTTP handler for Node.js, Bun, and Cloudflare Workers
 - [Channels](./channels) - Channels are used to send real-time events to clients
 
 ## Client

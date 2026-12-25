@@ -18,18 +18,6 @@ server.listen(PORT, () => {
 await app.setup(server)
 `
 
-const denoTemplate = ({}: AppGeneratorContext) => /* ts */ `import { createHandler } from 'feathers/http'
-import { app } from './app.js'
-
-const port = Deno.env.get('PORT') || 3030
-
-const handler = createHandler(app)
-const server = Deno.serve({ port }, handler)
-
-// Call app.setup to initialize all services
-await app.setup(server)
-`
-
 const bunTemplate = ({}: AppGeneratorContext) => /* ts */ `import { createHandler } from 'feathers/http'
 import { app } from './app.js'
 
@@ -47,8 +35,6 @@ await app.setup(server)
 
 const template = (ctx: AppGeneratorContext) => {
   switch (ctx.platform) {
-    case 'deno':
-      return denoTemplate(ctx)
     case 'bun':
       return bunTemplate(ctx)
     case 'node':

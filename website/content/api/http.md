@@ -2,7 +2,7 @@
 
 # HTTP
 
-The `feathers/http` module provides a Web Standard HTTP handler that works across all JavaScript runtimes: Node.js, Deno, Bun, and Cloudflare Workers.
+The `feathers/http` module provides a Web Standard HTTP handler that works across all JavaScript runtimes: Node.js, Bun, and Cloudflare Workers.
 
 ## createHandler
 
@@ -23,7 +23,7 @@ app.use('messages', {
 const handler = createHandler(app)
 ```
 
-The handler has the signature `(request: Request) => Promise<Response>` which is the Web Standard used by Deno, Bun, and Cloudflare Workers.
+The handler has the signature `(request: Request) => Promise<Response>` which is the Web Standard used by Bun and Cloudflare Workers.
 
 ### Options
 
@@ -31,23 +31,6 @@ The handler has the signature `(request: Request) => Promise<Response>` which is
 - `middleware` - Optional array of middleware. Defaults to `[errorHandler(), queryParser(), bodyParser()]`
 
 ## Runtime Usage
-
-### Deno
-
-```ts
-import { feathers } from 'feathers'
-import { createHandler } from 'feathers/http'
-
-const app = feathers()
-// ... configure your app
-
-const handler = createHandler(app)
-
-Deno.serve({ port: 3030 }, handler)
-
-// Call app.setup to initialize all services
-await app.setup()
-```
 
 ### Bun
 
