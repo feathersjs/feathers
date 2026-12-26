@@ -275,8 +275,8 @@ export class Feathers<Services, Settings>
     // Add channel publishing functionality to the service
     channelServiceMixin(this as any)(protoService, location, serviceOptions)
 
-    this.routes.insert(path, routerParams)
-    this.routes.insert(`${path}/:__id`, routerParams)
+    this.routes.insert(location, routerParams)
+    this.routes.insert(`${location}/:__id`, routerParams)
     this.services[location] = protoService
 
     // If we ran setup already, set this service up explicitly, this will not `await`
