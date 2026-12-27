@@ -357,7 +357,11 @@ export class KnexAdapter<
       .where(this.id, id)
       .catch(errorHandler)
 
-    return this._get(id, params)
+    // The new data may no longer match the original query
+    return this._get(id, {
+      ...params,
+      query: _.pick(params?.query || {}, '$select')
+    })
   }
 
   async _remove(id: null, params?: ServiceParams): Promise<Result[]>

@@ -141,6 +141,22 @@ describe('Feathers Memory Service', () => {
     await people.remove(person.id.toString())
   })
 
+  it('update record with prop also in query', async () => {
+    const people = new MemoryService<Person>()
+    const person = await people.create({
+      name: 'Tester',
+      age: 33
+    })
+
+    const updated = await people.update(
+      person.id,
+      { name: 'Tester', age: 40 },
+      { query: { age: 33, $select: ['age'] } }
+    )
+
+    assert.deepStrictEqual(updated, { id: person.id, age: 40 })
+  })
+
   it('patch record with prop also in query', async () => {
     app.use('animals', new MemoryService<Animal>({ multi: true }))
     const animals = app.service('animals')
