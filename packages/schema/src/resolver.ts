@@ -133,6 +133,16 @@ export class Resolver<T, C> {
     }
 
     const data = schema && validate === 'before' ? await schema.validate(payload) : payload
+
+    // An explicit empty selection does not read any properties.
+    if ((data === null || data === undefined) && status?.properties?.length !== 0) {
+      const hint = this.options.converter
+        ? 'Return an object from the resolver converter.'
+        : 'Pass an object to the resolver.'
+
+      throw new TypeError(`Cannot resolve properties of ${data}. ${hint}`)
+    }
+
     const propertyList = (
       Array.isArray(status?.properties)
         ? status?.properties
