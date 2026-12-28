@@ -626,6 +626,31 @@ describe('@feathersjs/express/rest provider', () => {
       assert.deepStrictEqual(expected, res.data)
     })
 
+    it('decodes a URL encoded id (#2563)', async () => {
+      const res = await axios.get<any>('http://localhost:6880/theApp/myId/todo/a%20b%2Fc%C3%A9')
+
+      assert.strictEqual(res.status, 200)
+      assert.deepStrictEqual(res.data, {
+        id: 'a b/c\u00e9',
+        route: {
+          appId: 'theApp',
+          id: 'myId'
+        }
+      })
+    })
+
+    it('responds with 400 for an id with invalid URL encoding', async () => {
+      await assert.rejects(
+        () => axios.get<any>('http://localhost:6880/theApp/myId/todo/%E0%A4%A'),
+        (error: any) => {
+          assert.strictEqual(error.response.status, 400)
+          assert.strictEqual(error.response.data.name, 'BadRequest')
+
+          return true
+        }
+      )
+    })
+
     it('properly serializes error for nested routes (#1096)', async () => {
       try {
         await axios.get<any>('http://localhost:6880/theApp/myId/todo/test?error=true')

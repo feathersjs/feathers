@@ -1,4 +1,4 @@
-import { MethodNotAllowed } from '@feathersjs/errors/lib'
+import { BadRequest, MethodNotAllowed } from '@feathersjs/errors/lib'
 import { HookContext, NullableId, Params } from '@feathersjs/feathers'
 import encodeUrl from 'encodeurl'
 
@@ -45,6 +45,19 @@ export function getServiceMethod(_httpMethod: string, id: unknown, headerOverrid
   }
 
   throw new MethodNotAllowed(`Method ${_httpMethod} not allowed`)
+}
+
+// The id is looked up from the raw request path, so it is still URL encoded
+export function decodeId(id: string | null) {
+  if (id === null) {
+    return null
+  }
+
+  try {
+    return decodeURIComponent(id)
+  } catch {
+    throw new BadRequest('Invalid URL encoding in id')
+  }
 }
 
 export const argumentsFor = {

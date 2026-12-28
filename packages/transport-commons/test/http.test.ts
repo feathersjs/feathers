@@ -76,4 +76,11 @@ describe('@feathersjs/transport-commons HTTP helpers', () => {
     assert.strictEqual(http.getServiceMethod('delete', null), 'remove')
     assert.throws(() => http.getServiceMethod('nonsense', null))
   })
+
+  it('decodeId', () => {
+    assert.strictEqual(http.decodeId(null), null)
+    assert.strictEqual(http.decodeId('544'), '544')
+    assert.strictEqual(http.decodeId('a%20b%2Fc%C3%A9'), 'a b/c\u00e9')
+    assert.throws(() => http.decodeId('%E0%A4%A'), { name: 'BadRequest', code: 400 })
+  })
 })

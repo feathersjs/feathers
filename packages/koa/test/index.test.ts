@@ -194,6 +194,25 @@ describe('@feathersjs/koa', () => {
     )
   })
 
+  it('decodes a URL encoded id (#2563)', async () => {
+    const res = await axios.get<any>('http://localhost:8465/todo/a%20b%2Fc%C3%A9')
+
+    assert.strictEqual(res.status, 200)
+    assert.strictEqual(res.data.id, 'a b/c\u00e9')
+  })
+
+  it('responds with 400 for an id with invalid URL encoding', async () => {
+    await assert.rejects(
+      () => axios.get<any>('http://localhost:8465/todo/%E0%A4%A'),
+      (error: any) => {
+        assert.strictEqual(error.response.status, 400)
+        assert.strictEqual(error.response.data.name, 'BadRequest')
+
+        return true
+      }
+    )
+  })
+
   it('.teardown closes http server', async () => {
     const app = koa(feathers())
     let called = false
