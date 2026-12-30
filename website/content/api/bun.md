@@ -24,6 +24,9 @@ Bun.serve({
   port: 3030,
   fetch: handler
 })
+
+// Call app.setup to initialize all services
+await app.setup()
 ```
 
 The `createHandler` returns a function with the signature `(request: Request) => Promise<Response>` which is the Web Standard used natively by Bun.
@@ -34,8 +37,7 @@ To use real-time functionality with Server-Sent Events in Bun, register the [SSE
 
 ```ts
 import { feathers } from 'feathers'
-import { createHandler } from 'feathers/http'
-import { SseService } from 'feathers/sse'
+import { createHandler, SseService } from 'feathers/http'
 
 const app = feathers()
 

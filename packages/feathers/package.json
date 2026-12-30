@@ -16,37 +16,17 @@
     "API"
   ],
   "type": "module",
+  "sideEffects": false,
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "exports": {
-    ".": {
-      "import": "./lib/index.js",
-      "require": "./cjs/index.js"
-    },
-    "./hooks": {
-      "import": "./lib/hooks/index.js",
-      "require": "./cjs/hooks/index.js"
-    },
-    "./commons": {
-      "import": "./lib/commons/index.js",
-      "require": "./cjs/commons/index.js"
-    },
-    "./errors": {
-      "import": "./lib/errors.js",
-      "require": "./cjs/errors.js"
-    },
-    "./client": {
-      "import": "./lib/client/index.js",
-      "require": "./cjs/client/index.js"
-    },
-    "./http": {
-      "import": "./lib/http/index.js",
-      "require": "./cjs/http/index.js"
-    },
-    "./http/node": {
-      "import": "./lib/http/node.js",
-      "require": "./cjs/http/node.js"
-    }
+    ".": "./lib/index.js",
+    "./hooks": "./lib/hooks/index.js",
+    "./commons": "./lib/commons/index.js",
+    "./errors": "./lib/errors.js",
+    "./client": "./lib/client/index.js",
+    "./http": "./lib/http/index.js",
+    "./http/node": "./lib/http/node.js"
   },
   "typesVersions": {
     "*": {
@@ -91,8 +71,9 @@
     "LICENSE",
     "README.md",
     "src/**",
-    "lib/**",
-    "cjs/**"
+    "!src/**/*.test.ts",
+    "!src/**/*.bench.ts",
+    "lib/**"
   ],
   "scripts": {
     "write-version": "node -e \"console.log('export default \\'' + require('./package.json').version + '\\'')\" > src/version.ts",
@@ -100,22 +81,20 @@
     "prepublish": "npm run compile",
     "version": "npm run write-version",
     "publish": "npm run reset-version",
-    "compile": "shx rm -rf lib/ cjs/ && tsc && tsc -p tsconfig.cjs.json && echo '{\"type\":\"commonjs\"}' > cjs/package.json",
+    "compile": "shx rm -rf lib/ && tsc",
     "dev": "vitest",
     "test": "vitest run --coverage"
   },
   "engines": {
-    "node": ">= 20"
+    "node": ">= 24"
   },
   "publishConfig": {
     "access": "public"
   },
   "devDependencies": {
     "@types/node": "^25.5.0",
-    "@vitest/coverage-v8": "^5.0.0",
     "shx": "^0.4.0",
-    "typescript": "^7.0.2",
-    "vitest": "^5.0.0"
+    "typescript": "^7.0.2"
   },
   "gitHead": "5796fdf52a5ca94f993fe3c588767b75534d2e09"
 }
