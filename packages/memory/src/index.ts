@@ -11,19 +11,6 @@ import {
 import sift from 'sift'
 import { NullableId, Id, Params, Paginated } from '@feathersjs/feathers'
 
-// `$where` runs JavaScript, so it is never allowed, whatever the `operators` option says
-const hasWhere = (query: unknown): boolean => {
-  if (Array.isArray(query)) {
-    return query.some(hasWhere)
-  }
-
-  if (!isPlainObject(query)) {
-    return false
-  }
-
-  return Object.keys(query).some((key) => key === '$where' || hasWhere((query as any)[key]))
-}
-
 export interface MemoryServiceStore<T> {
   [key: string]: T
 }
@@ -41,6 +28,16 @@ const _select = (data: any, params: any, ...args: string[]) => {
   return base(JSON.parse(JSON.stringify(data)))
 }
 
+// Sift's `$where` evaluates JavaScript, so disable it in the default matcher
+const defaultMatcher = (query: any) =>
+  sift(query, {
+    operations: {
+      $where: () => {
+        throw new BadRequest('Invalid query parameter $where')
+      }
+    }
+  })
+
 export class MemoryAdapter<
   Result = any,
   Data = Partial<Result>,
@@ -53,7 +50,7 @@ export class MemoryAdapter<
   constructor(options: MemoryServiceOptions<Result> = {}) {
     super({
       id: 'id',
-      matcher: sift,
+      matcher: defaultMatcher,
       sorter,
       store: {},
       startId: 0,
@@ -74,10 +71,6 @@ export class MemoryAdapter<
   }
 
   getQuery(params: ServiceParams) {
-    if (hasWhere(params.query)) {
-      throw new BadRequest('Invalid query parameter $where')
-    }
-
     const { $skip, $sort, $limit, $select, ...query } = params.query || {}
 
     for (const key of ['$and', '$or']) {

@@ -598,6 +598,25 @@ describe('@feathersjs/adapter-commons/filterQuery', () => {
 
       assert.deepStrictEqual(filters.$sort, { score: { $meta: 'textScore' } })
     })
+
+    it('allows $where when listed on operators', () => {
+      const { query, filters } = filterQuery(
+        {
+          name: { $where: '1==1' },
+          $and: [{ $where: '1==1' }]
+        },
+        { operators: ['$where'] }
+      )
+
+      assert.deepStrictEqual(query, { name: { $where: '1==1' } })
+      assert.deepStrictEqual(filters.$and, [{ $where: '1==1' }])
+    })
+
+    it('allows $where when configured as a filter', () => {
+      const { filters } = filterQuery({ $where: '1==1' }, { filters: { $where: true } })
+
+      assert.deepStrictEqual(filters, { $where: '1==1' })
+    })
   })
 
   describe('additional operators', () => {

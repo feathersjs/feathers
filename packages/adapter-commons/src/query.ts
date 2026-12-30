@@ -15,6 +15,19 @@ export const isPlainObject = (value: any) => {
   return prototype === Object.prototype || prototype === null
 }
 
+// `$where` runs JavaScript in some query matchers and databases, so it is never allowed
+export const hasWhere = (query: unknown): boolean => {
+  if (Array.isArray(query)) {
+    return query.some(hasWhere)
+  }
+
+  if (!isPlainObject(query)) {
+    return false
+  }
+
+  return Object.keys(query).some((key) => key === '$where' || hasWhere((query as any)[key]))
+}
+
 const validateQueryProperty = (query: any, operators: string[] = []): Query => {
   if (Array.isArray(query)) {
     return query.map((value) => validateQueryProperty(value, operators))
