@@ -10,7 +10,9 @@ export interface LookupResult<T> extends LookupData {
 
 export class RouteNode<T = any> {
   data?: T
-  children: { [key: string]: RouteNode } = {}
+  // Null prototype so path segments like `toString` or `__proto__`
+  // never resolve to inherited Object.prototype members
+  children: { [key: string]: RouteNode } = Object.create(null)
   placeholders: RouteNode[] = []
 
   constructor(

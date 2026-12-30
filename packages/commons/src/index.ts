@@ -134,6 +134,10 @@ export function merge(target: any, source: any) {
   }
 
   Object.keys(source).forEach((key) => {
+    // Skip prototype-polluting keys (e.g. JSON-parsed `__proto__`)
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      return
+    }
     if (isObject(source[key])) {
       if (!target[key]) {
         Object.assign(target, { [key]: {} })

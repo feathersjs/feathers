@@ -81,9 +81,13 @@ type MessageData = Static<typeof messageDataSchema>
 
 ## Query schemas
 
+Query schemas used with [`validateQuery`](./validators.md#validatequery) define the full set of allowed client query keys and operators. After a successful validation the adapter skips its built-in query sanitization, so treat these schemas as allowlists: use `querySyntax`, set `additionalProperties: false`, and only extend operators your adapter supports. See [Query validation replaces adapter sanitization](./validators.md#query-validation-replaces-adapter-sanitization).
+
+Do not rely on a bare `Type.Object({ ... })` for external query validation. Without `{ additionalProperties: false }`, Ajv accepts unknown keys (including unexpected `$` operators). See the warning under [Query validation replaces adapter sanitization](./validators.md#query-validation-replaces-adapter-sanitization).
+
 ### querySyntax
 
-`querySyntax(definition, extensions, options)` returns a schema to validate the [Feathers query syntax](../databases/querying.md) for all properties in a TypeBox definition.
+`querySyntax(definition, extensions, options)` returns a schema to validate the [Feathers query syntax](../databases/querying.md) for all properties in a TypeBox definition. By default it rejects additional properties (`additionalProperties: false`).
 
 ```ts
 import { querySyntax } from '@feathersjs/typebox'
@@ -97,29 +101,37 @@ const messageQuerySchema = querySyntax(messageQueryProperties)
 type MessageQuery = Static<typeof messageQuerySchema>
 ```
 
-Additional special query properties [that are not already included in the query syntax](../databases/querying.md) like `$ilike` can be added like this:
+Additional operators that are [not already in the common query syntax](../databases/querying.md) must be added per property. Only add operators your adapter actually supports.
 
 ```ts
-import { querySyntax } from '@feathersjs/typebox'
+import { querySyntax, Type } from '@feathersjs/typebox'
 
-// Schema for allowed query properties
 const messageQueryProperties = Type.Pick(messageSchema, ['id', 'text', 'createdAt', 'userId'], {
   additionalProperties: false
 })
+
 const messageQuerySchema = Type.Intersect(
   [
-    // This will additionally allow querying for `{ name: { $ilike: 'Dav%' } }`
     querySyntax(messageQueryProperties, {
-      name: {
-        $ilike: Type.String()
+      text: {
+        $like: Type.String(),
+        $notlike: Type.String(),
+        $ilike: Type.String(), // PostgreSQL
+        $regex: Type.String(),
+        $options: Type.String()
       }
     }),
-    // Add additional query properties here
-    Type.Object({})
+    Type.Object({}, { additionalProperties: false })
   ],
   { additionalProperties: false }
 )
 ```
+
+That allows `{ text: { $like: 'Hello%' } }` and `{ text: { $regex: 'feathers', $options: 'i' } }`.
+
+`$ne: null` and `{ userId: null }` are allowed when the **query** property type includes `null` (for example `Type.Union([Type.Number(), Type.Null()])` or `Type.Union([ObjectIdSchema(), Type.Null()])`). That is a field type, not a new operator. Do not change the create/patch data schema unless you also want to store nulls.
+
+Mongo `$meta` / `$slice` in object `$select` or `$sort` are not part of the common syntax. On the adapter sanitizer path, list them on the existing service `operators` option if you need them. `querySyntax` `$select` remains a string array.
 
 To allow additional query properties outside of the query syntax use the intersection type:
 
@@ -1431,6 +1443,8 @@ Array types support the following options, which can be used simultaneously.
 ##### `additionalProperties`
 
 Specifies if keys other than the ones specified in the schema are allowed to be present in the object.
+
+If you omit this option, TypeBox does not emit `additionalProperties` in the schema. Ajv then follows the JSON Schema default and **allows** unknown keys. For any object that validates external input (especially [query schemas](#query-schemas)), set `additionalProperties: false` explicitly unless you intentionally want open objects.
 
 ##### `maxProperties`
 

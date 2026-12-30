@@ -20,19 +20,41 @@ import {
   AdapterServiceOptions,
   PaginationOptions,
   AdapterQuery,
-  getLimit
+  getLimit,
+  isPlainObject
 } from '@feathersjs/adapter-commons'
 import { Id, Paginated } from '@feathersjs/feathers'
 import { errorHandler } from './error-handler'
+
+// `$where` runs JavaScript, so it is never allowed, whatever the `operators` option says
+const hasWhere = (query: unknown): boolean => {
+  if (Array.isArray(query)) {
+    return query.some(hasWhere)
+  }
+
+  if (!isPlainObject(query)) {
+    return false
+  }
+
+  return Object.keys(query).some((key) => key === '$where' || hasWhere((query as any)[key]))
+}
 
 export interface MongoDBAdapterOptions extends AdapterServiceOptions {
   Model: Collection | Promise<Collection>
   disableObjectify?: boolean
   useEstimatedDocumentCount?: boolean
+  /**
+   * A list of MongoDB update operators to block in `patch` data.
+   * Defaults to `['$rename']`. Any `$`-prefixed key in this list will be
+   * silently dropped from the update.
+   */
+  disabledOperators?: string[]
 }
 
-export interface MongoDBAdapterParams<Q = AdapterQuery>
-  extends AdapterParams<Q, Partial<MongoDBAdapterOptions>> {
+export interface MongoDBAdapterParams<Q = AdapterQuery> extends AdapterParams<
+  Q,
+  Partial<MongoDBAdapterOptions>
+> {
   pipeline?: Document[]
   mongodb?:
     | BulkWriteOptions
@@ -72,7 +94,7 @@ export class MongoDbAdapter<
       return id
     }
 
-    if (this.id === '_id' && ObjectId.isValid(id)) {
+    if (this.id === '_id' && ObjectId.isValid(id as string)) {
       id = new ObjectId(id.toString())
     }
 
@@ -81,9 +103,24 @@ export class MongoDbAdapter<
 
   filterQuery(id: NullableAdapterId, params: ServiceParams) {
     const options = this.getOptions(params)
+
+    if (hasWhere(params.query)) {
+      throw new BadRequest('Invalid query parameter $where')
+    }
+
     const { $select, $sort, $limit: _limit, $skip = 0, ...query } = (params.query || {}) as AdapterQuery
     const $limit = getLimit(_limit, options.paginate)
+
+    for (const key of ['$and', '$or']) {
+      if (key in query && !Array.isArray(query[key])) {
+        throw new BadRequest(`${key} must be an array`)
+      }
+    }
+
     if (id !== null) {
+      if (typeof id !== 'string' && typeof id !== 'number' && !(id instanceof ObjectId)) {
+        throw new BadRequest(`Invalid id '${JSON.stringify(id)}'`)
+      }
       query.$and = (query.$and || []).concat({
         [this.id]: this.getObjectId(id)
       })
@@ -241,6 +278,10 @@ export class MongoDbAdapter<
   }
 
   async _get(id: AdapterId, params: ServiceParams = {} as ServiceParams): Promise<Result> {
+    if (id === null) {
+      throw new BadRequest(`Invalid id '${JSON.stringify(id)}'`)
+    }
+
     const {
       query,
       filters: { $select }
@@ -399,6 +440,7 @@ export class MongoDbAdapter<
       query,
       filters: { $sort, $select }
     } = this.filterQuery(id, params)
+    const disabledOperators = this.getOptions(params).disabledOperators || ['$rename']
 
     const replacement = Object.keys(data).reduce(
       (current, key) => {
@@ -411,7 +453,7 @@ export class MongoDbAdapter<
             ...current.$set,
             ...value
           }
-        } else {
+        } else if (!disabledOperators.includes(key)) {
           current[key] = value
         }
 
@@ -458,7 +500,7 @@ export class MongoDbAdapter<
 
       return this._get(id, getParams)
         .then(async () => {
-          await model.updateOne({ [this.id]: id }, replacement, params.mongodb)
+          await model.updateOne({ [this.id]: this.getObjectId(id) }, replacement, params.mongodb)
           return this._get(id, {
             ...params,
             query: { $select }
@@ -507,7 +549,7 @@ export class MongoDbAdapter<
 
       return this._get(id, getParams)
         .then(async () => {
-          await model.replaceOne({ [this.id]: id }, replacement, params.mongodb)
+          await model.replaceOne({ [this.id]: this.getObjectId(id) }, replacement, params.mongodb)
           return this._get(id, {
             ...params,
             query: { $select }
@@ -564,7 +606,7 @@ export class MongoDbAdapter<
     if (params.pipeline) {
       return this._get(id, params)
         .then(async (result) => {
-          await model.deleteOne({ [this.id]: id }, params.mongodb)
+          await model.deleteOne({ [this.id]: this.getObjectId(id) }, params.mongodb)
           return result
         })
         .catch(errorHandler)

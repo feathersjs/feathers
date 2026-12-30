@@ -14,13 +14,16 @@ Here are some things that you should be aware of when writing your app to make s
 
 - Make sure to set up proper [event channels](../api/channels.md) so that only clients that are allowed to see them can see real-time updates
 - Use hooks to check security roles to make sure users can only access data they should be permitted to. You can find useful hook utilities in [feathers-hooks-common](https://hooks-common.feathersjs.com/) and [feathers-authentication-hooks](https://github.com/feathersjs-ecosystem/feathers-authentication-hooks/).
-- Restrict the [allowed database queries](../api/databases/querying.md) to only the use cases your application requires by sanitizing `params.query` in a hook.
+- Restrict the [allowed database queries](../api/databases/querying.md) to only the use cases your application requires. Feathers supports two paths (by default they are alternatives; opt into both with `skipSanitize: false`):
+  - **Without** [`validateQuery`](../api/schema/validators.md#validatequery): adapters apply a built-in allowlist of query operators and filters (optionally extended via service `operators` / `filters`).
+  - **With** `validateQuery` (default `skipSanitize: true`): your query schema is the full allowlist. The adapter skips its built-in operator sanitization for validated queries. Use [`querySyntax`](../api/schema/typebox.md#querysyntax) (or the JSON schema helpers) and set `additionalProperties: false` so clients cannot send unexpected `$` operators. A plain TypeBox `Type.Object({ ... })` **without** that flag is permissive under Ajv and is not a closed allowlist. Generated apps already use closed schemas. For defense in depth you can keep both layers with [`validateQuery(schema, { skipSanitize: false })`](../api/schema/validators.md#keeping-adapter-sanitization). See [How queries are restricted](../api/databases/common.md#how-queries-are-restricted).
 - When you explicitly allow multiple element changes, make sure queries are secured properly to limit the items that can be changed.
 
 - Escape any HTML and JavaScript to avoid XSS attacks.
 - Escape any SQL (typically done by the SQL library) to avoid SQL injection.
 - JSON Web Tokens (JWT's) are only signed. They are **not** encrypted. Therefore, the payload can be examined on the client. This is by design. **DO NOT** put anything that should be private in the JWT `payload` unless you encrypt it first.
 - Don't use a weak `secret` for your token service. The generator creates a strong one for you automatically. No need to change it.
+- **OAuth / SSO:** Prefer the browser [redirect flow](../api/authentication/oauth.md#flow) (`/oauth/<provider>`). Register OAuth strategies and configure them under `authentication.oauth`, but do **not** put provider names in [`authStrategies`](../api/authentication/service.md#configuration) unless you intentionally support direct provider-token login **and** verify those tokens in `getProfile`. Never treat a client-supplied provider `profile` or `sub` as proof of identity. Details: [OAuth configuration and security](../api/authentication/oauth.md#configuration-and-security).
 
 ## Technologies used
 

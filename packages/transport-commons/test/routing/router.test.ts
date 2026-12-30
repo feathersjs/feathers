@@ -136,4 +136,35 @@ describe('router', () => {
     assert.deepStrictEqual(r.lookup('hello'), { params: {}, data: 'two' })
     assert.deepStrictEqual(r.lookup('hello/world'), { params: {}, data: 'else' })
   })
+
+  it('does not match Object.prototype members as path segments', () => {
+    const r = new Router<string>()
+
+    r.insert('/users', 'users')
+    r.insert('/users/:id', 'user')
+
+    for (const name of ['toString', 'constructor', 'hasOwnProperty', '__proto__']) {
+      assert.strictEqual(r.lookup(name), null)
+      assert.strictEqual(r.lookup(`users/${name}/extra`), null)
+      assert.deepStrictEqual(r.lookup(`users/${name}`), { params: { id: name }, data: 'user' })
+    }
+  })
+
+  it('can insert and remove paths named like Object.prototype members', () => {
+    const r = new Router<string>()
+
+    for (const name of ['toString', 'constructor', 'hasOwnProperty', '__proto__']) {
+      r.insert(`/${name}`, name)
+      assert.deepStrictEqual(r.lookup(name), { params: {}, data: name })
+    }
+
+    assert.strictEqual(r.lookup('valueOf'), null)
+
+    for (const name of ['toString', 'constructor', 'hasOwnProperty', '__proto__']) {
+      r.remove(`/${name}`)
+      assert.strictEqual(r.lookup(name), null)
+    }
+
+    assert.strictEqual(r.root.hasChildren, false)
+  })
 })

@@ -208,6 +208,12 @@ const people = new KnexService({
   events: ['testing']
 })
 
+// Not registered with the app, so no schema hooks run before the adapter
+const rawPeople = new KnexService<Person>({
+  Model: db,
+  name: 'people'
+})
+
 const peopleId = new KnexService({
   Model: db,
   id: 'customid',
@@ -463,6 +469,80 @@ describe('Feathers Knex Service', () => {
       const dave = await peopleService.get(daves[0].id, { knex })
 
       assert.deepStrictEqual(dave, daves[0])
+    })
+
+    it('get rejects a null id instead of returning a queried record', async () => {
+      await assert.rejects(
+        () => peopleService.get(null as any, { query: { name: 'Dave' } }),
+        (error: any) => error.name === 'BadRequest' && error.message === "Invalid id 'null'"
+      )
+      await assert.rejects(
+        () => peopleService.get(null as any, { query: { $limit: 1, $skip: 1 } }),
+        (error: any) => error.name === 'BadRequest'
+      )
+    })
+
+    it('rejects object and array ids', async () => {
+      for (const id of [{ $ne: 0 }, [daves[1].id]] as any[]) {
+        await assert.rejects(
+          () => peopleService.get(id),
+          (error: any) => error.name === 'BadRequest'
+        )
+        await assert.rejects(
+          () => peopleService.patch(id, { name: 'Changed' }),
+          (error: any) => error.name === 'BadRequest'
+        )
+        await assert.rejects(
+          () => peopleService.remove(id),
+          (error: any) => error.name === 'BadRequest'
+        )
+      }
+
+      const data = await peopleService.find({ paginate: false, query: { name: 'Changed' } })
+
+      assert.strictEqual(data.length, 0)
+    })
+
+    it('validates operators inside $and', async () => {
+      await assert.rejects(
+        () =>
+          rawPeople.find({
+            paginate: false,
+            query: { $and: [{ name: { $where: 'Dave' } }] } as any
+          }),
+        (error: any) => error.name === 'BadRequest' && error.message === 'Invalid query parameter $where'
+      )
+    })
+
+    it('rejects $and and $or that are not arrays', async () => {
+      for (const query of [{ $and: { name: 'Dave' } }, { $or: { name: 'Dave' } }] as any[]) {
+        await assert.rejects(
+          () => rawPeople.find({ paginate: false, query }),
+          (error: any) => error.name === 'BadRequest'
+        )
+      }
+    })
+
+    it('still supports nested $and', async () => {
+      const data: any = await rawPeople.find({
+        paginate: false,
+        query: {
+          $and: [{ $and: [{ name: 'Dave' }, { age: 32 }] }, { $or: [{ $and: [{ name: 'Dave' }] }] }]
+        } as any
+      })
+
+      assert.strictEqual(data.length, 1)
+      assert.strictEqual(data[0].name, 'Dave')
+    })
+
+    it('does not treat inherited object keys as operators', async () => {
+      const data: any = await rawPeople.find({
+        paginate: false,
+        query: { name: { constructor: 'Dave', toString: 'Dave' } } as any
+      })
+
+      assert.strictEqual(data.length, 1)
+      assert.strictEqual(data[0].name, 'Dave')
     })
   })
 

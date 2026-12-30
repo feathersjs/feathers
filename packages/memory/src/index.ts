@@ -1,15 +1,28 @@
 import { BadRequest, MethodNotAllowed, NotFound } from '@feathersjs/errors'
-import { omit } from '@feathersjs/commons'
 import {
   sorter,
   select,
   AdapterBase,
   AdapterServiceOptions,
   PaginationOptions,
-  AdapterParams
+  AdapterParams,
+  isPlainObject
 } from '@feathersjs/adapter-commons'
 import sift from 'sift'
 import { NullableId, Id, Params, Paginated } from '@feathersjs/feathers'
+
+// `$where` runs JavaScript, so it is never allowed, whatever the `operators` option says
+const hasWhere = (query: unknown): boolean => {
+  if (Array.isArray(query)) {
+    return query.some(hasWhere)
+  }
+
+  if (!isPlainObject(query)) {
+    return false
+  }
+
+  return Object.keys(query).some((key) => key === '$where' || hasWhere((query as any)[key]))
+}
 
 export interface MemoryServiceStore<T> {
   [key: string]: T
@@ -47,7 +60,8 @@ export class MemoryAdapter<
       ...options
     })
     this._uId = this.options.startId
-    this.store = { ...this.options.store }
+    // A null-prototype store, so ids like `__proto__` or `constructor` are plain keys
+    this.store = Object.assign(Object.create(null), this.options.store)
   }
 
   async getEntries(_params?: ServiceParams) {
@@ -60,7 +74,17 @@ export class MemoryAdapter<
   }
 
   getQuery(params: ServiceParams) {
+    if (hasWhere(params.query)) {
+      throw new BadRequest('Invalid query parameter $where')
+    }
+
     const { $skip, $sort, $limit, $select, ...query } = params.query || {}
+
+    for (const key of ['$and', '$or']) {
+      if (key in query && !Array.isArray(query[key])) {
+        throw new BadRequest(`${key} must be an array`)
+      }
+    }
 
     return {
       query,
@@ -146,6 +170,10 @@ export class MemoryAdapter<
   }
 
   async _get(id: Id, params: ServiceParams = {} as ServiceParams): Promise<Result> {
+    if (id === null || Array.isArray(id) || isPlainObject(id)) {
+      throw new BadRequest(`Invalid id '${JSON.stringify(id)}'`)
+    }
+
     const { query } = this.getQuery(params)
 
     if (id in this.store) {
@@ -171,8 +199,8 @@ export class MemoryAdapter<
     }
 
     const id = (data as any)[this.id] || this._uId++
-    const current = { ...data, [this.id]: id } as Result
-    const result = (this.store[id] = current)
+    const current = { ...data, [this.id]: id }
+    const result = (this.store[id] = current as any)
 
     return _select(result, params, this.id) as Result
   }
@@ -182,14 +210,9 @@ export class MemoryAdapter<
       throw new BadRequest("You can not replace multiple instances. Did you mean 'patch'?")
     }
 
-    const oldEntry = await this._get(id)
-    // We don't want our id to change type if it can be coerced
-    const oldId = (oldEntry as any)[this.id]
+    const oldEntry = await this._get(id, params)
 
-    // eslint-disable-next-line eqeqeq
-    id = oldId == id ? oldId : id
-
-    this.store[id] = { ...data, [this.id]: id } as Result
+    this.store[id] = { ...data, [this.id]: (oldEntry as any)[this.id] } as Result
 
     return this._get(id, params)
   }
@@ -214,7 +237,11 @@ export class MemoryAdapter<
     const patchEntry = (entry: Result) => {
       const currentId = (entry as any)[this.id]
 
-      Object.assign(this.store[currentId], omit(data, this.id))
+      this.store[currentId] = {
+        ...this.store[currentId],
+        ...data,
+        [this.id]: (entry as any)[this.id]
+      }
 
       return _select(this.store[currentId], params, this.id)
     }
