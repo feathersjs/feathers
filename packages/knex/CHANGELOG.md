@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.0.0-pre.4](https://github.com/feathersjs/feathers/compare/compat-6.0.0-pre.3...compat-6.0.0-pre.4) (2026-12-30)
+
+### Bug Fixes
+
+- **knex:** allow enabling the RETURNING clause via the knex config ([#3728](https://github.com/feathersjs/feathers/issues/3728)) ([a17a1a5](https://github.com/feathersjs/feathers/commit/a17a1a5b5544fe14d1605527e256b25d4e65bacc))
+- **knex:** pass tableOptions when a schema or transaction is used ([#3749](https://github.com/feathersjs/feathers/issues/3749)) ([e452ff5](https://github.com/feathersjs/feathers/commit/e452ff531ece8c8d10c191ccebe4e95f432de982))
+- **knex:** Prevent aliasing in $select ([#3784](https://github.com/feathersjs/feathers/issues/3784)) ([1ebbd23](https://github.com/feathersjs/feathers/commit/1ebbd23c7d738d54da220bc31f4028663fa8d2e0))
+- **memory, knex:** Return the updated record when update changes a queried property ([#3780](https://github.com/feathersjs/feathers/issues/3780)) ([93c9258](https://github.com/feathersjs/feathers/commit/93c925844f34aa90bbb07c87759c4ceae82f05bb))
+- reject null and object ids in knex get, and $where in the memory and MongoDB adapters ([f0f1811](https://github.com/feathersjs/feathers/commit/f0f1811b592bfd8a7ac2cca905a5cc546cd75a94))
+
 # [6.0.0-pre.3](https://github.com/feathersjs/feathers/compare/compat-6.0.0-pre.2...compat-6.0.0-pre.3) (2026-12-04)
 
 **Note:** Version bump only for package @feathersjs/knex
@@ -73,6 +83,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 ### BREAKING CHANGES
 
 - All packages are now ES modules only
+
 # [5.1.0](https://github.com/feathersjs/feathers/compare/v5.0.57...v5.1.0) (2026-12-30)
 
 ### Bug Fixes

@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.0.0-pre.4](https://github.com/feathersjs/feathers/compare/compat-6.0.0-pre.3...compat-6.0.0-pre.4) (2026-12-30)
+
+### Bug Fixes
+
+- **feathers:** store services and settings named like Object.prototype members ([#3759](https://github.com/feathersjs/feathers/issues/3759)) ([98e9dce](https://github.com/feathersjs/feathers/commit/98e9dceb414d1664ef8c19e5dfc14fe81d3da229))
+- **mongodb:** allow the patched MongoDB driver 7.x as a peer dependency ([#3756](https://github.com/feathersjs/feathers/issues/3756)) ([d46fa91](https://github.com/feathersjs/feathers/commit/d46fa911838abfe5d2f83886c75972bebdeb1937))
+
 # [6.0.0-pre.3](https://github.com/feathersjs/feathers/compare/compat-6.0.0-pre.2...compat-6.0.0-pre.3) (2026-12-04)
 
 **Note:** Version bump only for package @feathersjs/generators
@@ -78,6 +85,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 ### BREAKING CHANGES
 
 - All packages are now ES modules only
+
 # [5.1.0](https://github.com/feathersjs/feathers/compare/v5.0.57...v5.1.0) (2026-12-30)
 
 ### Bug Fixes

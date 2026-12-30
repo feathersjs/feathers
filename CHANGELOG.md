@@ -3,6 +3,39 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.0.0-pre.4](https://github.com/feathersjs/feathers/compare/compat-6.0.0-pre.3...compat-6.0.0-pre.4) (2026-12-30)
+
+### Bug Fixes
+
+- **adapter-commons:** compare null and undefined as equal in the sorter ([#3764](https://github.com/feathersjs/feathers/issues/3764)) ([020b41b](https://github.com/feathersjs/feathers/commit/020b41b371ae359cd787d2250a286f4c05043f93))
+- **adapter-commons:** do not throw when sorting by a nested property of a missing object ([#3763](https://github.com/feathersjs/feathers/issues/3763)) ([9c0703c](https://github.com/feathersjs/feathers/commit/9c0703c72dd20c374a1a69731d9471f37a6d24f6))
+- **authentication-local:** Improve local authentication checks ([#3748](https://github.com/feathersjs/feathers/issues/3748)) ([54fc5b0](https://github.com/feathersjs/feathers/commit/54fc5b0726af9bf48d05e736dc449ea0feb113fe))
+- **authentication-oauth:** Ensure link sessions are properly cleared ([#3787](https://github.com/feathersjs/feathers/issues/3787)) ([0989393](https://github.com/feathersjs/feathers/commit/09893933830b97ca198a2c96fb5541944e3b3171))
+- **feathers:** Fix custom hook methods for typed client ([171da70](https://github.com/feathersjs/feathers/commit/171da70fda482b3465ab3dfe5557c47bad3925ce))
+- **feathers:** store services and settings named like Object.prototype members ([#3759](https://github.com/feathersjs/feathers/issues/3759)) ([98e9dce](https://github.com/feathersjs/feathers/commit/98e9dceb414d1664ef8c19e5dfc14fe81d3da229))
+- **knex:** allow enabling the RETURNING clause via the knex config ([#3728](https://github.com/feathersjs/feathers/issues/3728)) ([a17a1a5](https://github.com/feathersjs/feathers/commit/a17a1a5b5544fe14d1605527e256b25d4e65bacc))
+- **knex:** pass tableOptions when a schema or transaction is used ([#3749](https://github.com/feathersjs/feathers/issues/3749)) ([e452ff5](https://github.com/feathersjs/feathers/commit/e452ff531ece8c8d10c191ccebe4e95f432de982))
+- **knex:** Prevent aliasing in $select ([#3784](https://github.com/feathersjs/feathers/issues/3784)) ([1ebbd23](https://github.com/feathersjs/feathers/commit/1ebbd23c7d738d54da220bc31f4028663fa8d2e0))
+- **memory, knex:** Return the updated record when update changes a queried property ([#3780](https://github.com/feathersjs/feathers/issues/3780)) ([93c9258](https://github.com/feathersjs/feathers/commit/93c925844f34aa90bbb07c87759c4ceae82f05bb))
+- **mongodb:** allow the patched MongoDB driver 7.x as a peer dependency ([#3756](https://github.com/feathersjs/feathers/issues/3756)) ([d46fa91](https://github.com/feathersjs/feathers/commit/d46fa911838abfe5d2f83886c75972bebdeb1937))
+- **mongodb:** Convert string ids in pipeline update, patch and remove ([#3743](https://github.com/feathersjs/feathers/issues/3743)) ([5888884](https://github.com/feathersjs/feathers/commit/5888884542ea2ff93ea7936165b1f15d2f7bdd2f))
+- **mongodb:** Tighten allowed select values ([#3785](https://github.com/feathersjs/feathers/issues/3785)) ([dc0dc88](https://github.com/feathersjs/feathers/commit/dc0dc8873f8dfea3e53fb1aaed811ccacc2cf852))
+- reject null and object ids in knex get, and $where in the memory and MongoDB adapters ([f0f1811](https://github.com/feathersjs/feathers/commit/f0f1811b592bfd8a7ac2cca905a5cc546cd75a94))
+- **schema:** apply additionalProperties inside $or and $and ([#3752](https://github.com/feathersjs/feathers/issues/3752)) ([b938038](https://github.com/feathersjs/feathers/commit/b9380383d0fee154e54d00eb77891da48a710312))
+- **schema:** Completely disable $where in any external query and the memory adapter ([#3783](https://github.com/feathersjs/feathers/issues/3783)) ([7f7682d](https://github.com/feathersjs/feathers/commit/7f7682d772ec46b9e9ddff74f0c4dec749109e9e))
+- **schema:** Explain missing data when resolving properties ([#3779](https://github.com/feathersjs/feathers/issues/3779)) ([1c2db35](https://github.com/feathersjs/feathers/commit/1c2db35e6ab63d0f9e7d162ab76876e69db0610e))
+- **schema:** Tighten up schema validation ([#3747](https://github.com/feathersjs/feathers/issues/3747)) ([6dceb3b](https://github.com/feathersjs/feathers/commit/6dceb3b7c99cf4f9efd33a60db01980257775c6a))
+- **transport-commons:** dispatch the correct entry for array events ([#3760](https://github.com/feathersjs/feathers/issues/3760)) ([bcc142b](https://github.com/feathersjs/feathers/commit/bcc142bffd56306990fd9fcefdd2e8516e29acfc))
+- **transport-commons:** do not match Object.prototype members in router lookups ([#3758](https://github.com/feathersjs/feathers/issues/3758)) ([8cf71e0](https://github.com/feathersjs/feathers/commit/8cf71e0184182449dc8a8e1f31df7c7580ffd6b3))
+- **transport-commons:** keep sibling routes when removing a route ([#3761](https://github.com/feathersjs/feathers/issues/3761)) ([c094a82](https://github.com/feathersjs/feathers/commit/c094a821fbec02946341ccac0e5de80744b887e0))
+- Update v6 compatibility release with latest dove ([#3788](https://github.com/feathersjs/feathers/issues/3788)) ([75005c5](https://github.com/feathersjs/feathers/commit/75005c5b2778b03916cde078bebaa09609ecc321))
+
+### Features
+
+- **koa:** Replace koa-qs with a more secure custom parser - [#3786](https://github.com/feathersjs/feathers/issues/3786) ([e21548a](https://github.com/feathersjs/feathers/commit/e21548ad73545b94b410c7b68321368230033683))
+- **schema:** Sync resolvers ([#3732](https://github.com/feathersjs/feathers/issues/3732)) ([929985d](https://github.com/feathersjs/feathers/commit/929985d8e509cefcbb34196fbe53f45b96dcda13))
+- Support the HTTP QUERY method ([#3734](https://github.com/feathersjs/feathers/issues/3734)) ([25e3b40](https://github.com/feathersjs/feathers/commit/25e3b404acc6f65fc73eacf5131a895cdc7fc5b6))
+
 # [6.0.0-pre.3](https://github.com/feathersjs/feathers/compare/compat-6.0.0-pre.2...compat-6.0.0-pre.3) (2026-12-04)
 
 **Note:** Version bump only for package @feathersjs/feathers
@@ -620,6 +653,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 - **package:** Removes adapter tests from @feathersjs/adapter-commons
 - Move database adapter utilities from @feathersjs/commons into its own module
 - This module no longer supports Node.js 0.10
+
 # [5.1.0](https://github.com/feathersjs/feathers/compare/v5.0.57...v5.1.0) (2026-12-30)
 
 ### Bug Fixes
