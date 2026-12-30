@@ -617,6 +617,45 @@ describe('Feathers Knex Service', () => {
       assert.strictEqual(data.length, 1)
       assert.strictEqual(data[0].name, 'Dave')
     })
+
+    it('rejects $select columns with aliases or expressions', async () => {
+      for (const $select of [
+        ['name as alias'],
+        ['name AS alias'],
+        ['people.name as alias'],
+        ['name as n, age as a'],
+        ['name; drop table people'],
+        ['name)']
+      ]) {
+        await assert.rejects(
+          () => rawPeople.find({ paginate: false, query: { $select } }),
+          (error: any) => error.name === 'BadRequest' && error.message.startsWith('Invalid $select column')
+        )
+      }
+
+      await assert.rejects(
+        () => rawPeople.find({ paginate: false, query: { $select: 'name' } as any }),
+        (error: any) =>
+          error.name === 'BadRequest' && error.message === '$select must be an array of column names'
+      )
+    })
+
+    it('allows qualified $select columns and wildcards', async () => {
+      const [person] = await rawPeople.find({
+        paginate: false,
+        query: { name: 'Dave', $select: ['people.name', 'age'] }
+      })
+
+      assert.deepStrictEqual(person, { id: daves[1].id, name: 'Dave', age: 32 })
+
+      const [wildcard] = await rawPeople.find({
+        paginate: false,
+        query: { name: 'Dave', $select: ['*'] }
+      })
+
+      assert.strictEqual(wildcard.name, 'Dave')
+      assert.strictEqual(wildcard.age, 32)
+    })
   })
 
   describe('hooks', () => {
