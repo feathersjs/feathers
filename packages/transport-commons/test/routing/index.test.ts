@@ -120,4 +120,42 @@ describe('app.routes', () => {
 
     assert.strictEqual(app.lookup('my/service'), null)
   })
+
+  it('registers and looks up services at Object.prototype member paths', async () => {
+    for (const name of ['__proto__', 'hasOwnProperty', 'toString', 'constructor']) {
+      const app = feathers()
+
+      app.use(name, {
+        async get(id: string) {
+          return { id, name }
+        }
+      })
+
+      const result = app.lookup(`${name}/1`)
+
+      assert.ok(result)
+      assert.strictEqual(result.service, app.service(name))
+      assert.deepStrictEqual(await result.service.get(result.params.__id), { id: '1', name })
+    }
+  })
+
+  it('keeps other services with the same route parameter when unregistering one', async () => {
+    const service = {
+      find(): Promise<any[]> {
+        return Promise.resolve([])
+      }
+    }
+
+    app.use('/users', { ...service })
+    app.use('/users/:userId/posts', { ...service })
+    app.use('/users/:userId/comments', { ...service })
+
+    await app.unuse('/users/:userId/posts')
+
+    assert.ok(!app.services['users/:userId/posts'])
+    assert.strictEqual(app.lookup('users/1/posts'), null)
+    assert.strictEqual(app.lookup('users/1').service, app.service('/users'))
+    assert.strictEqual(app.lookup('users/1/comments').service, app.service('/users/:userId/comments'))
+    assert.deepStrictEqual(app.lookup('users/1/comments/2').params, { userId: '1', __id: '2' })
+  })
 })

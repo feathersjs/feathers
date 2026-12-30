@@ -115,6 +115,23 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 - See the Express 5 migration guide at https://expressjs.com/en/guide/migrating-5.html for any changes that may be necessary
 - All packages are now ES modules only
+# [5.1.0](https://github.com/feathersjs/feathers/compare/v5.0.57...v5.1.0) (2026-12-30)
+
+### Bug Fixes
+
+- **authentication-oauth:** Ensure link sessions are properly cleared ([#3787](https://github.com/feathersjs/feathers/issues/3787)) ([0989393](https://github.com/feathersjs/feathers/commit/09893933830b97ca198a2c96fb5541944e3b3171))
+
+## [5.0.57](https://github.com/feathersjs/feathers/compare/v5.0.56...v5.0.57) (2026-12-17)
+
+**Note:** Version bump only for package @feathersjs/authentication-oauth
+
+## [5.0.56](https://github.com/feathersjs/feathers/compare/v5.0.55...v5.0.56) (2026-12-08)
+
+**Note:** Version bump only for package @feathersjs/authentication-oauth
+
+## [5.0.55](https://github.com/feathersjs/feathers/compare/v5.0.54...v5.0.55) (2026-12-08)
+
+**Note:** Version bump only for package @feathersjs/authentication-oauth
 
 ## [5.0.54](https://github.com/feathersjs/feathers/compare/v5.0.53...v5.0.54) (2026-12-03)
 

@@ -88,8 +88,16 @@ export class MongoDbAdapter<
 
   filterQuery(id: NullableAdapterId, params: ServiceParams) {
     const options = this.getOptions(params)
+
     const { $select, $sort, $limit: _limit, $skip = 0, ...query } = (params.query || {}) as AdapterQuery
     const $limit = getLimit(_limit, options.paginate)
+
+    for (const key of ['$and', '$or']) {
+      if (key in query && !Array.isArray(query[key])) {
+        throw new BadRequest(`${key} must be an array`)
+      }
+    }
+
     if (id !== null) {
       if (typeof id !== 'string' && typeof id !== 'number' && !(id instanceof ObjectId)) {
         throw new BadRequest(`Invalid id '${JSON.stringify(id)}'`)
@@ -173,7 +181,7 @@ export class MongoDbAdapter<
     return pipeline
   }
 
-  getProjection(select?: string[] | { [key: string]: number }) {
+  getProjection(select?: string[] | { [key: string]: unknown }) {
     if (!select) {
       return undefined
     }
@@ -191,14 +199,26 @@ export class MongoDbAdapter<
       )
     }
 
-    if (!select[this.id]) {
+    const projection: { [key: string]: number } = {}
+
+    for (const [key, value] of Object.entries(select)) {
+      const normalized = typeof value === 'string' ? Number(value) : value
+
+      if (normalized !== 0 && normalized !== 1 && normalized !== true && normalized !== false) {
+        throw new BadRequest(`Invalid $select value for ${key}`)
+      }
+
+      projection[key] = normalized ? 1 : 0
+    }
+
+    if (!projection[this.id]) {
       return {
-        ...select,
+        ...projection,
         [this.id]: 1
       }
     }
 
-    return select
+    return projection
   }
 
   normalizeId<D>(id: NullableAdapterId, data: D): D {
@@ -473,7 +493,7 @@ export class MongoDbAdapter<
 
       return this._get(id, getParams)
         .then(async () => {
-          await model.updateOne({ [this.id]: id }, replacement, params.mongodb)
+          await model.updateOne({ [this.id]: this.getObjectId(id) }, replacement, params.mongodb)
           return this._get(id, {
             ...params,
             query: { $select }
@@ -522,7 +542,7 @@ export class MongoDbAdapter<
 
       return this._get(id, getParams)
         .then(async () => {
-          await model.replaceOne({ [this.id]: id }, replacement, params.mongodb)
+          await model.replaceOne({ [this.id]: this.getObjectId(id) }, replacement, params.mongodb)
           return this._get(id, {
             ...params,
             query: { $select }
@@ -579,7 +599,7 @@ export class MongoDbAdapter<
     if (params.pipeline) {
       return this._get(id, params)
         .then(async (result) => {
-          await model.deleteOne({ [this.id]: id }, params.mongodb)
+          await model.deleteOne({ [this.id]: this.getObjectId(id) }, params.mongodb)
           return result
         })
         .catch(errorHandler)

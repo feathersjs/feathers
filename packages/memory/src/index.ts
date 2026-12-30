@@ -1,7 +1,7 @@
 import { BadRequest, MethodNotAllowed, NotFound } from '@feathersjs/errors'
 import { _ } from '@feathersjs/commons'
 import type { AdapterServiceOptions, PaginationOptions, AdapterParams } from '@feathersjs/adapter-commons'
-import { sorter, select, AdapterBase } from '@feathersjs/adapter-commons'
+import { sorter, select, AdapterBase, isPlainObject } from '@feathersjs/adapter-commons'
 import sift from 'sift'
 import type { NullableId, Id, Params, Paginated } from '@feathersjs/feathers'
 export interface MemoryServiceStore<T> {
@@ -21,6 +21,16 @@ const _select = (data: any, params: any, ...args: string[]) => {
   return base(JSON.parse(JSON.stringify(data)))
 }
 
+// Sift's `$where` evaluates JavaScript, so disable it in the default matcher
+const defaultMatcher = (query: any) =>
+  sift(query, {
+    operations: {
+      $where: () => {
+        throw new BadRequest('Invalid query parameter $where')
+      }
+    }
+  })
+
 export class MemoryAdapter<
   Result = any,
   Data = Partial<Result>,
@@ -33,14 +43,15 @@ export class MemoryAdapter<
   constructor(options: MemoryServiceOptions<Result> = {}) {
     super({
       id: 'id',
-      matcher: sift,
+      matcher: defaultMatcher,
       sorter,
       store: {},
       startId: 0,
       ...options
     })
     this._uId = this.options.startId
-    this.store = { ...this.options.store }
+    // A null-prototype store, so ids like `__proto__` or `constructor` are plain keys
+    this.store = Object.assign(Object.create(null), this.options.store)
   }
 
   async getEntries(_params?: ServiceParams) {
@@ -54,6 +65,12 @@ export class MemoryAdapter<
 
   getQuery(params: ServiceParams) {
     const { $skip, $sort, $limit, $select, ...query } = params.query || {}
+
+    for (const key of ['$and', '$or']) {
+      if (key in query && !Array.isArray(query[key])) {
+        throw new BadRequest(`${key} must be an array`)
+      }
+    }
 
     return {
       query,
@@ -139,6 +156,10 @@ export class MemoryAdapter<
   }
 
   async _get(id: Id, params: ServiceParams = {} as ServiceParams): Promise<Result> {
+    if (id === null || Array.isArray(id) || isPlainObject(id)) {
+      throw new BadRequest(`Invalid id '${JSON.stringify(id)}'`)
+    }
+
     const { query } = this.getQuery(params)
 
     if (id in this.store) {
@@ -179,7 +200,7 @@ export class MemoryAdapter<
 
     this.store[id] = { ...data, [this.id]: (oldEntry as any)[this.id] } as Result
 
-    return this._get(id, params)
+    return _select(this.store[id], params, this.id)
   }
 
   async _patch(id: null, data: PatchData | Partial<Result>, params?: ServiceParams): Promise<Result[]>

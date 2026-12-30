@@ -65,6 +65,25 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 ### BREAKING CHANGES
 
 - All packages are now ES modules only
+# [5.1.0](https://github.com/feathersjs/feathers/compare/v5.0.57...v5.1.0) (2026-12-30)
+
+### Bug Fixes
+
+- **schema:** apply additionalProperties inside $or and $and ([#3752](https://github.com/feathersjs/feathers/issues/3752)) ([b938038](https://github.com/feathersjs/feathers/commit/b9380383d0fee154e54d00eb77891da48a710312))
+
+## [5.0.57](https://github.com/feathersjs/feathers/compare/v5.0.56...v5.0.57) (2026-12-17)
+
+**Note:** Version bump only for package @feathersjs/typebox
+
+## [5.0.56](https://github.com/feathersjs/feathers/compare/v5.0.55...v5.0.56) (2026-12-08)
+
+**Note:** Version bump only for package @feathersjs/typebox
+
+## [5.0.55](https://github.com/feathersjs/feathers/compare/v5.0.54...v5.0.55) (2026-12-08)
+
+### Bug Fixes
+
+- **schema:** Tighten up schema validation ([#3747](https://github.com/feathersjs/feathers/issues/3747)) ([6dceb3b](https://github.com/feathersjs/feathers/commit/6dceb3b7c99cf4f9efd33a60db01980257775c6a))
 
 ## [5.0.54](https://github.com/feathersjs/feathers/compare/v5.0.53...v5.0.54) (2026-12-03)
 

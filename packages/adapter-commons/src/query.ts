@@ -4,7 +4,7 @@ import type { Query } from '@feathersjs/feathers'
 import type { FilterQueryOptions, FilterSettings, PaginationParams } from './declarations.js'
 const parse = (value: any) => (typeof value !== 'undefined' ? parseInt(value, 10) : value)
 
-const isPlainObject = (value: any) => {
+export const isPlainObject = (value: any) => {
   if (!_.isObject(value)) {
     return false
   }
@@ -12,6 +12,19 @@ const isPlainObject = (value: any) => {
   const prototype = Object.getPrototypeOf(value)
 
   return prototype === Object.prototype || prototype === null
+}
+
+// `$where` runs JavaScript in some query matchers and databases, so it is never allowed
+export const hasWhere = (query: unknown): boolean => {
+  if (Array.isArray(query)) {
+    return query.some(hasWhere)
+  }
+
+  if (!isPlainObject(query)) {
+    return false
+  }
+
+  return Object.keys(query).some((key) => key === '$where' || hasWhere((query as any)[key]))
 }
 
 const validateQueryProperty = (query: any, operators: string[] = []): Query => {
@@ -121,7 +134,19 @@ export const FILTERS: FilterSettings = {
       return select.map((current) => `${current}`)
     }
 
-    return validateQueryProperty(select, operators)
+    const validated = validateQueryProperty(select, operators)
+
+    if (isPlainObject(validated)) {
+      for (const [key, value] of Object.entries(validated)) {
+        const normalized = typeof value === 'string' ? Number(value) : value
+
+        if (normalized !== 0 && normalized !== 1 && normalized !== true && normalized !== false) {
+          throw new BadRequest(`Invalid $select value for ${key}`)
+        }
+      }
+    }
+
+    return validated
   },
   $or: (or: any, { operators }: FilterQueryOptions) => {
     if (Array.isArray(or)) {

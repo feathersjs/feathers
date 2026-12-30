@@ -220,6 +220,9 @@ export class OAuthService {
       query: restQuery
     }
 
+    // Clear any link token left over from an abandoned flow
+    delete session.accessToken
+
     if (feathers_token) {
       debug('Got feathers_token query parameter to link accounts')
       const strategy = this.service.getStrategy(params.route.provider) as OAuthStrategy
@@ -243,12 +246,16 @@ export class OAuthService {
   }
 
   async get(override: string, params: OAuthParams) {
+    // Starting a new flow must not inherit a link token from a previous one
+    delete params.session.accessToken
     const result = await this.handler('GET', params, {}, override)
 
     return result
   }
 
   async create(data: any, params: OAuthParams) {
+    // Starting a new flow must not inherit a link token from a previous one
+    delete params.session.accessToken
     return this.handler('POST', params, data)
   }
 }

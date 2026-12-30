@@ -108,6 +108,32 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 ### BREAKING CHANGES
 
 - All packages are now ES modules only
+# [5.1.0](https://github.com/feathersjs/feathers/compare/v5.0.57...v5.1.0) (2026-12-30)
+
+### Bug Fixes
+
+- **schema:** apply additionalProperties inside $or and $and ([#3752](https://github.com/feathersjs/feathers/issues/3752)) ([b938038](https://github.com/feathersjs/feathers/commit/b9380383d0fee154e54d00eb77891da48a710312))
+- **schema:** Completely disable $where in any external query and the memory adapter ([#3783](https://github.com/feathersjs/feathers/issues/3783)) ([7f7682d](https://github.com/feathersjs/feathers/commit/7f7682d772ec46b9e9ddff74f0c4dec749109e9e))
+- **schema:** Explain missing data when resolving properties ([#3779](https://github.com/feathersjs/feathers/issues/3779)) ([1c2db35](https://github.com/feathersjs/feathers/commit/1c2db35e6ab63d0f9e7d162ab76876e69db0610e))
+
+### Features
+
+- **koa:** Replace koa-qs with a more secure custom parser - [#3786](https://github.com/feathersjs/feathers/issues/3786) ([e21548a](https://github.com/feathersjs/feathers/commit/e21548ad73545b94b410c7b68321368230033683))
+- **schema:** Sync resolvers ([#3732](https://github.com/feathersjs/feathers/issues/3732)) ([929985d](https://github.com/feathersjs/feathers/commit/929985d8e509cefcbb34196fbe53f45b96dcda13))
+
+## [5.0.57](https://github.com/feathersjs/feathers/compare/v5.0.56...v5.0.57) (2026-12-17)
+
+**Note:** Version bump only for package @feathersjs/schema
+
+## [5.0.56](https://github.com/feathersjs/feathers/compare/v5.0.55...v5.0.56) (2026-12-08)
+
+**Note:** Version bump only for package @feathersjs/schema
+
+## [5.0.55](https://github.com/feathersjs/feathers/compare/v5.0.54...v5.0.55) (2026-12-08)
+
+### Bug Fixes
+
+- **schema:** Tighten up schema validation ([#3747](https://github.com/feathersjs/feathers/issues/3747)) ([6dceb3b](https://github.com/feathersjs/feathers/commit/6dceb3b7c99cf4f9efd33a60db01980257775c6a))
 
 ## [5.0.54](https://github.com/feathersjs/feathers/compare/v5.0.53...v5.0.54) (2026-12-03)
 

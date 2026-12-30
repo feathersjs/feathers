@@ -140,6 +140,22 @@ describe('Feathers Memory Service', () => {
     await people.remove(person.id.toString())
   })
 
+  it('update record with prop also in query', async () => {
+    const people = new MemoryService<Person>()
+    const person = await people.create({
+      name: 'Tester',
+      age: 33
+    })
+
+    const updated = await people.update(
+      person.id,
+      { name: 'Tester', age: 40 },
+      { query: { age: 33, $select: ['age'] } }
+    )
+
+    assert.deepStrictEqual(updated, { id: person.id, age: 40 })
+  })
+
   it('patch record with prop also in query', async () => {
     app.use('animals', new MemoryService<Animal>({ multi: true }))
     const animals = app.service('animals')
@@ -273,6 +289,120 @@ describe('Feathers Memory Service', () => {
         }
       })
     }
+  })
+
+  describe('invalid ids and queries', () => {
+    const isBadRequest = (error: any) => error.name === 'BadRequest'
+
+    it('get rejects a null id', async () => {
+      const service = new MemoryService<Person>()
+      await service.create({ name: 'Dave', age: 32 })
+
+      await assert.rejects(
+        () => service.get(null as any),
+        (error: any) => isBadRequest(error) && error.message === "Invalid id 'null'"
+      )
+    })
+
+    it('rejects object and array ids', async () => {
+      const service = new MemoryService<Person>()
+      const dave = await service.create({ name: 'Dave', age: 32 })
+
+      for (const id of [{ $ne: 0 }, [dave.id], [String(dave.id)]] as any[]) {
+        await assert.rejects(() => service.get(id), isBadRequest)
+        await assert.rejects(() => service.update(id, { name: 'Changed', age: 1 } as any), isBadRequest)
+        await assert.rejects(() => service.patch(id, { name: 'Changed' }), isBadRequest)
+        await assert.rejects(() => service.remove(id), isBadRequest)
+      }
+
+      assert.deepStrictEqual(await service.get(dave.id), dave)
+    })
+
+    it('does not treat inherited object keys as records', async () => {
+      const service = new MemoryService<Person>()
+      await service.create({ name: 'Dave', age: 32 })
+
+      for (const id of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
+        await assert.rejects(
+          () => service.get(id),
+          (error: any) => error.name === 'NotFound'
+        )
+        await assert.rejects(
+          () => service.update(id, { name: 'Changed', age: 1 } as any),
+          (error: any) => error.name === 'NotFound'
+        )
+        await assert.rejects(
+          () => service.patch(id, { name: 'Changed' }),
+          (error: any) => error.name === 'NotFound'
+        )
+        await assert.rejects(
+          () => service.remove(id),
+          (error: any) => error.name === 'NotFound'
+        )
+      }
+
+      assert.strictEqual(Object.getPrototypeOf(service.store), null)
+      assert.deepStrictEqual(Object.keys(service.store), ['0'])
+    })
+
+    it('stores a record with an inherited key as its id', async () => {
+      const service = new MemoryService<Person>()
+      const record = await service.create({ id: '__proto__', name: 'Proto', age: 1 } as any)
+
+      assert.deepStrictEqual(await service.get('__proto__'), record)
+      assert.deepStrictEqual(await service.find({ paginate: false }), [record])
+      assert.strictEqual(Object.getPrototypeOf(service.store), null)
+    })
+
+    it('rejects $and and $or that are not arrays', async () => {
+      const service = new MemoryService<Person>({ multi: true })
+      await service.create({ name: 'Dave', age: 32 })
+
+      for (const query of [{ $and: { name: 'Dave' } }, { $or: { name: 'Dave' } }] as any[]) {
+        await assert.rejects(() => service.find({ paginate: false, query }), isBadRequest)
+        await assert.rejects(() => service._find({ paginate: false, query }), isBadRequest)
+        await assert.rejects(() => service.patch(null, { age: 1 }, { query }), isBadRequest)
+        await assert.rejects(() => service.remove(null, { query }), isBadRequest)
+      }
+    })
+
+    it('disables $where in the default matcher', async () => {
+      const service = new MemoryService<Person>({ multi: true })
+      const dave = await service.create({ name: 'Dave', age: 32 })
+      await service.create({ name: 'Alice', age: 25 })
+      const isBadRequest = (error: any) =>
+        error.name === 'BadRequest' && error.message === 'Invalid query parameter $where'
+
+      for (const query of [
+        { $where: 'this.age > 30' },
+        { $and: [{ $where: 'this.age > 30' }] },
+        { name: { $where: 'true' } }
+      ] as any[]) {
+        await assert.rejects(() => service._find({ paginate: false, query }), isBadRequest)
+        await assert.rejects(() => service._get(dave.id, { query }), isBadRequest)
+      }
+
+      assert.deepStrictEqual(await service.get(dave.id), dave)
+    })
+
+    it('still supports $and and $or arrays', async () => {
+      const service = new MemoryService<Person>({ multi: true })
+      await service.create([
+        { name: 'Dave', age: 32 },
+        { name: 'Dave', age: 40 }
+      ])
+
+      const data: any = await service.find({
+        paginate: false,
+        query: {
+          $and: [{ name: 'Dave' }, { age: 32 }],
+          $or: [{ age: 32 }, { name: 'Nobody' }]
+        } as any
+      })
+
+      assert.strictEqual(data.length, 1)
+      assert.strictEqual(data[0].age, 32)
+    })
   })
 
   testSuite(app, errors, 'people')

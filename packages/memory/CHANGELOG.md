@@ -64,6 +64,26 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 - All packages are now ES modules only
 - **adapter-commons:** Changes the common adapter base class to use `sanitizeQuery` and `sanitizeData`
+# [5.1.0](https://github.com/feathersjs/feathers/compare/v5.0.57...v5.1.0) (2026-12-30)
+
+### Bug Fixes
+
+- **memory, knex:** Return the updated record when update changes a queried property ([#3780](https://github.com/feathersjs/feathers/issues/3780)) ([93c9258](https://github.com/feathersjs/feathers/commit/93c925844f34aa90bbb07c87759c4ceae82f05bb))
+- **schema:** Completely disable $where in any external query and the memory adapter ([#3783](https://github.com/feathersjs/feathers/issues/3783)) ([7f7682d](https://github.com/feathersjs/feathers/commit/7f7682d772ec46b9e9ddff74f0c4dec749109e9e))
+
+## [5.0.57](https://github.com/feathersjs/feathers/compare/v5.0.56...v5.0.57) (2026-12-17)
+
+### Bug Fixes
+
+- reject null and object ids in knex get, and $where in the memory and MongoDB adapters ([f0f1811](https://github.com/feathersjs/feathers/commit/f0f1811b592bfd8a7ac2cca905a5cc546cd75a94))
+
+## [5.0.56](https://github.com/feathersjs/feathers/compare/v5.0.55...v5.0.56) (2026-12-08)
+
+**Note:** Version bump only for package @feathersjs/memory
+
+## [5.0.55](https://github.com/feathersjs/feathers/compare/v5.0.54...v5.0.55) (2026-12-08)
+
+**Note:** Version bump only for package @feathersjs/memory
 
 ## [5.0.54](https://github.com/feathersjs/feathers/compare/v5.0.53...v5.0.54) (2026-12-03)
 

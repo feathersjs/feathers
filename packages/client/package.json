@@ -57,7 +57,7 @@
     "@feathersjs/socketio-client": "^6.0.0-pre.3"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.5",
+    "@babel/core": "^8.1.9",
     "@babel/preset-env": "^8.1.5",
     "@feathersjs/express": "^6.0.0-pre.3",
     "@feathersjs/memory": "^6.0.0-pre.3",

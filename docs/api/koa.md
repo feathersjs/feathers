@@ -125,7 +125,7 @@ Note that `app.configure(rest())` has to happen **after** any custom middleware.
 
 ### params.query
 
-`params.query` will contain the URL query parameters sent from the client parsed using [koa-qs](https://github.com/koajs/qs).
+`params.query` will contain the URL query parameters sent from the client parsed using [qs](https://github.com/ljharb/qs) with Feathers' secure query parser.
 
 <BlockQuote type="warning" label="important">
 
@@ -133,16 +133,26 @@ Only `params.query` is passed between the server and the client, other parts of 
 
 </BlockQuote>
 
-To increase the array limit in query strings, `koa-qs` can be reinitalized with the options for the [qs](https://www.npmjs.com/package/qs) module:
+To increase the array limit in query strings, `queryParser` can be reinitalized with the options for the [qs](https://www.npmjs.com/package/qs) module:
 
 ```ts
 // app.ts
-import koaQs from 'koa-qs'
+import { koa, queryParser } from '@feathersjs/koa'
 
 // ...
-koaQs(app, 'extended', {
+queryParser(app, {
   arrayLimit: 200
 })
+```
+
+### The QUERY method
+
+`.find()` and `.get()` can also be called with the HTTP [`QUERY`](https://www.rfc-editor.org/rfc/rfc10008.html) method, which sends the query as the request body instead of the URL. Since the body is JSON, value types like numbers and booleans are preserved. The body (if it is a JSON object) is merged over the URL query parameters and the result is available as `params.query`.
+
+Note that [koa-body](#bodyparser) currently does not parse the body of `QUERY` requests. A middleware registered before `rest()` has to set `ctx.request.body` to the parsed JSON body. When using CORS from a browser, `QUERY` also has to be added to the `allowMethods` option of the [cors](#cors) middleware:
+
+```ts
+app.use(cors({ allowMethods: ['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH', 'QUERY'] }))
 ```
 
 ### params.provider
@@ -188,7 +198,7 @@ app.use('/todos', new TodoService(), {
   koa: {
     before: [
       async (ctx, next) => {
-        ctx.feathers // data that will be merged into sevice `params`
+        ctx.feathers // data that will be merged into service `params`
 
         // This will run all subsequent middleware and the service call
         await next()

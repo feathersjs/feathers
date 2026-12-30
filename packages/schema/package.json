@@ -60,14 +60,14 @@
     "@feathersjs/feathers": "^6.0.0-pre.3",
     "@feathersjs/hooks": "^6.0.0-pre.3",
     "@types/json-schema": "^7.0.15",
-    "ajv": "^8.20.0",
+    "ajv": "^8.21.0",
     "ajv-formats": "^3.0.1",
     "json-schema-to-ts": "^3.1.1"
   },
   "devDependencies": {
     "@feathersjs/memory": "^6.0.0-pre.3",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "ajv-formats": "^3.0.1",
     "mocha": "^12.0.3",
     "shx": "^0.4.0",

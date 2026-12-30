@@ -64,9 +64,10 @@
     "@feathersjs/adapter-tests": "^6.0.0-pre.3",
     "@feathersjs/schema": "^6.0.0-pre.3",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "mocha": "^12.0.3",
-    "mongodb-memory-server": "^11.4.0",
+    "mongodb": "^7.10.0",
+    "mongodb-memory-server": "^12.1.0",
     "shx": "^0.4.0",
     "typescript": "^7.0.2"
   },

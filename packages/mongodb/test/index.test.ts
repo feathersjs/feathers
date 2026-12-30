@@ -186,6 +186,34 @@ describe('Feathers MongoDB Service', () => {
   })
 
   describe('Service utility functions', () => {
+    describe('getProjection', () => {
+      it('validates inclusion and exclusion values', () => {
+        const service = app.service('people')
+
+        assert.deepStrictEqual(service.getProjection({ name: 1, age: 0 }), {
+          name: 1,
+          age: 0,
+          _id: 1
+        })
+        assert.deepStrictEqual(service.getProjection({ name: '1', age: '0' }), {
+          name: 1,
+          age: 0,
+          _id: 1
+        })
+      })
+
+      it('rejects expression values', () => {
+        const service = app.service('people')
+
+        for (const value of ['$password', '$$ROOT', { $concat: ['$email', '$password'] }]) {
+          assert.throws(() => service.getProjection({ email: value }), {
+            name: 'BadRequest',
+            message: 'Invalid $select value for email'
+          })
+        }
+      })
+    })
+
     describe('getObjectId', () => {
       it('returns an ObjectID instance for a valid ID', () => {
         const id = new ObjectId()
@@ -850,6 +878,30 @@ describe('Feathers MongoDB Service', () => {
     })
   })
 
+  describe('pipeline with string id', () => {
+    it('update, patch and remove the document when the id is a string', async () => {
+      const person = await app.service('people').create({ name: 'Pipeline', age: 20 })
+      const id = person._id.toString()
+
+      const updated = await app.service('people').update(id, { name: 'Updated', age: 21 }, { pipeline: [] })
+
+      assert.deepStrictEqual(updated, { _id: person._id, name: 'Updated', age: 21 })
+      assert.strictEqual((await app.service('people').get(id)).name, 'Updated')
+
+      const patched = await app.service('people').patch(id, { age: 22 }, { pipeline: [] })
+
+      assert.deepStrictEqual(patched, { _id: person._id, name: 'Updated', age: 22 })
+      assert.strictEqual((await app.service('people').get(id)).age, 22)
+
+      const removed = await app.service('people').remove(id, { pipeline: [] })
+
+      assert.deepStrictEqual(removed, { _id: person._id, name: 'Updated', age: 22 })
+      await assert.rejects(() => app.service('people').get(id), {
+        name: 'NotFound'
+      })
+    })
+  })
+
   describe('disabledOperators in _patch', () => {
     it('drops $rename by default', async () => {
       const person = await app.service('people').create({ name: 'Secure', age: 30 })
@@ -950,6 +1002,58 @@ describe('Feathers MongoDB Service', () => {
       await assert.rejects(() => app.service('people').get({ $regex: '^' } as any), {
         name: 'BadRequest'
       })
+    })
+
+    it('allows $where for internal queries', async () => {
+      const service = new MongoDBService({
+        Model: db.collection('people-where'),
+        multi: true
+      })
+      const dave: any = await service.create({ name: 'Dave', age: 32 })
+      await service.create({ name: 'Alice', age: 25 })
+
+      try {
+        const results = await service._find({
+          paginate: false,
+          query: { $where: 'this.age > 30' } as any
+        })
+
+        assert.deepStrictEqual(results, [dave])
+      } finally {
+        await db.collection('people-where').drop()
+      }
+    })
+
+    it('rejects $and and $or that are not arrays', async () => {
+      // No schema hooks on this service, so the query reaches the adapter
+      const service = app.service('people-customid')
+      await service.create({ customid: 'and-or', name: 'Dave', age: 32 } as any)
+
+      try {
+        for (const query of [{ $and: { name: 'Dave' } }, { $or: { name: 'Dave' } }] as any[]) {
+          const isBadRequest = (error: any) =>
+            error.name === 'BadRequest' && error.message === `${Object.keys(query)[0]} must be an array`
+
+          await assert.rejects(() => service.find({ paginate: false, query }), isBadRequest)
+          await assert.rejects(() => service._find({ paginate: false, query }), isBadRequest)
+          await assert.rejects(() => service.get('and-or', { query }), isBadRequest)
+          await assert.rejects(() => service.get('and-or', { query, pipeline: [] } as any), isBadRequest)
+          await assert.rejects(() => service.patch('and-or', { age: 1 }, { query }), isBadRequest)
+          await assert.rejects(() => service.remove('and-or', { query }), isBadRequest)
+        }
+
+        const found: any = await service.find({
+          paginate: false,
+          query: { $and: [{ name: 'Dave' }, { age: 32 }], $or: [{ age: 32 }, { name: 'Nobody' }] } as any
+        })
+
+        assert.deepStrictEqual(
+          found.map((current: any) => current.customid),
+          ['and-or']
+        )
+      } finally {
+        await service.remove('and-or')
+      }
     })
   })
 

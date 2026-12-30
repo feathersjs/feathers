@@ -134,6 +134,42 @@ describe('@feathersjs/adapter-commons/service', () => {
       validatedQuery,
       'validated queries are not sanitized'
     )
+
+    assert.deepStrictEqual(
+      await service.sanitizeQuery({
+        adapter: { operators: ['$where'] },
+        query: { name: { $where: '1==1' } }
+      }),
+      { name: { $where: '1==1' } }
+    )
+
+    const validatedWhereQuery = { $and: [{ name: { $where: '1==1' } }] }
+
+    Object.defineProperty(validatedWhereQuery, VALIDATED, { value: true })
+
+    assert.deepStrictEqual(
+      await service.sanitizeQuery({
+        query: validatedWhereQuery
+      }),
+      validatedWhereQuery
+    )
+  })
+
+  it('sanitizeQuery ignores inherited VALIDATED markers', async () => {
+    const service = new MethodService({})
+    const query = Object.assign(Object.create({ [VALIDATED]: true }), {
+      name: { $bla: 'me' }
+    })
+
+    await assert.rejects(
+      () =>
+        service.sanitizeQuery({
+          query
+        }),
+      {
+        message: 'Invalid query parameter $bla'
+      }
+    )
   })
 
   it('getOptions', () => {

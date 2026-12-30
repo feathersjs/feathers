@@ -2,6 +2,18 @@ import { _ as feathersUtils } from 'feathers/commons'
 
 export * from 'feathers/commons'
 
+// Checks for an own (not inherited) property, also on objects that shadow
+// or lack `hasOwnProperty`
+export function hasOwn(target: object, key: PropertyKey) {
+  return Object.prototype.hasOwnProperty.call(target, key)
+}
+
+// Sets an own, enumerable property. Unlike assignment, this stores keys like
+// `__proto__` as a plain key instead of changing the object's prototype
+export function setOwn<T extends object>(target: T, key: PropertyKey, value: unknown): T {
+  return Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true })
+}
+
 /**
  * Local override of the shared utilities to include fixes that have not been
  * released in the `feathers` package yet (prototype pollution in `_.merge`).

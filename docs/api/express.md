@@ -51,6 +51,16 @@ Note that `@feathersjs/express` also exposes the Express [built-in middleware](#
 
 `express(app, expressApp) -> app` allows to extend an existing Express application with the Feathers application `app`.
 
+`expressApp` can also be an Express compatible application, for example [ultimate-express](https://github.com/dimdenGD/ultimate-express) or [fulmine.js](https://github.com/nigrosimone/fulmine.js). They are built on uWebSockets.js, and [Socket.io](./socketio.md#using-uwebsockets-js) attaches to them automatically.
+
+```ts
+import { feathers } from '@feathersjs/feathers'
+import express from '@feathersjs/express'
+import ultimateExpress from 'ultimate-express'
+
+const app = express(feathers(), ultimateExpress())
+```
+
 ## express()
 
 If no Feathers application is passed, `express() -> app` returns a plain Express application just like a normal call to Express would.
@@ -180,6 +190,19 @@ Registers a Feathers transport mechanism that allows you to expose and consume [
 | .update()      | PUT         | /messages/1 |
 | .patch()       | PATCH       | /messages/1 |
 | .remove()      | DELETE      | /messages/1 |
+
+### The QUERY method
+
+`.find()` and `.get()` can also be called with the HTTP [`QUERY`](https://www.rfc-editor.org/rfc/rfc10008.html) method, which sends the query as the request body instead of the URL. Since the body is JSON, value types like numbers and booleans are preserved without any conversion. The body (if it is a JSON object) is merged over the URL query parameters and the result is available as `params.query`:
+
+```
+QUERY /messages?read=false
+Content-Type: application/json
+
+{ "read": true, "$limit": 10 }
+```
+
+Will set `params.query` to `{ "read": true, "$limit": 10 }`. This requires a body parser like `express.json()` to be registered before `rest()`. If you are using CORS from a browser, make sure `QUERY` is included in the allowed methods.
 
 ### app.configure(rest())
 
@@ -550,7 +573,7 @@ app.use(
 )
 ```
 
-When clicking a normal link, web browsers do _not_ send the appropriate header. In order to initate an authenticated request to a middleware from a browser link, there are two options. One is using a session which is described in the [Server Side rendering guide](../cookbook/express/view-engine.md), another is to add the JWT access token to the query string and mapping it to an authentication request:
+When clicking a normal link, web browsers do _not_ send the appropriate header. In order to initiate an authenticated request to a middleware from a browser link, there are two options. One is using a session which is described in the [Server Side rendering guide](../cookbook/express/view-engine.md), another is to add the JWT access token to the query string and mapping it to an authentication request:
 
 ```ts
 import { authenticate } from '@feathersjs/express'

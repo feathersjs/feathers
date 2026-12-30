@@ -159,7 +159,7 @@ export const queryProperty = <Def extends TSchema, Extension extends { [key: str
   // TypeBox v1 `Type.Partial` drops `additionalProperties`, so set it explicitly
   Object.assign(operators, { additionalProperties: false })
 
-  return Type.Union([def, operators]) as any
+  return Type.Optional(Type.Union([def, operators])) as any
 }
 
 // ------------------------------------------------------------------
@@ -180,6 +180,7 @@ type TQueryProperties<
  *
  * @param definition The properties to create the Feathers query syntax schema for
  * @param extensions Additional properties to add to a property query
+ * @param options Options for the TypeBox object schema
  * @returns The Feathers query syntax schema
  */
 export const queryProperties = <
@@ -187,7 +188,8 @@ export const queryProperties = <
   Extensions extends { [K in keyof Type['properties']]?: { [key: string]: TSchema } }
 >(
   definition: Type,
-  extensions: Extensions = {} as Extensions
+  extensions: Extensions = {} as Extensions,
+  options: TObjectOptions = { additionalProperties: false }
 ): TQueryProperties<Type, Extensions> => {
   const properties = Object.keys(definition.properties).reduce((res, key) => {
     const result = res as any
@@ -197,7 +199,9 @@ export const queryProperties = <
 
     return result
   }, {})
-  return Type.Optional(Type.Object(properties, { additionalProperties: false })) as never
+  return Type.Optional(
+    Type.Object(properties, { additionalProperties: options.additionalProperties ?? false })
+  ) as never
 }
 // ------------------------------------------------------------------
 // QuerySyntax: Symmetric Mapping, Return Never
@@ -241,9 +245,15 @@ export const querySyntax = <
   extensions: Extensions = {} as Extensions,
   options: TObjectOptions = { additionalProperties: false }
 ): TQuerySyntax<Type, Extensions> => {
-  const propertySchema = queryProperties(type, extensions)
+  const queryOptions = { additionalProperties: false, ...options }
+  const propertySchema = queryProperties(type, extensions, queryOptions)
   const $or = Type.Array(propertySchema)
-  const $and = Type.Array(Type.Union([propertySchema, Type.Object({ $or })]))
+  const $and = Type.Array(
+    Type.Object(
+      { ...propertySchema.properties, $or: Type.Optional($or) },
+      { additionalProperties: queryOptions.additionalProperties }
+    )
+  )
   return Type.Partial(
     Type.Object(
       {
@@ -257,7 +267,7 @@ export const querySyntax = <
       },
       { additionalProperties: false }
     ),
-    options
+    queryOptions
   ) as never
 }
 // ------------------------------------------------------------------
