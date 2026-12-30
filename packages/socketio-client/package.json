@@ -63,7 +63,7 @@
     "@feathersjs/socketio": "^5.0.57",
     "@feathersjs/tests": "^5.0.57",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "mocha": "^12.0.3",
     "shx": "^0.4.0",
     "socket.io-client": "^4.8.4",
