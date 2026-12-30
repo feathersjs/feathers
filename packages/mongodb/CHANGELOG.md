@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [5.1.0](https://github.com/feathersjs/feathers/compare/v5.0.57...v5.1.0) (2026-12-30)
+
+### Bug Fixes
+
+- **mongodb:** Tighten allowed select values ([#3785](https://github.com/feathersjs/feathers/issues/3785)) ([dc0dc88](https://github.com/feathersjs/feathers/commit/dc0dc8873f8dfea3e53fb1aaed811ccacc2cf852))
+- **schema:** Completely disable $where in any external query and the memory adapter ([#3783](https://github.com/feathersjs/feathers/issues/3783)) ([7f7682d](https://github.com/feathersjs/feathers/commit/7f7682d772ec46b9e9ddff74f0c4dec749109e9e))
+
 ## [5.0.57](https://github.com/feathersjs/feathers/compare/v5.0.56...v5.0.57) (2026-12-17)
 
 ### Bug Fixes

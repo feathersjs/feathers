@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [5.1.0](https://github.com/feathersjs/feathers/compare/v5.0.57...v5.1.0) (2026-12-30)
+
+### Bug Fixes
+
+- **adapter-commons:** compare null and undefined as equal in the sorter ([#3764](https://github.com/feathersjs/feathers/issues/3764)) ([020b41b](https://github.com/feathersjs/feathers/commit/020b41b371ae359cd787d2250a286f4c05043f93))
+- **adapter-commons:** do not throw when sorting by a nested property of a missing object ([#3763](https://github.com/feathersjs/feathers/issues/3763)) ([9c0703c](https://github.com/feathersjs/feathers/commit/9c0703c72dd20c374a1a69731d9471f37a6d24f6))
+- **mongodb:** Tighten allowed select values ([#3785](https://github.com/feathersjs/feathers/issues/3785)) ([dc0dc88](https://github.com/feathersjs/feathers/commit/dc0dc8873f8dfea3e53fb1aaed811ccacc2cf852))
+- **schema:** Completely disable $where in any external query and the memory adapter ([#3783](https://github.com/feathersjs/feathers/issues/3783)) ([7f7682d](https://github.com/feathersjs/feathers/commit/7f7682d772ec46b9e9ddff74f0c4dec749109e9e))
+
+### Features
+
+- **koa:** Replace koa-qs with a more secure custom parser - [#3786](https://github.com/feathersjs/feathers/issues/3786) ([e21548a](https://github.com/feathersjs/feathers/commit/e21548ad73545b94b410c7b68321368230033683))
+
 ## [5.0.57](https://github.com/feathersjs/feathers/compare/v5.0.56...v5.0.57) (2026-12-17)
 
 ### Bug Fixes
