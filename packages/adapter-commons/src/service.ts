@@ -1,4 +1,5 @@
 import { Id, Paginated, Query } from '@feathersjs/feathers'
+import { hasOwn } from '@feathersjs/commons'
 import {
   AdapterParams,
   AdapterServiceOptions,
@@ -99,7 +100,7 @@ export abstract class AdapterBase<
    */
   async sanitizeQuery(params: ServiceParams = {} as ServiceParams): Promise<Query> {
     // We don't need legacy query sanitisation if the query has been validated by a schema already
-    if (params.query && (params.query as any)[VALIDATED]) {
+    if (params.query && hasOwn(params.query as object, VALIDATED) && (params.query as any)[VALIDATED]) {
       return params.query || {}
     }
 

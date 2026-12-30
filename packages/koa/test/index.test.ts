@@ -24,6 +24,16 @@ describe('@feathersjs/koa', () => {
     })
     app.configure(rest())
     app.use('/', new Service())
+    app.use('query', {
+      async find(params: any) {
+        return {
+          isObjectPrototype: params.query === Object.prototype,
+          isSharedFunction: typeof params.query === 'function',
+          prototypeIsObject: Object.getPrototypeOf(params.query) === Object.prototype,
+          keys: Object.keys(params.query)
+        }
+      }
+    })
     app.use('todo', new Service(), {
       koa: {
         after: [
@@ -114,6 +124,19 @@ describe('@feathersjs/koa', () => {
       id: 'dishes',
       description: 'You have to do dishes!'
     })
+  })
+
+  it('does not return shared prototypes from the query cache', async () => {
+    for (const key of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
+      const { data } = await axios.get<any>(`http://localhost:8465/query?${key}`)
+
+      assert.deepStrictEqual(data, {
+        isObjectPrototype: false,
+        isSharedFunction: false,
+        prototypeIsObject: true,
+        keys: []
+      })
+    }
   })
 
   it('supports custom service middleware', async () => {

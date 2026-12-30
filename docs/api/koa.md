@@ -125,7 +125,7 @@ Note that `app.configure(rest())` has to happen **after** any custom middleware.
 
 ### params.query
 
-`params.query` will contain the URL query parameters sent from the client parsed using [koa-qs](https://github.com/koajs/qs).
+`params.query` will contain the URL query parameters sent from the client parsed using [qs](https://github.com/ljharb/qs) with Feathers' secure query parser.
 
 <BlockQuote type="warning" label="important">
 
@@ -133,14 +133,14 @@ Only `params.query` is passed between the server and the client, other parts of 
 
 </BlockQuote>
 
-To increase the array limit in query strings, `koa-qs` can be reinitalized with the options for the [qs](https://www.npmjs.com/package/qs) module:
+To increase the array limit in query strings, `queryParser` can be reinitalized with the options for the [qs](https://www.npmjs.com/package/qs) module:
 
 ```ts
 // app.ts
-import koaQs from 'koa-qs'
+import { koa, queryParser } from '@feathersjs/koa'
 
 // ...
-koaQs(app, 'extended', {
+queryParser(app, {
   arrayLimit: 200
 })
 ```
