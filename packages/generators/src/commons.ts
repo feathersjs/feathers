@@ -1,5 +1,5 @@
 import fs from 'fs'
-import { join } from 'path'
+import { join, dirname } from 'path'
 import { PackageJson } from 'type-fest'
 import { readFile, writeFile } from 'fs/promises'
 import {
@@ -10,11 +10,16 @@ import {
   getCallable,
   renderTemplate,
   inject,
-  Location
-} from '@feathershq/pinion'
-import * as ts from 'typescript'
+  Location,
+  exec
+} from '@featherscloud/pinion'
+import ts from 'typescript'
 import prettier, { Options as PrettierOptions } from 'prettier'
 import path from 'path'
+import { fileURLToPath } from 'url'
+
+// Set __dirname in es module
+const __dirname = dirname(fileURLToPath(import.meta.url))
 
 export const { version } = JSON.parse(fs.readFileSync(join(__dirname, '..', 'package.json')).toString())
 
@@ -102,8 +107,11 @@ export interface FeathersBaseContext extends PinionContext {
  * @param versions The dependency version list
  * @returns A list of dependencies with their versions
  */
-export const addVersions = (dependencies: string[], versions: DependencyVersions) =>
-  dependencies.map((dep) => `${dep}@${versions[dep] ? versions[dep] : 'latest'}`)
+export const addVersions = (
+  dependencies: string[],
+  versions: DependencyVersions,
+  defaultVersion = 'latest'
+): string[] => dependencies.map((dep) => `${dep}@${versions[dep] || defaultVersion}`)
 
 /**
  * Loads the application package.json and populates information like the library and test directory
@@ -134,6 +142,30 @@ export const initializeBaseContext =
       }))
 
 /**
+ * A special error that can be thrown by generators. It contains additional
+ * information about the error that can be used to display a more helpful
+ * error message to the user.
+ */
+export class FeathersGeneratorError extends Error {
+  /**
+   * Additional information about the error. This can include things like
+   * the reason for the error and suggested actions to take.
+   */
+  context?: Record<string, unknown>
+
+  /**
+   * Creates a new FeathersGeneratorError
+   * @param message The error message
+   * @param context Additional information about the error
+   */
+  constructor(message: string, context?: Record<string, unknown>) {
+    super(message)
+    this.name = 'FeathersGeneratorError'
+    this.context = context
+  }
+}
+
+/**
  * Checks if the current context contains a valid generated application. This is necesary for most
  * generators (besides the app generator).
  *
@@ -144,11 +176,11 @@ export const checkPreconditions =
   () =>
   async <T extends FeathersBaseContext>(ctx: T) => {
     if (!ctx.feathers) {
-      throw new Error(`Can not run generator since the current folder does not appear to be a Feathers application.
-Either your package.json is missing or it does not have \`feathers\` property.
-`)
+      throw new FeathersGeneratorError('Invalid Feathers application context', {
+        reason: 'Missing Feathers configuration',
+        suggestedAction: 'Verify package.json contains Feathers metadata'
+      })
     }
-
     return ctx
   }
 
@@ -175,6 +207,11 @@ export const getJavaScript = (typescript: string, options: ts.TranspileOptions =
       ...options.compilerOptions
     }
   })
+  const { outputText } = transpiled
+
+  if (outputText.startsWith('export {}') && typescript.startsWith('import')) {
+    return fixLocalImports(typescript)
+  }
 
   return fixLocalImports(restoreNewLines(transpiled.outputText))
 }
@@ -193,7 +230,12 @@ export const PRETTIERRC: PrettierOptions = {
   printWidth: 110,
   semi: false,
   trailingComma: 'none',
-  singleQuote: true
+  singleQuote: true,
+  arrowParens: 'avoid',
+  bracketSpacing: true,
+  endOfLine: 'auto',
+  jsxSingleQuote: false,
+  quoteProps: 'as-needed'
 }
 
 /*
@@ -249,6 +291,31 @@ export const renderSource =
     const renderer = renderTemplate(content, fileName, options)
 
     return renderer(ctx).then(prettify(target))
+  }
+
+export const install =
+  <C extends PinionContext & { language: 'js' | 'ts' }>(
+    dependencies: Callable<string[], C>,
+    dev: Callable<boolean, C>,
+    packager: Callable<string, C>
+  ) =>
+  async (ctx: C) => {
+    const dependencyList = await getCallable(dependencies, ctx)
+    const packageManager = await getCallable(packager, ctx)
+    const flags = dev ? [packageManager === 'yarn' ? '--dev' : '--save-dev'] : []
+
+    if (packageManager === 'pnpm') {
+      // Approve only the build scripts required by SQLite and the CLI's TypeScript loader.
+      const buildDependencies = { sqlite3: 'sqlite3', '@feathersjs/cli': 'esbuild' }
+
+      for (const [dependency, buildDependency] of Object.entries(buildDependencies)) {
+        if (dependencyList.some((name) => name === dependency || name.startsWith(`${dependency}@`))) {
+          flags.push(`--allow-build=${buildDependency}`)
+        }
+      }
+    }
+
+    return exec(packager, [packageManager === 'yarn' ? 'add' : 'install', ...dependencyList, ...flags])(ctx)
   }
 
 /**

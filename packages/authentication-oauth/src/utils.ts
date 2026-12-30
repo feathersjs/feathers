@@ -11,7 +11,59 @@ import koaCookieSession from 'koa-session'
 import { AuthenticationService } from '@feathersjs/authentication'
 import { GrantConfig } from 'grant'
 
-import { defaultsDeep, each, omit } from 'lodash'
+/**
+ * Grant options a request must not override for providers with `dynamic: true`, since they
+ * decide where tokens and profiles come from and how the response is checked.
+ */
+const PROTECTED_DYNAMIC_OPTIONS = [
+  'request_url',
+  'authorize_url',
+  'access_url',
+  'profile_url',
+  'oauth',
+  'origin',
+  'prefix',
+  'redirect_uri',
+  'callback',
+  'transport',
+  'response',
+  'key',
+  'secret',
+  'client_id',
+  'client_secret',
+  'consumer_key',
+  'consumer_secret',
+  'public_key',
+  'private_key',
+  'token_endpoint_auth_method',
+  'token_endpoint_auth_signing_alg',
+  'state',
+  'nonce',
+  'pkce',
+  'subdomain',
+  'name',
+  'dynamic',
+  'overrides'
+]
+
+/**
+ * Authorization parameters `custom_params` must not replace, since Grant copies it over them.
+ */
+const PROTECTED_CUSTOM_PARAMS = [
+  'client_id',
+  'app_id',
+  'appid',
+  'client_key',
+  'redirect_uri',
+  'response_type',
+  'state',
+  'nonce',
+  'code_challenge',
+  'code_challenge_method'
+]
+
+const omit = (data: any, keys: string[]) =>
+  Object.fromEntries(Object.entries(data).filter(([key]) => !keys.includes(key)))
 
 export interface OauthSetupSettings {
   linkStrategy: string
@@ -38,27 +90,51 @@ export const getGrantConfig = (service: AuthenticationService): GrantConfig => {
     }
   }
 
-  const grant: GrantConfig = defaultsDeep({}, omit(oauth, ['redirect', 'origins']), {
+  // omit 'redirect' and 'origins' from oauth
+  const { redirect, origins, ...oauthConfig } = oauth
+
+  const grant: GrantConfig = {
+    ...oauthConfig,
     defaults: {
       prefix: '/oauth',
       origin: `${protocol}://${host}`,
       transport: 'state',
-      response: ['tokens', 'raw', 'profile']
+      response: ['tokens', 'raw', 'profile'],
+      ...oauthConfig.defaults
     }
-  })
+  }
 
   const getUrl = (url: string) => {
     const { defaults } = grant
     return `${defaults.origin}${defaults.prefix}/${url}`
   }
 
-  each(grant, (value, name) => {
+  // iterate over grant object with key and value
+  for (const [name, value] of Object.entries(grant)) {
     if (name !== 'defaults') {
       value.redirect_uri = value.redirect_uri || getUrl(`${name}/callback`)
     }
-  })
+  }
 
   return grant
+}
+
+/**
+ * Remove protected options from the request data for providers (or overrides) that are
+ * configured with `dynamic: true`. `options` is the provider configuration as resolved by Grant.
+ */
+export const filterDynamic = (options: any, data: any) => {
+  if (options?.dynamic !== true || !data || typeof data !== 'object') {
+    return data
+  }
+
+  const result = omit(data, PROTECTED_DYNAMIC_OPTIONS)
+
+  if (result.custom_params && typeof result.custom_params === 'object') {
+    result.custom_params = omit(result.custom_params, PROTECTED_CUSTOM_PARAMS)
+  }
+
+  return result
 }
 
 export const setExpressParams: RequestHandler = (req, res, next) => {

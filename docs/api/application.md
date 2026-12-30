@@ -135,7 +135,7 @@ messageService.on('created', (message: Message) => {
 
 <BlockQuote type="info" label="Note">
 
-Note that a server side `app.service(path)` only allows the original service name (e.g. `app.service(':userId/messages')`) and does not parse placeholders. To get a service with route paramters use [.lookup](#lookuppath)
+Note that a server side `app.service(path)` only allows the original service name (e.g. `app.service(':userId/messages')`) and does not parse placeholders. To get a service with route parameters use [.lookup](#lookup-path)
 
 </BlockQuote>
 
@@ -153,6 +153,12 @@ const lookup = app.lookup('messages/4321')
 lookup.service.find({
   route: lookup.data
 })
+```
+
+Case insensitive lookups can be enabled in the `app` file like this:
+
+```ts
+app.routes.caseSensitive = false
 ```
 
 ## .hooks(hooks)

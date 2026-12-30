@@ -1,5 +1,5 @@
 import { strictEqual } from 'assert'
-import { getJavaScript } from '../src/commons'
+import { getJavaScript } from '../lib/commons'
 
 describe('common tests', () => {
   it('getJavaScript returns transpiled JavaScript', () => {
@@ -30,6 +30,11 @@ import something from './file.js';
  // This is a comment
 const otherThing = "Hello";
 `
+    )
+
+    strictEqual(
+      getJavaScript(`import { authentication } from './authentication'`),
+      `import { authentication } from './authentication.js'`
     )
   })
 })

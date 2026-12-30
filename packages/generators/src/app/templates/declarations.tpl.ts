@@ -1,5 +1,5 @@
-import { generator, toFile, when, renderTemplate } from '@feathershq/pinion'
-import { AppGeneratorContext } from '../index'
+import { toFile, when, renderTemplate } from '@featherscloud/pinion'
+import { AppGeneratorContext } from '../index.js'
 
 const template = ({
   framework,
@@ -13,7 +13,7 @@ ${
     : `import { ApplicationConfiguration } from './configuration'`
 }
 
-export { NextFunction }
+export type { NextFunction }
 
 // The types for app.get(name) and app.set(name)
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
@@ -31,7 +31,7 @@ export type HookContext<S = any> = FeathersHookContext<Application, S>
 `
 
 export const generate = (ctx: AppGeneratorContext) =>
-  generator(ctx).then(
+  Promise.resolve(ctx).then(
     when<AppGeneratorContext>(
       ({ language }) => language === 'ts',
       renderTemplate(

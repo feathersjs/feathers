@@ -112,14 +112,20 @@ export const queryProperty = <T extends JSONSchema, X extends { [key: string]: J
           $lt: definition,
           $lte: definition,
           $ne: definition,
-          $in: {
-            type: 'array',
-            items: definition
-          },
-          $nin: {
-            type: 'array',
-            items: definition
-          },
+          $in:
+            definition.type === 'array'
+              ? definition
+              : {
+                  type: 'array',
+                  items: definition
+                },
+          $nin:
+            definition.type === 'array'
+              ? definition
+              : {
+                  type: 'array',
+                  items: definition
+                },
           ...extensions
         }
       }
@@ -159,6 +165,7 @@ export const queryProperties = <
  *
  * @param definition The property definitions to create the query syntax schema for
  * @param extensions Additional properties to add to the query property schema
+ * @param options Options for the query syntax schema
  * @returns A JSON schema for the complete query syntax
  */
 export const querySyntax = <
@@ -166,15 +173,17 @@ export const querySyntax = <
   X extends { [K in keyof T]?: { [key: string]: JSONSchema } }
 >(
   definition: T,
-  extensions: X = {} as X
+  extensions: X = {} as X,
+  options: { additionalProperties?: boolean } = {}
 ) => {
   const keys = Object.keys(definition)
   const props = queryProperties(definition, extensions)
+  const additionalProperties = options.additionalProperties ?? false
   const $or = {
     type: 'array',
     items: {
       type: 'object',
-      additionalProperties: false,
+      additionalProperties,
       properties: props
     }
   } as const
@@ -182,7 +191,7 @@ export const querySyntax = <
     type: 'array',
     items: {
       type: 'object',
-      additionalProperties: false,
+      additionalProperties,
       properties: {
         ...props,
         $or
@@ -201,6 +210,7 @@ export const querySyntax = <
     },
     $sort: {
       type: 'object',
+      additionalProperties: false,
       properties: keys.reduce(
         (res, key) => {
           const result = res as any
@@ -233,6 +243,6 @@ export const ObjectIdSchema = () =>
   ({
     anyOf: [
       { type: 'string', objectid: true },
-      { type: 'object', properties: {}, additionalProperties: false }
+      { type: 'object', objectid: true }
     ]
   }) as const

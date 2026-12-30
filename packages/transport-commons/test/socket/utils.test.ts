@@ -1,8 +1,8 @@
 import assert from 'assert'
 import { EventEmitter } from 'events'
-import { feathers, Application, Params, RealTimeConnection } from '@feathersjs/feathers'
+import { feathers, Application, HookContext, Params, RealTimeConnection } from '@feathersjs/feathers'
 import { NotAuthenticated } from '@feathersjs/errors'
-import { isPlainObject } from 'lodash'
+import isPlainObject from 'lodash/isPlainObject'
 
 import { routing } from '../../src/routing'
 import { normalizeError, getDispatcher, runMethod } from '../../src/socket/utils'
@@ -182,6 +182,25 @@ describe('socket commons utils', () => {
         dispatcher('testing', dummyChannel, dummyHook, data2)
       })
 
+      it('dispatches the matching dispatch entry for array hook events', (done) => {
+        const data1 = { message: 'First message', secret: 'one' }
+        const data2 = { message: 'Second message', secret: 'two' }
+
+        dummyHook.result = [data1, data2]
+        dummyHook.dispatch = [{ message: 'First message' }, { message: 'Second message' }]
+
+        dummySocket.once('testing', (data) => {
+          assert.deepStrictEqual(data, { message: 'First message' })
+          dummySocket.once('testing', (result) => {
+            assert.deepStrictEqual(result, { message: 'Second message' })
+            done()
+          })
+        })
+
+        dispatcher('testing', dummyChannel, dummyHook, data1)
+        dispatcher('testing', dummyChannel, dummyHook, data2)
+      })
+
       it('dispatches arrays properly for custom events', (done) => {
         const result = [{ message: 'First' }, { message: 'Second' }]
 
@@ -320,6 +339,54 @@ describe('socket commons utils', () => {
         })
 
         runMethod(app, {}, 'otherservice', 'get', ['laundry'])
+      })
+    })
+
+    describe('dispatch', () => {
+      const setDispatch = (dispatch: any) => {
+        app.service('myservice').hooks({
+          after(hook: HookContext) {
+            hook.dispatch = dispatch
+          }
+        })
+      }
+
+      it('uses dispatch instead of result', (done) => {
+        const dispatch = { id: 10, fromDispatch: true }
+
+        setDispatch(dispatch)
+
+        runMethod(app, {}, 'myservice', 'get', [
+          10,
+          {},
+          (error: any, result: any) => {
+            if (error) {
+              return done(error)
+            }
+
+            assert.deepStrictEqual(result, dispatch)
+            done()
+          }
+        ])
+      })
+
+      ;[false, 0, '', null].forEach((dispatch) => {
+        it(`uses dispatch when it is ${JSON.stringify(dispatch)}`, (done) => {
+          setDispatch(dispatch)
+
+          runMethod(app, {}, 'myservice', 'get', [
+            10,
+            {},
+            (error: any, result: any) => {
+              if (error) {
+                return done(error)
+              }
+
+              assert.strictEqual(result, dispatch)
+              done()
+            }
+          ])
+        })
       })
     })
 

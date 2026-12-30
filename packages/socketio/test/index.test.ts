@@ -9,7 +9,8 @@ import {
 } from '@feathersjs/feathers'
 import express from '@feathersjs/express'
 import { Request, Response } from 'express'
-import { omit, extend } from 'lodash'
+import omit from 'lodash/omit'
+import extend from 'lodash/extend'
 import { io } from 'socket.io-client'
 import axios from 'axios'
 import { Server } from 'http'
@@ -65,13 +66,13 @@ describe('@feathersjs/socketio', () => {
       .configure(
         socketio((io) => {
           io.use(function (socket: FeathersSocket, next: NextFunction) {
-            socket.feathers.user = { name: 'David' }
-            socketParams.headers = socket.feathers.headers
+            socket.feathers!.user = { name: 'David' }
+            socketParams.headers = socket.feathers!.headers
 
             const { channel } = socket.handshake.query as any
 
             if (channel) {
-              socket.feathers.channel = channel
+              socket.feathers!.channel = channel
             }
 
             next()
@@ -185,6 +186,27 @@ describe('@feathersjs/socketio', () => {
         srv.close(done)
       })
     })
+  })
+
+  it('attaches to a server built on uWebSockets.js', async () => {
+    // a stand-in for a uWebSockets.js app, recording the routes socket.io registers
+    const routes: string[] = []
+    const uwsApp: any = {}
+    for (const method of ['any', 'get', 'ws']) {
+      uwsApp[method] = (path: string) => {
+        routes.push(`${method} ${path}`)
+        return uwsApp
+      }
+    }
+    // such servers are callable request handlers, like an Express app
+    const server: any = Object.assign(() => {}, { uwsApp })
+    const application = feathers().configure(socketio({ path: '/ws/' }))
+
+    await application.setup(server)
+    // attachApp patches the socket.io adapter globally, close() restores it for the other tests
+    await application.io.close()
+
+    assert.ok(routes.includes('ws /ws/'))
   })
 
   it('passes handshake as service parameters', (done) => {

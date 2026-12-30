@@ -1,15 +1,28 @@
 import { BadRequest, MethodNotAllowed, NotFound } from '@feathersjs/errors'
-import { _ } from '@feathersjs/commons'
 import {
   sorter,
   select,
   AdapterBase,
   AdapterServiceOptions,
   PaginationOptions,
-  AdapterParams
+  AdapterParams,
+  isPlainObject
 } from '@feathersjs/adapter-commons'
 import sift from 'sift'
 import { NullableId, Id, Params, Paginated } from '@feathersjs/feathers'
+
+// `$where` runs JavaScript, so it is never allowed, whatever the `operators` option says
+const hasWhere = (query: unknown): boolean => {
+  if (Array.isArray(query)) {
+    return query.some(hasWhere)
+  }
+
+  if (!isPlainObject(query)) {
+    return false
+  }
+
+  return Object.keys(query).some((key) => key === '$where' || hasWhere((query as any)[key]))
+}
 
 export interface MemoryServiceStore<T> {
   [key: string]: T
@@ -47,7 +60,8 @@ export class MemoryAdapter<
       ...options
     })
     this._uId = this.options.startId
-    this.store = { ...this.options.store }
+    // A null-prototype store, so ids like `__proto__` or `constructor` are plain keys
+    this.store = Object.assign(Object.create(null), this.options.store)
   }
 
   async getEntries(_params?: ServiceParams) {
@@ -60,7 +74,17 @@ export class MemoryAdapter<
   }
 
   getQuery(params: ServiceParams) {
+    if (hasWhere(params.query)) {
+      throw new BadRequest('Invalid query parameter $where')
+    }
+
     const { $skip, $sort, $limit, $select, ...query } = params.query || {}
+
+    for (const key of ['$and', '$or']) {
+      if (key in query && !Array.isArray(query[key])) {
+        throw new BadRequest(`${key} must be an array`)
+      }
+    }
 
     return {
       query,
@@ -75,21 +99,50 @@ export class MemoryAdapter<
     const { paginate } = this.getOptions(params)
     const { query, filters } = this.getQuery(params)
 
-    let values = _.values(this.store)
-    const total = values.length
+    let values = Object.values(this.store)
     const hasSkip = filters.$skip !== undefined
     const hasSort = filters.$sort !== undefined
     const hasLimit = filters.$limit !== undefined
-    const hasQuery = _.keys(query).length > 0
+    const hasQuery = Object.keys(query).length > 0
 
     if (hasSort) {
       values.sort(this.options.sorter(filters.$sort))
     }
 
+    if (paginate) {
+      if (hasQuery) {
+        values = values.filter(this.options.matcher(query))
+      }
+
+      const total = values.length
+
+      if (hasSkip) {
+        values = values.slice(filters.$skip)
+      }
+
+      if (hasLimit) {
+        values = values.slice(0, filters.$limit)
+      }
+
+      const result: Paginated<Result> = {
+        total,
+        limit: filters.$limit,
+        skip: filters.$skip || 0,
+        data: values.map((value) => _select(value, params, this.id))
+      }
+
+      return result
+    }
+
+    /*  Without pagination, we don't have to match every result and gain considerable performance improvements with a breaking for loop. */
     if (hasQuery || hasLimit || hasSkip) {
       let skipped = 0
       const matcher = this.options.matcher(query)
       const matched = []
+
+      if (hasLimit && filters.$limit === 0) {
+        return []
+      }
 
       for (let index = 0, length = values.length; index < length; index++) {
         const value = values[index]
@@ -110,26 +163,17 @@ export class MemoryAdapter<
         }
       }
 
-      values = matched
-    } else {
-      values = values.map((value) => _select(value, params, this.id))
+      return matched
     }
 
-    const result: Paginated<Result> = {
-      total: hasQuery ? values.length : total,
-      limit: filters.$limit,
-      skip: filters.$skip || 0,
-      data: filters.$limit === 0 ? [] : values
-    }
-
-    if (!paginate) {
-      return result.data
-    }
-
-    return result
+    return values.map((value) => _select(value, params, this.id))
   }
 
   async _get(id: Id, params: ServiceParams = {} as ServiceParams): Promise<Result> {
+    if (id === null || Array.isArray(id) || isPlainObject(id)) {
+      throw new BadRequest(`Invalid id '${JSON.stringify(id)}'`)
+    }
+
     const { query } = this.getQuery(params)
 
     if (id in this.store) {
@@ -155,8 +199,8 @@ export class MemoryAdapter<
     }
 
     const id = (data as any)[this.id] || this._uId++
-    const current = _.extend({}, data, { [this.id]: id })
-    const result = (this.store[id] = current)
+    const current = { ...data, [this.id]: id }
+    const result = (this.store[id] = current as any)
 
     return _select(result, params, this.id) as Result
   }
@@ -166,24 +210,23 @@ export class MemoryAdapter<
       throw new BadRequest("You can not replace multiple instances. Did you mean 'patch'?")
     }
 
-    const oldEntry = await this._get(id)
-    // We don't want our id to change type if it can be coerced
-    const oldId = (oldEntry as any)[this.id]
+    const oldEntry = await this._get(id, params)
 
-    // eslint-disable-next-line eqeqeq
-    id = oldId == id ? oldId : id
+    this.store[id] = { ...data, [this.id]: (oldEntry as any)[this.id] } as Result
 
-    this.store[id] = _.extend({}, data, { [this.id]: id })
-
-    return this._get(id, params)
+    return _select(this.store[id], params, this.id)
   }
 
-  async _patch(id: null, data: PatchData, params?: ServiceParams): Promise<Result[]>
-  async _patch(id: Id, data: PatchData, params?: ServiceParams): Promise<Result>
-  async _patch(id: NullableId, data: PatchData, _params?: ServiceParams): Promise<Result | Result[]>
+  async _patch(id: null, data: PatchData | Partial<Result>, params?: ServiceParams): Promise<Result[]>
+  async _patch(id: Id, data: PatchData | Partial<Result>, params?: ServiceParams): Promise<Result>
   async _patch(
     id: NullableId,
-    data: PatchData,
+    data: PatchData | Partial<Result>,
+    _params?: ServiceParams
+  ): Promise<Result | Result[]>
+  async _patch(
+    id: NullableId,
+    data: PatchData | Partial<Result>,
     params: ServiceParams = {} as ServiceParams
   ): Promise<Result | Result[]> {
     if (id === null && !this.allowsMulti('patch', params)) {
@@ -194,7 +237,11 @@ export class MemoryAdapter<
     const patchEntry = (entry: Result) => {
       const currentId = (entry as any)[this.id]
 
-      this.store[currentId] = _.extend(this.store[currentId], _.omit(data, this.id))
+      this.store[currentId] = {
+        ...this.store[currentId],
+        ...data,
+        [this.id]: (entry as any)[this.id]
+      }
 
       return _select(this.store[currentId], params, this.id)
     }

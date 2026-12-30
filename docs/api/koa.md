@@ -49,7 +49,7 @@ If no Feathers application is passed, `koa() -> app` returns a plain Koa applica
 
 ## app.listen(port)
 
-`app.listen(port) -> HttpServer` will first call Koa [app.listen](https://github.com/koajs/koa/blob/master/docs/api/index.md#applisten) and then internally also call the [Feathers app.setup(server)](./application.md#setupserver).
+`app.listen(port) -> HttpServer` will first call Koa [app.listen](https://github.com/koajs/koa/blob/master/docs/api/index.md#applisten) and then internally also call the [Feathers app.setup(server)](./application.md#setup-server).
 
 ```js
 // Listen on port 3030
@@ -133,6 +133,28 @@ Only `params.query` is passed between the server and the client, other parts of 
 
 </BlockQuote>
 
+To increase the array limit in query strings, `koa-qs` can be reinitalized with the options for the [qs](https://www.npmjs.com/package/qs) module:
+
+```ts
+// app.ts
+import koaQs from 'koa-qs'
+
+// ...
+koaQs(app, 'extended', {
+  arrayLimit: 200
+})
+```
+
+### The QUERY method
+
+`.find()` and `.get()` can also be called with the HTTP [`QUERY`](https://www.rfc-editor.org/rfc/rfc10008.html) method, which sends the query as the request body instead of the URL. Since the body is JSON, value types like numbers and booleans are preserved. The body (if it is a JSON object) is merged over the URL query parameters and the result is available as `params.query`.
+
+Note that [koa-body](#bodyparser) currently does not parse the body of `QUERY` requests. A middleware registered before `rest()` has to set `ctx.request.body` to the parsed JSON body. When using CORS from a browser, `QUERY` also has to be added to the `allowMethods` option of the [cors](#cors) middleware:
+
+```ts
+app.use(cors({ allowMethods: ['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH', 'QUERY'] }))
+```
+
 ### params.provider
 
 For any [service method call](./services.md) made through REST `params.provider` will be set to `rest`.
@@ -169,14 +191,14 @@ app.listen(3030)
 
 ## Service middleware
 
-When registering a service, it is also possible to pass custom Koa middleware that should run `before` the specific service method in the `koa` [service option](./application.md#usepath-service--options):
+When registering a service, it is also possible to pass custom Koa middleware that should run `before` the specific service method in the `koa` [service option](./application.md#use-path-service-options):
 
 ```ts
 app.use('/todos', new TodoService(), {
   koa: {
     before: [
       async (ctx, next) => {
-        ctx.feathers // data that will be merged into sevice `params`
+        ctx.feathers // data that will be merged into service `params`
 
         // This will run all subsequent middleware and the service call
         await next()

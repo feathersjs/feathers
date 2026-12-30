@@ -1,6 +1,6 @@
 import qs from 'qs'
 import { Params, Id, Query, NullableId, ServiceInterface } from '@feathersjs/feathers'
-import { Unavailable, convert } from '@feathersjs/errors'
+import { BadRequest, Unavailable, convert } from '@feathersjs/errors'
 import { _, stripSlashes } from '@feathersjs/commons'
 
 function toError(error: Error & { code: string }) {
@@ -22,9 +22,11 @@ interface RestClientSettings {
   options: any
 }
 
-export abstract class Base<T = any, D = Partial<T>, P extends Params = RestClientParams>
-  implements ServiceInterface<T, D, P>
-{
+export abstract class Base<
+  T = any,
+  D = Partial<T>,
+  P extends Params = RestClientParams
+> implements ServiceInterface<T, D, P> {
   name: string
   base: string
   connection: any
@@ -37,8 +39,14 @@ export abstract class Base<T = any, D = Partial<T>, P extends Params = RestClien
     this.base = `${settings.base}/${this.name}`
   }
 
-  makeUrl(query: Query, id?: string | number | null) {
+  makeUrl(query: Query, id?: string | number | null, route?: { [key: string]: string }) {
     let url = this.base
+
+    if (route) {
+      Object.keys(route).forEach((key) => {
+        url = url.replace(`:${key}`, route[key])
+      })
+    }
 
     query = query || {}
 
@@ -68,7 +76,7 @@ export abstract class Base<T = any, D = Partial<T>, P extends Params = RestClien
         return this.request(
           {
             body: data,
-            url: this.makeUrl(params.query),
+            url: this.makeUrl(params.query, null, params.route),
             method: 'POST',
             headers: Object.assign(
               {
@@ -92,7 +100,7 @@ export abstract class Base<T = any, D = Partial<T>, P extends Params = RestClien
   _find(params?: P) {
     return this.request(
       {
-        url: this.makeUrl(params.query),
+        url: this.makeUrl(params.query, null, params.route),
         method: 'GET',
         headers: Object.assign({}, params.headers)
       },
@@ -105,13 +113,13 @@ export abstract class Base<T = any, D = Partial<T>, P extends Params = RestClien
   }
 
   _get(id: Id, params?: P) {
-    if (typeof id === 'undefined') {
-      return Promise.reject(new Error("id for 'get' can not be undefined"))
+    if (id === undefined || id === '') {
+      return Promise.reject(new BadRequest('id for .get is required'))
     }
 
     return this.request(
       {
-        url: this.makeUrl(params.query, id),
+        url: this.makeUrl(params.query, id, params.route),
         method: 'GET',
         headers: Object.assign({}, params.headers)
       },
@@ -126,7 +134,7 @@ export abstract class Base<T = any, D = Partial<T>, P extends Params = RestClien
   _create(data: D, params?: P) {
     return this.request(
       {
-        url: this.makeUrl(params.query),
+        url: this.makeUrl(params.query, null, params.route),
         body: data,
         method: 'POST',
         headers: Object.assign({ 'Content-Type': 'application/json' }, params.headers)
@@ -140,15 +148,13 @@ export abstract class Base<T = any, D = Partial<T>, P extends Params = RestClien
   }
 
   _update(id: NullableId, data: D, params?: P) {
-    if (typeof id === 'undefined') {
-      return Promise.reject(
-        new Error("id for 'update' can not be undefined, only 'null' when updating multiple entries")
-      )
+    if (id === undefined || id === '') {
+      return Promise.reject(new BadRequest('id for .update is required'))
     }
 
     return this.request(
       {
-        url: this.makeUrl(params.query, id),
+        url: this.makeUrl(params.query, id, params.route),
         body: data,
         method: 'PUT',
         headers: Object.assign({ 'Content-Type': 'application/json' }, params.headers)
@@ -162,15 +168,13 @@ export abstract class Base<T = any, D = Partial<T>, P extends Params = RestClien
   }
 
   _patch(id: NullableId, data: D, params?: P) {
-    if (typeof id === 'undefined') {
-      return Promise.reject(
-        new Error("id for 'patch' can not be undefined, only 'null' when updating multiple entries")
-      )
+    if (id === undefined || id === '') {
+      return Promise.reject(new BadRequest('id for .patch is required'))
     }
 
     return this.request(
       {
-        url: this.makeUrl(params.query, id),
+        url: this.makeUrl(params.query, id, params.route),
         body: data,
         method: 'PATCH',
         headers: Object.assign({ 'Content-Type': 'application/json' }, params.headers)
@@ -184,15 +188,13 @@ export abstract class Base<T = any, D = Partial<T>, P extends Params = RestClien
   }
 
   _remove(id: NullableId, params?: P) {
-    if (typeof id === 'undefined') {
-      return Promise.reject(
-        new Error("id for 'remove' can not be undefined, only 'null' when removing multiple entries")
-      )
+    if (id === undefined || id === '') {
+      return Promise.reject(new BadRequest('id for .remove is required'))
     }
 
     return this.request(
       {
-        url: this.makeUrl(params.query, id),
+        url: this.makeUrl(params.query, id, params.route),
         method: 'DELETE',
         headers: Object.assign({}, params.headers)
       },

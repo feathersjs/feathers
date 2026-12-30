@@ -43,6 +43,14 @@ describe('app.routes', () => {
     assert.strictEqual(result.service, app.service('/my/service/'))
   })
 
+  it('can look up case insensitive', () => {
+    app.routes.caseSensitive = false
+
+    const result = app.lookup('/My/ServicE')
+
+    assert.strictEqual(result.service, app.service('my/service'))
+  })
+
   it('can look up with id', () => {
     const result = app.lookup('/my/service/1234')
 
@@ -116,5 +124,25 @@ describe('app.routes', () => {
     await app.unuse('/my/service')
 
     assert.strictEqual(app.lookup('my/service'), null)
+  })
+
+  it('keeps other services with the same route parameter when unregistering one', async () => {
+    const service = {
+      find(): Promise<any[]> {
+        return Promise.resolve([])
+      }
+    }
+
+    app.use('/users', { ...service })
+    app.use('/users/:userId/posts', { ...service })
+    app.use('/users/:userId/comments', { ...service })
+
+    await app.unuse('/users/:userId/posts')
+
+    assert.ok(!app.services['users/:userId/posts'])
+    assert.strictEqual(app.lookup('users/1/posts'), null)
+    assert.strictEqual(app.lookup('users/1').service, app.service('/users'))
+    assert.strictEqual(app.lookup('users/1/comments').service, app.service('/users/:userId/comments'))
+    assert.deepStrictEqual(app.lookup('users/1/comments/2').params, { userId: '1', __id: '2' })
   })
 })

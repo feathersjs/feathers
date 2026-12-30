@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import bcrypt from 'bcryptjs'
 import get from 'lodash/get'
-import omit from 'lodash/omit'
 import { NotAuthenticated } from '@feathersjs/errors'
 import { Query, Params } from '@feathersjs/feathers'
 import { AuthenticationRequest, AuthenticationBaseStrategy } from '@feathersjs/authentication'
@@ -107,7 +106,15 @@ export class LocalStrategy extends AuthenticationBaseStrategy {
 
     debug('Verifying password')
 
-    const result = await bcrypt.compare(password, hash)
+    let result: boolean
+
+    try {
+      result = await bcrypt.compare(password, hash)
+    } catch (error: any) {
+      debug('Error verifying password', error)
+
+      throw new NotAuthenticated(errorMessage)
+    }
 
     if (result) {
       return entity
@@ -125,12 +132,14 @@ export class LocalStrategy extends AuthenticationBaseStrategy {
     const username = get(data, usernameField)
     const password = get(data, passwordField)
 
-    if (!password) {
-      // exit early if there is no password
+    if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
+      // exit early if the username or password are missing or not strings
       throw new NotAuthenticated(errorMessage)
     }
 
-    const result = await this.findEntity(username, omit(params, 'provider'))
+    const { provider, ...paramsWithoutProvider } = params
+
+    const result = await this.findEntity(username, paramsWithoutProvider)
     await this.comparePassword(result, password)
 
     return {

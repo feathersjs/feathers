@@ -1,6 +1,6 @@
-import { generator, toFile, after, prepend } from '@feathershq/pinion'
-import { fileExists, injectSource, renderSource } from '../../commons'
-import { ServiceGeneratorContext } from '../index'
+import { toFile, after, prepend } from '@featherscloud/pinion'
+import { fileExists, injectSource, renderSource } from '../../commons.js'
+import { ServiceGeneratorContext } from '../index.js'
 
 export const template = ({
   camelName,
@@ -41,7 +41,7 @@ ${
     ? `import { ${camelName}Path, ${camelName}Methods } from './${fileName}.shared'`
     : `
 export const ${camelName}Path = '${path}'
-export const ${camelName}Methods = ['find', 'get', 'create', 'patch', 'remove'] as const`
+export const ${camelName}Methods: Array<keyof ${className}> = ['find', 'get', 'create', 'patch', 'remove']`
 }
 
 export * from './${fileName}.class'
@@ -132,7 +132,7 @@ declare module '${relative}/declarations' {
 const toServiceIndex = toFile(({ lib }: ServiceGeneratorContext) => [lib, 'services', `index`])
 
 export const generate = (ctx: ServiceGeneratorContext) =>
-  generator(ctx)
+  Promise.resolve(ctx)
     .then(
       renderSource(
         template,

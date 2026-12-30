@@ -55,7 +55,9 @@ export function getDispatcher(emit: string, socketMap: WeakMap<RealTimeConnectio
         // If we are getting events from an array but try to dispatch individual data
         // try to get the individual item to dispatch from the correct index.
         if (!Array.isArray(data) && Array.isArray(context.result) && Array.isArray(result)) {
-          result = result.find((resultData) => isEqual(resultData, data))
+          const index = context.result.indexOf(data)
+
+          result = index !== -1 ? result[index] : result.find((resultData) => isEqual(resultData, data))
         }
 
         debug(`Dispatching '${eventName}' to Socket ${socket.id} with`, result)
@@ -118,7 +120,7 @@ export async function runMethod(
 
     const ctx = createContext(service, method)
     const returnedCtx: HookContext = await (service as any)[method](...methodArgs, ctx)
-    const result = returnedCtx.dispatch || returnedCtx.result
+    const result = returnedCtx.dispatch !== undefined ? returnedCtx.dispatch : returnedCtx.result
 
     debug(`Returned successfully ${trace}`, result)
     callback(null, result)

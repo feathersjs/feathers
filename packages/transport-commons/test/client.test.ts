@@ -27,6 +27,64 @@ describe('client', () => {
     assert.ok(service.events)
   })
 
+  it('throws for .get, .update, .patch and .remove with undefined or empty string id', async () => {
+    try {
+      await service.get(undefined)
+      assert.ok(false, 'Should never get here')
+    } catch (e: any) {
+      assert.strictEqual(e.message, 'id for .get is required')
+    }
+
+    try {
+      await service.get('')
+      assert.ok(false, 'Should never get here')
+    } catch (e: any) {
+      assert.strictEqual(e.message, 'id for .get is required')
+    }
+
+    try {
+      await service.update(undefined, testData)
+      assert.ok(false, 'Should never get here')
+    } catch (e: any) {
+      assert.strictEqual(e.message, 'id for .update is required')
+    }
+
+    try {
+      await service.update('', testData)
+      assert.ok(false, 'Should never get here')
+    } catch (e: any) {
+      assert.strictEqual(e.message, 'id for .update is required')
+    }
+
+    try {
+      await service.patch(undefined, testData)
+      assert.ok(false, 'Should never get here')
+    } catch (e: any) {
+      assert.strictEqual(e.message, 'id for .patch is required')
+    }
+
+    try {
+      await service.patch('', testData)
+      assert.ok(false, 'Should never get here')
+    } catch (e: any) {
+      assert.strictEqual(e.message, 'id for .patch is required')
+    }
+
+    try {
+      await service.remove(undefined)
+      assert.ok(false, 'Should never get here')
+    } catch (e: any) {
+      assert.strictEqual(e.message, 'id for .remove is required')
+    }
+
+    try {
+      await service.remove('')
+      assert.ok(false, 'Should never get here')
+    } catch (e: any) {
+      assert.strictEqual(e.message, 'id for .remove is required')
+    }
+  })
+
   it('throws an error when the emitter does not have the method', () => {
     const clientService = new Service({
       name: 'todos',
@@ -128,6 +186,86 @@ describe('client', () => {
     })
   })
 
+  it('replace placeholder in service paths', async () => {
+    service = new Service({
+      events: ['created'],
+      name: ':slug/todos',
+      method: 'emit',
+      connection
+    }) as any
+
+    const idCb = (path: any, _id: any, _params: any, callback: DummyCallback) => callback(null, path)
+    const idDataCb = (path: any, _id: any, _data: any, _params: any, callback: DummyCallback) =>
+      callback(null, path)
+    const dataCb = (path: any, _data: any, _params: any, callback: DummyCallback) => {
+      callback(null, path)
+    }
+
+    connection.once('create', dataCb)
+    service.methods('customMethod')
+
+    let res = await service.create(testData, {
+      route: {
+        slug: 'mySlug'
+      }
+    })
+
+    assert.strictEqual(res, 'mySlug/todos')
+
+    connection.once('get', idCb)
+    res = await service.get(1, {
+      route: {
+        slug: 'mySlug'
+      }
+    })
+    assert.strictEqual(res, 'mySlug/todos')
+
+    connection.once('remove', idCb)
+    res = await service.remove(12, {
+      route: {
+        slug: 'mySlug'
+      }
+    })
+    assert.strictEqual(res, 'mySlug/todos')
+
+    connection.once('update', idDataCb)
+    res = await service.update(12, testData, {
+      route: {
+        slug: 'mySlug'
+      }
+    })
+    assert.strictEqual(res, 'mySlug/todos')
+
+    connection.once('patch', idDataCb)
+    res = await service.patch(12, testData, {
+      route: {
+        slug: 'mySlug'
+      }
+    })
+    assert.strictEqual(res, 'mySlug/todos')
+
+    connection.once('customMethod', dataCb)
+    res = await service.customMethod(
+      { message: 'test' },
+      {
+        route: {
+          slug: 'mySlug'
+        }
+      }
+    )
+    assert.strictEqual(res, 'mySlug/todos')
+
+    connection.once('find', (path: any, _params: any, callback: DummyCallback) => callback(null, path))
+
+    res = await service.find({
+      query: { test: true },
+      route: {
+        slug: 'mySlug'
+      }
+    })
+    assert.strictEqual(res, 'mySlug/todos')
+  })
+
   it('converts to feathers-errors (#19)', async () => {
     connection.once('create', (_path: any, _data: any, _params: any, callback: DummyCallback) =>
       callback(new NotAuthenticated('Test', { hi: 'me' }).toJSON())
@@ -207,5 +345,61 @@ describe('client', () => {
     })
 
     assert.strictEqual(client.off('test'), client)
+  })
+
+  it("handles socket.io's weird behavior with ackTimeout", async () => {
+    connection.flags = { timeout: 10000 }
+
+    const dataCb = (
+      _path: any,
+      data: any,
+      _params: any,
+      callback: (timeoutError: any, err: any, data?: any) => void
+    ) => {
+      data.created = true
+      callback(null, null, data)
+    }
+
+    const errorCb = (
+      _path: any,
+      _data: any,
+      _params: any,
+      callback: (timeoutError: any, err: any, _data?: any) => void
+    ) => {
+      callback(null, new Error(), null)
+    }
+
+    const timeoutErrorCb = (
+      _path: any,
+      _data: any,
+      _params: any,
+      callback: (timeoutError: any, err: any, _data?: any) => void
+    ) => {
+      callback(new Error(), null, null)
+    }
+
+    connection.once('create', dataCb)
+
+    let res = await service.create(testData)
+
+    assert.ok(res.created)
+
+    connection.once('create', errorCb)
+
+    try {
+      res = await service.create(testData)
+      assert.fail('should not reach')
+    } catch (e) {
+      assert.ok(e instanceof Error)
+    }
+
+    connection.once('create', timeoutErrorCb)
+
+    try {
+      res = await service.create(testData)
+      assert.fail('should not reach')
+    } catch (e) {
+      assert.ok(e instanceof Error)
+    }
   })
 })

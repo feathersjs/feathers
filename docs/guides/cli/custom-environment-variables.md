@@ -19,7 +19,7 @@ This sets `app.get('port')` using the `PORT` environment variable (if it is avai
 
 <BlockQuote type="tip">
 
-See the [node-config custom envrionment variable](https://github.com/node-config/node-config/wiki/Environment-Variables#custom-environment-variables) documentation for more information.
+See the [node-config custom environment variable](https://github.com/node-config/node-config/wiki/Environment-Variables#custom-environment-variables) documentation for more information.
 
 </BlockQuote>
 
@@ -37,6 +37,10 @@ And update `src/app.ts` as follows:
 // dotenv replaces all environmental variables from ~/.env in ~/config/custom-environment-variables.json
 import * as dotenv from 'dotenv'
 dotenv.config()
+
+// or for ES6
+
+import 'dotenv/config';
 
 import configuration from '@feathersjs/configuration'
 ```
