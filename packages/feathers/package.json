@@ -16,6 +16,7 @@
     "API"
   ],
   "type": "module",
+  "sideEffects": false,
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "exports": {
@@ -70,6 +71,8 @@
     "LICENSE",
     "README.md",
     "src/**",
+    "!src/**/*.test.ts",
+    "!src/**/*.bench.ts",
     "lib/**"
   ],
   "scripts": {
