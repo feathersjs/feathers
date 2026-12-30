@@ -186,6 +186,37 @@ describe('Feathers MongoDB Service', () => {
   })
 
   describe('Service utility functions', () => {
+    describe('getProjection', () => {
+      it('validates inclusion and exclusion values', () => {
+        const service = app.service('people')
+
+        assert.deepStrictEqual(service.getProjection({ name: 1, age: 0 }), {
+          name: 1,
+          age: 0,
+          _id: 1
+        })
+        assert.deepStrictEqual(service.getProjection({ name: '1', age: '0' }), {
+          name: 1,
+          age: 0,
+          _id: 1
+        })
+      })
+
+      it('rejects expression values', () => {
+        const service = app.service('people')
+
+        for (const value of ['$password', '$$ROOT', { $concat: ['$email', '$password'] }]) {
+          assert.throws(
+            () => service.getProjection({ email: value }),
+            {
+              name: 'BadRequest',
+              message: 'Invalid $select value for email'
+            }
+          )
+        }
+      })
+    })
+
     describe('getObjectId', () => {
       it('returns an ObjectID instance for a valid ID', () => {
         const id = new ObjectId()

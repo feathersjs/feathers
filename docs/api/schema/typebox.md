@@ -131,7 +131,7 @@ That allows `{ text: { $like: 'Hello%' } }` and `{ text: { $regex: 'feathers', $
 
 `$ne: null` and `{ userId: null }` are allowed when the **query** property type includes `null` (for example `Type.Union([Type.Number(), Type.Null()])` or `Type.Union([ObjectIdSchema(), Type.Null()])`). That is a field type, not a new operator. Do not change the create/patch data schema unless you also want to store nulls.
 
-Mongo `$meta` / `$slice` in object `$select` or `$sort` are not part of the common syntax. On the adapter sanitizer path, list them on the existing service `operators` option if you need them. `querySyntax` `$select` remains a string array.
+Mongo `$meta` / `$slice` in object `$sort` are not part of the common syntax. On the adapter sanitizer path, list them on the existing service `operators` option if you need them. Object `$select` only accepts inclusion and exclusion values (`0`, `1`, `true`, `false`); `querySyntax` `$select` remains a string array.
 
 To allow additional query properties outside of the query syntax use the intersection type:
 
