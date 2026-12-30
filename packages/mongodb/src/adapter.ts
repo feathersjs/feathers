@@ -200,7 +200,7 @@ export class MongoDbAdapter<
     return pipeline
   }
 
-  getProjection(select?: string[] | { [key: string]: number }) {
+  getProjection(select?: string[] | { [key: string]: unknown }) {
     if (!select) {
       return undefined
     }
@@ -218,14 +218,26 @@ export class MongoDbAdapter<
       )
     }
 
-    if (!select[this.id]) {
+    const projection: { [key: string]: number } = {}
+
+    for (const [key, value] of Object.entries(select)) {
+      const normalized = typeof value === 'string' ? Number(value) : value
+
+      if (normalized !== 0 && normalized !== 1 && normalized !== true && normalized !== false) {
+        throw new BadRequest(`Invalid $select value for ${key}`)
+      }
+
+      projection[key] = normalized ? 1 : 0
+    }
+
+    if (!projection[this.id]) {
       return {
-        ...select,
+        ...projection,
         [this.id]: 1
       }
     }
 
-    return select
+    return projection
   }
 
   normalizeId<D>(id: NullableAdapterId, data: D): D {
