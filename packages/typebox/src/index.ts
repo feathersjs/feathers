@@ -131,6 +131,7 @@ type QueryProperty<T extends TSchema, X extends { [key: string]: TSchema }> = Re
  *
  * @param definition The properties to create the Feathers query syntax schema for
  * @param extensions Additional properties to add to a property query
+ * @param options Options for the TypeBox object schema
  * @returns The Feathers query syntax schema
  */
 export const queryProperties = <
@@ -138,7 +139,8 @@ export const queryProperties = <
   X extends { [K in keyof T['properties']]?: { [key: string]: TSchema } }
 >(
   definition: T,
-  extensions: X = {} as X
+  extensions: X = {} as X,
+  options: ObjectOptions = { additionalProperties: false }
 ) => {
   const properties = Object.keys(definition.properties).reduce(
     (res, key) => {
@@ -152,7 +154,9 @@ export const queryProperties = <
     {} as { [K in keyof T['properties']]: QueryProperty<T['properties'][K], X[K]> }
   )
 
-  return Type.Optional(Type.Object(properties, { additionalProperties: false }))
+  return Type.Optional(
+    Type.Object(properties, { additionalProperties: options.additionalProperties ?? false })
+  )
 }
 
 /**
@@ -172,10 +176,14 @@ export const querySyntax = <
   extensions: X = {} as X,
   options: ObjectOptions = { additionalProperties: false }
 ) => {
-  const propertySchema = queryProperties(type, extensions)
+  const queryOptions = { additionalProperties: false, ...options }
+  const propertySchema = queryProperties(type, extensions, queryOptions)
   const $or = Type.Array(propertySchema)
   const $and = Type.Array(
-    Type.Object({ ...propertySchema.properties, $or: Type.Optional($or) }, { additionalProperties: false })
+    Type.Object(
+      { ...propertySchema.properties, $or: Type.Optional($or) },
+      { additionalProperties: queryOptions.additionalProperties }
+    )
   )
 
   return Type.Intersect(
@@ -195,7 +203,7 @@ export const querySyntax = <
       ),
       propertySchema
     ],
-    options
+    queryOptions
   )
 }
 

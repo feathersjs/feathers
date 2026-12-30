@@ -20,10 +20,24 @@ import {
   AdapterServiceOptions,
   PaginationOptions,
   AdapterQuery,
-  getLimit
+  getLimit,
+  isPlainObject
 } from '@feathersjs/adapter-commons'
 import { Id, Paginated } from '@feathersjs/feathers'
 import { errorHandler } from './error-handler'
+
+// `$where` runs JavaScript, so it is never allowed, whatever the `operators` option says
+const hasWhere = (query: unknown): boolean => {
+  if (Array.isArray(query)) {
+    return query.some(hasWhere)
+  }
+
+  if (!isPlainObject(query)) {
+    return false
+  }
+
+  return Object.keys(query).some((key) => key === '$where' || hasWhere((query as any)[key]))
+}
 
 export interface MongoDBAdapterOptions extends AdapterServiceOptions {
   Model: Collection | Promise<Collection>
@@ -89,8 +103,20 @@ export class MongoDbAdapter<
 
   filterQuery(id: NullableAdapterId, params: ServiceParams) {
     const options = this.getOptions(params)
+
+    if (hasWhere(params.query)) {
+      throw new BadRequest('Invalid query parameter $where')
+    }
+
     const { $select, $sort, $limit: _limit, $skip = 0, ...query } = (params.query || {}) as AdapterQuery
     const $limit = getLimit(_limit, options.paginate)
+
+    for (const key of ['$and', '$or']) {
+      if (key in query && !Array.isArray(query[key])) {
+        throw new BadRequest(`${key} must be an array`)
+      }
+    }
+
     if (id !== null) {
       if (typeof id !== 'string' && typeof id !== 'number' && !(id instanceof ObjectId)) {
         throw new BadRequest(`Invalid id '${JSON.stringify(id)}'`)

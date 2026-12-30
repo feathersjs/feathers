@@ -6,7 +6,14 @@ import { errors } from '@feathersjs/errors'
 import { Ajv, getValidator, querySyntax, hooks } from '@feathersjs/schema'
 
 import connection from './connection'
-import { ERROR, KnexAdapterParams, KnexService, transaction } from '../src/index'
+import {
+  ERROR,
+  KnexAdapter,
+  KnexAdapterParams,
+  KnexService,
+  supportsReturning,
+  transaction
+} from '../src/index'
 import { AdapterQuery } from '@feathersjs/adapter-commons/lib'
 
 const testSuite = adapterTests([
@@ -208,6 +215,12 @@ const people = new KnexService({
   events: ['testing']
 })
 
+// Not registered with the app, so no schema hooks run before the adapter
+const rawPeople = new KnexService<Person>({
+  Model: db,
+  name: 'people'
+})
+
 const peopleId = new KnexService({
   Model: db,
   id: 'customid',
@@ -234,6 +247,62 @@ const peopleExtendedOps = new KnexService({
     $neq: '<>', // Not equal (alternative syntax)
     $startsWith: 'like' // Same as $like but with a different name
   }
+})
+
+describe('returning clause support', () => {
+  const client = (driverName: string, config: any = {}) => ({ driverName, config }) as unknown as Knex.Client
+
+  const createStubAdapter = (config: any) => {
+    const calls: string[][] = []
+    // Minimal stand-in for a knex instance: callable (like `knex('table')`) with
+    // the client information and an `insert` that records the returning argument
+    const Model: any = () => Model
+
+    Model.client = { driverName: 'node-firebird-driver-native', config }
+    Model.insert = (_data: any, returning: string[]) => {
+      calls.push(returning)
+
+      return Promise.resolve(returning.length > 0 ? [{ id: 42 }] : [1])
+    }
+
+    const service = new KnexAdapter<any>({ Model, name: 'people', id: 'id' })
+
+    service._get = async (id: any) => ({ id, name: 'Dave' })
+
+    return { service, calls }
+  }
+
+  it('uses the default list of clients when the returning option is not set', () => {
+    assert.strictEqual(supportsReturning(client('postgresql')), true)
+    assert.strictEqual(supportsReturning(client('oracledb')), true)
+    assert.strictEqual(supportsReturning(client('sqlite3')), true)
+    assert.strictEqual(supportsReturning(client('node-firebird-driver-native')), false)
+  })
+
+  it('can be enabled for a client that is not in the default list', () => {
+    assert.strictEqual(supportsReturning(client('node-firebird-driver-native', { returning: true })), true)
+  })
+
+  it('falls back to the default list when the returning option is falsy', () => {
+    assert.strictEqual(supportsReturning(client('node-firebird-driver-native', { returning: false })), false)
+    assert.strictEqual(supportsReturning(client('postgresql', { returning: false })), true)
+  })
+
+  it('passes the id to insert when the returning option is enabled', async () => {
+    const { service, calls } = createStubAdapter({ returning: true })
+    const created = await service._create({ name: 'Dave' })
+
+    assert.deepStrictEqual(calls, [['id']])
+    assert.strictEqual(created.id, 42)
+  })
+
+  it('does not pass the id to insert when it is not supported or enabled', async () => {
+    const { service, calls } = createStubAdapter({})
+    const created = await service._create({ name: 'Dave' })
+
+    assert.deepStrictEqual(calls, [[]])
+    assert.strictEqual(created.id, 1)
+  })
 })
 
 describe('Feathers Knex Service', () => {
@@ -463,6 +532,90 @@ describe('Feathers Knex Service', () => {
       const dave = await peopleService.get(daves[0].id, { knex })
 
       assert.deepStrictEqual(dave, daves[0])
+    })
+
+    it('update works when it changes a property from the query', async () => {
+      const updated = await peopleService.update(
+        daves[1].id,
+        { name: 'Dave', age: 33 },
+        { query: { age: 32, $select: ['age'] } }
+      )
+
+      assert.deepStrictEqual(updated, { id: daves[1].id, age: 33 })
+    })
+
+    it('get rejects a null id instead of returning a queried record', async () => {
+      await assert.rejects(
+        () => peopleService.get(null as any, { query: { name: 'Dave' } }),
+        (error: any) => error.name === 'BadRequest' && error.message === "Invalid id 'null'"
+      )
+      await assert.rejects(
+        () => peopleService.get(null as any, { query: { $limit: 1, $skip: 1 } }),
+        (error: any) => error.name === 'BadRequest'
+      )
+    })
+
+    it('rejects object and array ids', async () => {
+      for (const id of [{ $ne: 0 }, [daves[1].id]] as any[]) {
+        await assert.rejects(
+          () => peopleService.get(id),
+          (error: any) => error.name === 'BadRequest'
+        )
+        await assert.rejects(
+          () => peopleService.patch(id, { name: 'Changed' }),
+          (error: any) => error.name === 'BadRequest'
+        )
+        await assert.rejects(
+          () => peopleService.remove(id),
+          (error: any) => error.name === 'BadRequest'
+        )
+      }
+
+      const data = await peopleService.find({ paginate: false, query: { name: 'Changed' } })
+
+      assert.strictEqual(data.length, 0)
+    })
+
+    it('validates operators inside $and', async () => {
+      await assert.rejects(
+        () =>
+          rawPeople.find({
+            paginate: false,
+            query: { $and: [{ name: { $where: 'Dave' } }] } as any
+          }),
+        (error: any) => error.name === 'BadRequest' && error.message === 'Invalid query parameter $where'
+      )
+    })
+
+    it('rejects $and and $or that are not arrays', async () => {
+      for (const query of [{ $and: { name: 'Dave' } }, { $or: { name: 'Dave' } }] as any[]) {
+        await assert.rejects(
+          () => rawPeople.find({ paginate: false, query }),
+          (error: any) => error.name === 'BadRequest'
+        )
+      }
+    })
+
+    it('still supports nested $and', async () => {
+      const data: any = await rawPeople.find({
+        paginate: false,
+        query: {
+          $and: [{ $and: [{ name: 'Dave' }, { age: 32 }] }, { $or: [{ $and: [{ name: 'Dave' }] }] }]
+        } as any
+      })
+
+      assert.strictEqual(data.length, 1)
+      assert.strictEqual(data[0].name, 'Dave')
+    })
+
+    it('does not treat inherited object keys as operators', async () => {
+      const data: any = await rawPeople.find({
+        paginate: false,
+        query: { name: { constructor: 'Dave', toString: 'Dave' } } as any
+      })
+
+      assert.strictEqual(data.length, 1)
+      assert.strictEqual(data[0].name, 'Dave')
     })
   })
 

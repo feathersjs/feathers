@@ -353,6 +353,21 @@ describe('@feathersjs/schema/resolver', () => {
           className: 'bad-request'
         }
       }
+  it('explains when there is no data to resolve properties on', async () => {
+    const userResolver = resolve<User, typeof context>({ name: (value) => value })
+
+    await assert.rejects(userResolver.resolve(null, context), {
+      name: 'TypeError',
+      message: 'Cannot resolve properties of null. Pass an object to the resolver.'
+    })
+  })
+
+  it('identifies a missing converter result when selecting properties', async () => {
+    const userResolver = resolve<User, typeof context>({}, { converter: () => undefined })
+
+    await assert.rejects(userResolver.resolve({}, context, { properties: ['name'] }), {
+      name: 'TypeError',
+      message: 'Cannot resolve properties of undefined. Return an object from the resolver converter.'
     })
   })
 

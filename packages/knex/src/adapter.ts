@@ -1,6 +1,12 @@
 import { Id, NullableId, Paginated, Query } from '@feathersjs/feathers'
 import { _ } from '@feathersjs/commons'
-import { AdapterBase, PaginationOptions, AdapterQuery, getLimit } from '@feathersjs/adapter-commons'
+import {
+  AdapterBase,
+  PaginationOptions,
+  AdapterQuery,
+  getLimit,
+  isPlainObject
+} from '@feathersjs/adapter-commons'
 import { BadRequest, MethodNotAllowed, NotFound } from '@feathersjs/errors'
 import { Knex } from 'knex'
 
@@ -26,6 +32,25 @@ const OPERATORS = {
 
 const RETURNING_CLIENTS = ['postgresql', 'pg', 'oracledb', 'mssql', 'sqlite3']
 
+type ReturningConfig = {
+  returning?: boolean
+}
+
+/**
+ * Returns whether the database client supports the `RETURNING` clause on inserts.
+ *
+ * The `returning` option in the knex configuration can be used to enable it for
+ * clients that support it but are not in the default list (e.g. Firebird via
+ * `knex-firebird-dialect`). If it is not set or falsy, the default list of
+ * clients is used.
+ */
+export const supportsReturning = (client: Knex.Client) => {
+  const { returning } = (client.config || {}) as ReturningConfig
+
+  return Boolean(returning) || RETURNING_CLIENTS.includes(client.driverName)
+}
+const hasOwn = (obj: object, key: string) => Object.prototype.hasOwnProperty.call(obj, key)
+
 export class KnexAdapter<
   Result,
   Data = Partial<Result>,
@@ -46,13 +71,10 @@ export class KnexAdapter<
     super({
       id: 'id',
       ...options,
-      filters: {
-        ...options.filters,
-        $and: (value: any) => value
-      },
       operators: [
         ...(options.operators || []),
         ...Object.keys(options.extendedOperators || {}),
+        '$and',
         '$like',
         '$notlike',
         '$ilike'
@@ -80,10 +102,14 @@ export class KnexAdapter<
     if (params && params.transaction && params.transaction.trx) {
       const { trx } = params.transaction
       // debug('ran %s with transaction %s', fullName, id)
-      return schema ? (trx.withSchema(schema).table(name) as Knex.QueryBuilder) : trx(name)
+      return schema
+        ? (trx.withSchema(schema).table(name, tableOptions) as Knex.QueryBuilder)
+        : trx(name, tableOptions)
     }
 
-    return schema ? (Model.withSchema(schema).table(name) as Knex.QueryBuilder) : Model(name, tableOptions)
+    return schema
+      ? (Model.withSchema(schema).table(name, tableOptions) as Knex.QueryBuilder)
+      : Model(name, tableOptions)
   }
 
   knexify(knexQuery: Knex.QueryBuilder, query: Query = {}, parentKey?: string): Knex.QueryBuilder {
@@ -97,12 +123,16 @@ export class KnexAdapter<
     return Object.keys(query || {}).reduce((currentQuery, key) => {
       const value = query[key]
 
+      if ((key === '$or' || key === '$and') && !Array.isArray(value)) {
+        throw new BadRequest(`${key} must be an array`)
+      }
+
       if (_.isObject(value) && !(value instanceof Date)) {
         return knexify(currentQuery, value, key)
       }
 
       const column = parentKey || key
-      const method = METHODS[key as keyof typeof METHODS]
+      const method = hasOwn(METHODS, key) ? METHODS[key as keyof typeof METHODS] : undefined
 
       if (method) {
         if (key === '$or' || key === '$and') {
@@ -121,7 +151,7 @@ export class KnexAdapter<
         return (currentQuery as any)[method](column, value)
       }
 
-      const operator = operatorsMap[key as keyof typeof operatorsMap] || '='
+      const operator = hasOwn(operatorsMap, key) ? operatorsMap[key as keyof typeof operatorsMap] : '='
 
       return operator === '='
         ? currentQuery.where(column, value)
@@ -215,6 +245,10 @@ export class KnexAdapter<
   }
 
   async _findOrGet(id: NullableId, params?: ServiceParams) {
+    if (Array.isArray(id) || isPlainObject(id)) {
+      throw new BadRequest(`Invalid id '${JSON.stringify(id)}'`)
+    }
+
     if (id !== null) {
       const { name, id: idField } = this.getOptions(params)
       const builder = params.knex ? params.knex.clone() : this.createQuery(params)
@@ -230,6 +264,10 @@ export class KnexAdapter<
   }
 
   async _get(id: Id, params: ServiceParams = {} as ServiceParams): Promise<Result> {
+    if (id === null) {
+      throw new BadRequest(`Invalid id '${JSON.stringify(id)}'`)
+    }
+
     const data = await this._findOrGet(id, params)
 
     if (data.length !== 1) {
@@ -253,7 +291,7 @@ export class KnexAdapter<
     }
 
     const { client } = this.db(params)
-    const returning = RETURNING_CLIENTS.includes(client.driverName) ? [this.id] : []
+    const returning = supportsReturning(client) ? [this.id] : []
     const rows: any = await this.db(params)
       .insert(data, returning, { includeTriggerModifications: true })
       .catch(errorHandler)
@@ -340,7 +378,11 @@ export class KnexAdapter<
       .where(this.id, id)
       .catch(errorHandler)
 
-    return this._get(id, params)
+    // The new data may no longer match the original query
+    return this._get(id, {
+      ...params,
+      query: _.pick(params?.query || {}, '$select')
+    })
   }
 
   async _remove(id: null, params?: ServiceParams): Promise<Result[]>

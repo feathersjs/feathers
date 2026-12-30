@@ -60,7 +60,7 @@ const setSessionAuthentication = (req, res, next) => {
 
 module.exports = function (app) {
   // Initialize Express-session - might have to be configured
-  // with a persisten storage adapter (like Redis)
+  // with a persistent storage adapter (like Redis)
   app.use(session({
     secret: 'session-secret',
     saveUninitialized: false,

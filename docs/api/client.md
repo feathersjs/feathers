@@ -62,14 +62,14 @@ messageService.create({
 React Native usage is the same as for the [Node client](#node). Install the required packages into your [React Native](https://facebook.github.io/react-native/) project.
 
 ```bash
-npm install @feathersjs/feathers @feathersjs/socketio-client socket.io-client
+npm install @feathersjs/feathers @feathersjs/socketio-client @feathersjs/authentication-client socket.io-client @react-native-async-storage/async-storage
 ```
 
 Then in the main application file:
 
 ```ts
 import io from 'socket.io-client'
-import { AsyncStorage } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { feathers } from '@feathersjs/feathers'
 import socketio from '@feathersjs/socketio-client'
 import authentication from '@feathersjs/authentication-client'
@@ -145,7 +145,7 @@ npm install @feathersjs/client --save
 
 <BlockQuote type="danger" label="Important">
 
-If you are using a module loader like Webpack, Parcel etc., create-react-app and in React Native and Node you **should not use** `@feathersjs/client`. Use the individual client modules instead. This will give you the most modern builds and reduce bundle size and build/load time. See the [REST client](./client/rest.md) and [Socket.io client](./client/socketio.md) chapters for invidual module use.
+If you are using a module loader like Webpack, Parcel etc., create-react-app and in React Native and Node you **should not use** `@feathersjs/client`. Use the individual client modules instead. This will give you the most modern builds and reduce bundle size and build/load time. See the [REST client](./client/rest.md) and [Socket.io client](./client/socketio.md) chapters for individual module use.
 
 </BlockQuote>
 

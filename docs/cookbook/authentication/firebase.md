@@ -9,7 +9,7 @@ outline: deep
 Since Firebase does not provide a UI for us to redirect to, we use flow #2 outlined in [OAuth Flow](../../api/authentication/oauth.html#flow).
 
 
-## Authentation Setup
+## Authentication Setup
 
 Update `config/default.json`:
 

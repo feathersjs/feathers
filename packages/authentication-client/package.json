@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/authentication-client",
   "description": "The authentication plugin for feathers-client",
-  "version": "5.0.56",
+  "version": "5.0.57",
   "homepage": "https://feathersjs.com",
   "main": "lib/",
   "types": "lib/",
@@ -53,18 +53,18 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/authentication": "^5.0.56",
-    "@feathersjs/commons": "^5.0.56",
-    "@feathersjs/errors": "^5.0.56",
-    "@feathersjs/feathers": "^5.0.56"
+    "@feathersjs/authentication": "^5.0.57",
+    "@feathersjs/commons": "^5.0.57",
+    "@feathersjs/errors": "^5.0.57",
+    "@feathersjs/feathers": "^5.0.57"
   },
   "devDependencies": {
-    "@feathersjs/authentication-local": "^5.0.56",
-    "@feathersjs/express": "^5.0.56",
-    "@feathersjs/memory": "^5.0.56",
-    "@feathersjs/rest-client": "^5.0.56",
-    "@feathersjs/socketio": "^5.0.56",
-    "@feathersjs/socketio-client": "^5.0.56",
+    "@feathersjs/authentication-local": "^5.0.57",
+    "@feathersjs/express": "^5.0.57",
+    "@feathersjs/memory": "^5.0.57",
+    "@feathersjs/rest-client": "^5.0.57",
+    "@feathersjs/socketio": "^5.0.57",
+    "@feathersjs/socketio-client": "^5.0.57",
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",
     "axios": "^1.22.0",
