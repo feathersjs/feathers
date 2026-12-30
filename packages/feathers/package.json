@@ -22,7 +22,7 @@
   "exports": {
     ".": "./lib/index.js",
     "./hooks": "./lib/hooks/index.js",
-    "./commons": "./lib/commons.js",
+    "./commons": "./lib/commons/index.js",
     "./errors": "./lib/errors.js",
     "./client": "./lib/client/index.js",
     "./http": "./lib/http/index.js",
@@ -37,7 +37,7 @@
         "./lib/hooks/index.d.ts"
       ],
       "commons": [
-        "./lib/commons.d.ts"
+        "./lib/commons/index.d.ts"
       ],
       "client": [
         "./lib/client/index.d.ts"
