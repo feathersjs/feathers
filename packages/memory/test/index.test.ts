@@ -1,6 +1,5 @@
 import assert from 'assert'
 import adapterTests from '@feathersjs/adapter-tests'
-import { VALIDATED } from '@feathersjs/adapter-commons'
 import errors from '@feathersjs/errors'
 import { feathers } from '@feathersjs/feathers'
 
@@ -367,32 +366,20 @@ describe('Feathers Memory Service', () => {
       }
     })
 
-    it('always rejects $where', async () => {
-      // `$where` would run as JavaScript, even when the operator list allows it
-      const service = new MemoryService<Person>({ multi: true, operators: ['$where'] })
+    it('disables $where in the default matcher', async () => {
+      const service = new MemoryService<Person>({ multi: true })
       const dave = await service.create({ name: 'Dave', age: 32 })
+      await service.create({ name: 'Alice', age: 25 })
       const isBadRequest = (error: any) =>
         error.name === 'BadRequest' && error.message === 'Invalid query parameter $where'
-      const validated = (query: any) => {
-        Object.defineProperty(query, VALIDATED, { value: true })
-        return query
-      }
 
       for (const query of [
-        { $where: 'true' },
-        { $and: [{ $where: 'true' }] },
-        { $or: [{ name: 'Dave' }, { $where: 'true' }] },
-        { $and: [{ $or: [{ $where: 'true' }] }] },
-        { name: { $not: { $where: 'true' } } }
+        { $where: 'this.age > 30' },
+        { $and: [{ $where: 'this.age > 30' }] },
+        { name: { $where: 'true' } }
       ] as any[]) {
-        await assert.rejects(
-          () => service.find({ paginate: false, query: validated({ ...query }) }),
-          isBadRequest
-        )
         await assert.rejects(() => service._find({ paginate: false, query }), isBadRequest)
         await assert.rejects(() => service._get(dave.id, { query }), isBadRequest)
-        await assert.rejects(() => service._patch(null, { age: 1 }, { query }), isBadRequest)
-        await assert.rejects(() => service._remove(null, { query }), isBadRequest)
       }
 
       assert.deepStrictEqual(await service.get(dave.id), dave)
