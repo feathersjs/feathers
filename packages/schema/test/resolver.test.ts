@@ -353,6 +353,9 @@ describe('@feathersjs/schema/resolver', () => {
           className: 'bad-request'
         }
       }
+    })
+  })
+  
   it('explains when there is no data to resolve properties on', async () => {
     const userResolver = resolve<User, typeof context>({ name: (value) => value })
 
