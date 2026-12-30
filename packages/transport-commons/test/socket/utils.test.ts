@@ -182,6 +182,25 @@ describe('socket commons utils', () => {
         dispatcher('testing', dummyChannel, dummyHook, data2)
       })
 
+      it('dispatches the matching dispatch entry for array hook events', (done) => {
+        const data1 = { message: 'First message', secret: 'one' }
+        const data2 = { message: 'Second message', secret: 'two' }
+
+        dummyHook.result = [data1, data2]
+        dummyHook.dispatch = [{ message: 'First message' }, { message: 'Second message' }]
+
+        dummySocket.once('testing', (data) => {
+          assert.deepStrictEqual(data, { message: 'First message' })
+          dummySocket.once('testing', (result) => {
+            assert.deepStrictEqual(result, { message: 'Second message' })
+            done()
+          })
+        })
+
+        dispatcher('testing', dummyChannel, dummyHook, data1)
+        dispatcher('testing', dummyChannel, dummyHook, data2)
+      })
+
       it('dispatches arrays properly for custom events', (done) => {
         const result = [{ message: 'First' }, { message: 'Second' }]
 
