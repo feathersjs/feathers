@@ -296,4 +296,152 @@ describe('`error` hooks', () => {
       message: 'Error in service1 before hook'
     })
   })
+
+  describe('errors in `all` hooks (#3181)', () => {
+    const getApp = (hookType?: 'before' | 'after') => {
+      const order: string[] = []
+      const app = feathers().use('/dummy', {
+        async get(id: any) {
+          order.push('method')
+          return { id }
+        },
+        async create(data: any) {
+          return data
+        }
+      })
+      const throwError = () => {
+        throw new Error('From all hook')
+      }
+
+      if (hookType) {
+        app.service('dummy').hooks({ [hookType]: { all: [throwError] } })
+      }
+
+      return { app, order, throwError, service: app.service('dummy') }
+    }
+
+    it('runs method error hooks before `all` error hooks when a `before.all` hook throws', async () => {
+      const { service, order } = getApp('before')
+
+      service.hooks({
+        before: {
+          get: () => {
+            order.push('before get')
+          }
+        },
+        error: {
+          all: [
+            (context) => {
+              order.push(`error all: ${context.error.message}`)
+            }
+          ],
+          get: [
+            (context) => {
+              assert.strictEqual(context.type, 'error')
+              assert.strictEqual(context.original.type, 'before')
+              order.push(`error get: ${context.error.message}`)
+            }
+          ],
+          create: [
+            () => {
+              order.push('error create')
+            }
+          ]
+        }
+      })
+
+      await assert.rejects(() => service.get('test'), { message: 'From all hook' })
+      assert.deepStrictEqual(order, ['error get: From all hook', 'error all: From all hook'])
+    })
+
+    it('runs each error hook once when an `after.all` hook throws', async () => {
+      const { service, order } = getApp('after')
+
+      service.hooks({
+        error: {
+          all: () => {
+            order.push('error all')
+          },
+          get: () => {
+            order.push('error get')
+          }
+        }
+      })
+
+      await assert.rejects(() => service.get('test'), { message: 'From all hook' })
+      assert.deepStrictEqual(order, ['method', 'error get', 'error all'])
+    })
+
+    it('does not run `all` error hooks when a method error hook sets the result', async () => {
+      const { service, order } = getApp('before')
+
+      service.hooks({
+        error: {
+          all: () => {
+            order.push('error all')
+          },
+          get: (context) => {
+            context.result = { id: 'recovered' }
+          }
+        }
+      })
+
+      assert.deepStrictEqual(await service.get('test'), { id: 'recovered' })
+      assert.deepStrictEqual(order, [])
+    })
+
+    it('passes an error changed or thrown by a method error hook to `all` error hooks', async () => {
+      const { service, order } = getApp('before')
+
+      service.hooks({
+        error: {
+          all: (context) => {
+            order.push(context.error.message)
+          },
+          get: () => {
+            throw new Error('From error hook')
+          }
+        }
+      })
+
+      await assert.rejects(() => service.get('test'), { message: 'From error hook' })
+      assert.deepStrictEqual(order, ['From error hook'])
+    })
+
+    it('runs method error hooks registered in separate calls once and in order', async () => {
+      const { service, order } = getApp()
+
+      service.hooks({ error: { get: () => void order.push('first') } })
+      service.hooks({
+        before: {
+          all: () => {
+            throw new Error('From all hook')
+          }
+        }
+      })
+      service.hooks({ error: { get: () => void order.push('second') } })
+
+      await assert.rejects(() => service.get('test'), { message: 'From all hook' })
+      assert.deepStrictEqual(order, ['first', 'second'])
+    })
+
+    it('runs application method error hooks when an application `before.all` hook throws', async () => {
+      const { app, service, order, throwError } = getApp()
+
+      app.hooks({
+        before: { all: [throwError] },
+        error: {
+          all: () => {
+            order.push('app error all')
+          },
+          get: () => {
+            order.push('app error get')
+          }
+        }
+      })
+
+      await assert.rejects(() => service.get('test'), { message: 'From all hook' })
+      assert.deepStrictEqual(order, ['app error get', 'app error all'])
+    })
+  })
 })

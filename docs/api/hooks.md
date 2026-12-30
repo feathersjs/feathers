@@ -109,7 +109,7 @@ The hook flow can be affected as follows.
 
 ### Throwing an error
 
-When an error is thrown (or the promise is rejected), all subsequent hooks - and the service method call if it didn't run already - will be skipped and only the error hooks will run.
+When an error is thrown (or the promise is rejected), all subsequent hooks - and the service method call if it didn't run already - will be skipped and only the error hooks will run. Method specific `error` hooks run first, followed by the `error.all` hooks, no matter if the error comes from a `before` or `after` hook (registered for `all` or a specific method) or the service method.
 
 The following example throws an error when the text for creating a new message is empty. You can also create very similar hooks to use your Node validation library of choice.
 

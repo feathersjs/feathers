@@ -28,6 +28,7 @@ type HookStore = {
   error: { [method: string]: HookFunction[] }
   collected: { [method: string]: AroundHookFunction[] }
   collectedAll: { before?: AroundHookFunction[]; after?: AroundHookFunction[] }
+  collectedError: { [method: string]: AroundHookFunction[] }
 }
 
 type HookEnabled = { __hooks: HookStore }
@@ -56,11 +57,13 @@ export function convertHookData(input: any) {
 }
 
 export function collectHooks(target: HookEnabled, method: string) {
-  const { collected, collectedAll, around } = target.__hooks
+  const { collected, collectedAll, collectedError, around } = target.__hooks
 
   return [
     ...(around.all || []),
     ...(around[method] || []),
+    ...(collectedError.all || []),
+    ...(collectedError[method] || []),
     ...(collectedAll.before || []),
     ...(collected[method] || []),
     ...(collectedAll.after || [])
@@ -75,7 +78,8 @@ export function enableHooks(object: any) {
     after: {},
     error: {},
     collected: {},
-    collectedAll: {}
+    collectedAll: {},
+    collectedError: {}
   }
 
   Object.defineProperty(object, '__hooks', {
@@ -104,11 +108,15 @@ export function enableHooks(object: any) {
 
         storeHooks.push(...mapHooks)
 
+        // Error hooks are collected separately so that they also run for errors in `before.all` hooks
+        if (store.error[method]) {
+          store.collectedError[method] = [collect({ error: store.error[method] })]
+        }
+
         if (method === 'all') {
-          if (store.before[method] || store.error[method]) {
+          if (store.before[method]) {
             const beforeAll = collect({
-              before: store.before[method] || [],
-              error: store.error[method] || []
+              before: store.before[method] || []
             })
             store.collectedAll.before = [beforeAll]
           }
@@ -120,11 +128,10 @@ export function enableHooks(object: any) {
             store.collectedAll.after = [afterAll]
           }
         } else {
-          if (store.before[method] || store.after[method] || store.error[method]) {
+          if (store.before[method] || store.after[method]) {
             const collected = collect({
               before: store.before[method] || [],
-              after: store.after[method] || [],
-              error: store.error[method] || []
+              after: store.after[method] || []
             })
 
             store.collected[method] = [collected]
