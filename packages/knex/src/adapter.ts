@@ -85,10 +85,14 @@ export class KnexAdapter<
     if (params && params.transaction && params.transaction.trx) {
       const { trx } = params.transaction
       // debug('ran %s with transaction %s', fullName, id)
-      return schema ? (trx.withSchema(schema).table(name) as Knex.QueryBuilder) : trx(name)
+      return schema
+        ? (trx.withSchema(schema).table(name, tableOptions) as Knex.QueryBuilder)
+        : trx(name, tableOptions)
     }
 
-    return schema ? (Model.withSchema(schema).table(name) as Knex.QueryBuilder) : Model(name, tableOptions)
+    return schema
+      ? (Model.withSchema(schema).table(name, tableOptions) as Knex.QueryBuilder)
+      : Model(name, tableOptions)
   }
 
   knexify(knexQuery: Knex.QueryBuilder, query: Query = {}, parentKey?: string): Knex.QueryBuilder {
@@ -357,7 +361,11 @@ export class KnexAdapter<
       .where(this.id, id)
       .catch(errorHandler)
 
-    return this._get(id, params)
+    // The new data may no longer match the original query
+    return this._get(id, {
+      ...params,
+      query: _.pick(params?.query || {}, '$select')
+    })
   }
 
   async _remove(id: null, params?: ServiceParams): Promise<Result[]>

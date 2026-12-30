@@ -194,4 +194,34 @@ describe('@feathersjs/schema/json-schema', () => {
     assert.equal(validator({ $sort: { something: 1 } }), false)
     assert.equal(validator(JSON.parse('{"$sort": {"__proto__": 1}}')), false)
   })
+
+  it('querySyntax additionalProperties option also applies inside $or and $and', async () => {
+    const querySchema = {
+      type: 'object',
+      additionalProperties: true,
+      properties: querySyntax(
+        { name: { type: 'string' }, age: { type: 'number' } },
+        {},
+        { additionalProperties: true }
+      )
+    } as const
+    const validator = new Ajv({ strict: false }).compile(querySchema)
+
+    assert.equal(validator({ 'some.nested.path': true }), true)
+    assert.equal(validator({ $or: [{ 'some.nested.path': true }] }), true)
+    assert.equal(validator({ $and: [{ 'some.nested.path': true }] }), true)
+    assert.equal(validator({ $and: [{ $or: [{ 'some.nested.path': true }] }] }), true)
+
+    // Known properties are still validated
+    assert.equal(validator({ $or: [{ age: 'not a number' }] }), false)
+
+    // Without the option, $or and $and still reject additional properties
+    const strictValidator = new Ajv({ strict: false }).compile({
+      type: 'object',
+      additionalProperties: true,
+      properties: querySyntax({ name: { type: 'string' } })
+    })
+    assert.equal(strictValidator({ $or: [{ 'some.nested.path': true }] }), false)
+    assert.equal(strictValidator({ $and: [{ 'some.nested.path': true }] }), false)
+  })
 })

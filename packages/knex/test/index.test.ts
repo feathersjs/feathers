@@ -471,6 +471,16 @@ describe('Feathers Knex Service', () => {
       assert.deepStrictEqual(dave, daves[0])
     })
 
+    it('update works when it changes a property from the query', async () => {
+      const updated = await peopleService.update(
+        daves[1].id,
+        { name: 'Dave', age: 33 },
+        { query: { age: 32, $select: ['age'] } }
+      )
+
+      assert.deepStrictEqual(updated, { id: daves[1].id, age: 33 })
+    })
+
     it('get rejects a null id instead of returning a queried record', async () => {
       await assert.rejects(
         () => peopleService.get(null as any, { query: { name: 'Dave' } }),

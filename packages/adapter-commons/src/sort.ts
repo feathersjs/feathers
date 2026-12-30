@@ -33,7 +33,7 @@ export function compare(
 
   // null or undefined
   if (a == null) {
-    return -1
+    return b == null ? 0 : -1
   }
   if (b == null) {
     return 1
@@ -99,7 +99,7 @@ export function compare(
 }
 
 // lodash-y get - probably want to use lodash get instead
-const get = (value: any, path: string[]) => path.reduce((value, key) => value[key], value)
+const get = (value: any, path: string[]) => path.reduce((value, key) => value?.[key], value)
 
 // An in-memory sorting function according to the
 // $sort special query parameter

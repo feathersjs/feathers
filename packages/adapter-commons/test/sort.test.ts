@@ -87,6 +87,25 @@ describe('@feathersjs/adapter-commons', () => {
       ])
     })
 
+    it('sorts null and undefined values as equal', () => {
+      const array = [
+        { _id: 1, value: null },
+        { _id: 2 },
+        { _id: 3, value: null },
+        { _id: 4 },
+        { _id: 5, value: 1 }
+      ]
+
+      assert.deepStrictEqual(
+        array.sort(sorter({ value: 1 })).map(({ _id }) => _id),
+        [1, 2, 3, 4, 5]
+      )
+      assert.deepStrictEqual(
+        array.sort(sorter({ value: -1 })).map(({ _id }) => _id),
+        [5, 1, 2, 3, 4]
+      )
+    })
+
     it('two property sorter', () => {
       const array = [
         {
@@ -379,6 +398,20 @@ describe('@feathersjs/adapter-commons', () => {
           amount: 50
         }
       ])
+    })
+
+    it('embedded sort with a missing or null parent object', () => {
+      const items = [
+        { _id: 1, item: { category: 'cookies' } },
+        { _id: 2 },
+        { _id: 3, item: { category: 'cake' } },
+        { _id: 4, item: null }
+      ]
+      const ids = (direction: 1 | -1) =>
+        [...items].sort(sorter({ 'item.category': direction, _id: 1 })).map(({ _id }) => _id)
+
+      assert.deepStrictEqual(ids(1), [2, 4, 3, 1])
+      assert.deepStrictEqual(ids(-1), [1, 3, 2, 4])
     })
   })
 })

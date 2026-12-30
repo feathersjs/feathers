@@ -214,7 +214,7 @@ export class MemoryAdapter<
 
     this.store[id] = { ...data, [this.id]: (oldEntry as any)[this.id] } as Result
 
-    return this._get(id, params)
+    return _select(this.store[id], params, this.id)
   }
 
   async _patch(id: null, data: PatchData | Partial<Result>, params?: ServiceParams): Promise<Result[]>
