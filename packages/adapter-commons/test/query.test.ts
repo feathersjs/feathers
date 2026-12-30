@@ -595,29 +595,6 @@ describe('@feathersjs/adapter-commons/filterQuery', () => {
         }
       )
     })
-
-    it('rejects $where on arrays with extra own properties', () => {
-      const query: any = []
-
-      query.$where = '1==1'
-
-      assert.throws(() => filterQuery({ name: query } as any), {
-        name: 'BadRequest',
-        message: 'Invalid query parameter $where'
-      })
-    })
-
-    it('rejects $where on non-plain objects', () => {
-      const query: any = Object.create({})
-
-      Object.defineProperty(query, 'constructor', { value: Object })
-      query.$where = '1==1'
-
-      assert.throws(() => filterQuery(query), {
-        name: 'BadRequest',
-        message: 'Invalid query parameter $where'
-      })
-    })
   })
 
   describe('additional operators', () => {

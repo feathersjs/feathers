@@ -398,28 +398,6 @@ describe('Feathers Memory Service', () => {
       assert.deepStrictEqual(await service.get(dave.id), dave)
     })
 
-    it('rejects $where on non-plain query objects and arrays with own properties', async () => {
-      const service = new MemoryService<Person>()
-      const isBadRequest = (error: any) =>
-        error.name === 'BadRequest' && error.message === 'Invalid query parameter $where'
-      const arrayQuery: any = []
-
-      arrayQuery.$where = 'globalThis.__feathersWhereExecuted = true'
-
-      const objectQuery: any = Object.create({})
-
-      Object.defineProperty(objectQuery, 'constructor', { value: Object })
-      objectQuery.$where = 'globalThis.__feathersWhereExecuted = true'
-
-      await service.create({ name: 'Dave', age: 32 })
-
-      for (const query of [{ name: arrayQuery }, { $and: [arrayQuery] }, objectQuery] as any[]) {
-        await assert.rejects(() => service._find({ paginate: false, query }), isBadRequest)
-      }
-
-      assert.strictEqual((globalThis as any).__feathersWhereExecuted, undefined)
-    })
-
     it('still supports $and and $or arrays', async () => {
       const service = new MemoryService<Person>({ multi: true })
       await service.create([

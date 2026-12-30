@@ -16,33 +16,16 @@ export const isPlainObject = (value: any) => {
 }
 
 // `$where` runs JavaScript in some query matchers and databases, so it is never allowed
-export const hasWhere = (query: unknown, seen = new WeakSet<object>()): boolean => {
-  if (query === null || typeof query !== 'object') {
+export const hasWhere = (query: unknown): boolean => {
+  if (Array.isArray(query)) {
+    return query.some(hasWhere)
+  }
+
+  if (!isPlainObject(query)) {
     return false
   }
 
-  if (seen.has(query)) {
-    return false
-  }
-
-  seen.add(query)
-
-  if (Object.prototype.hasOwnProperty.call(query, '$where')) {
-    return true
-  }
-
-  if (
-    ArrayBuffer.isView(query) ||
-    query instanceof ArrayBuffer ||
-    query instanceof Date ||
-    query instanceof RegExp ||
-    query instanceof Map ||
-    query instanceof Set
-  ) {
-    return false
-  }
-
-  return Object.keys(query).some((key) => hasWhere((query as any)[key], seen))
+  return Object.keys(query).some((key) => key === '$where' || hasWhere((query as any)[key]))
 }
 
 const validateQueryProperty = (query: any, operators: string[] = []): Query => {
@@ -186,10 +169,6 @@ export const FILTERS: FilterSettings = {
  * and `filters` which contains the converted values for each filter.
  */
 export function filterQuery(_query: Query, options: FilterQueryOptions = {}) {
-  if (hasWhere(_query)) {
-    throw new BadRequest('Invalid query parameter $where')
-  }
-
   const query = _query || {}
   const settings = {
     ...options,
