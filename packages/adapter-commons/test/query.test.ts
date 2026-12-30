@@ -564,36 +564,23 @@ describe('@feathersjs/adapter-commons/filterQuery', () => {
       assert.deepStrictEqual(filters.$sort, { score: { $meta: 'textScore' } })
     })
 
-    it('always rejects $where even when listed on operators', () => {
-      for (const query of [
-        { $where: '1==1' },
-        { name: { $where: '1==1' } },
-        { $and: [{ $where: '1==1' }] },
-        { $or: [{ name: 'Dave' }, { $where: '1==1' }] },
-        { name: { $not: { $where: '1==1' } } }
-      ] as any[]) {
-        assert.throws(() => filterQuery(query, { operators: ['$where', '$not'] }), {
-          name: 'BadRequest',
-          message: 'Invalid query parameter $where'
-        })
-      }
+    it('allows $where when listed on operators', () => {
+      const { query, filters } = filterQuery(
+        {
+          name: { $where: '1==1' },
+          $and: [{ $where: '1==1' }]
+        },
+        { operators: ['$where'] }
+      )
+
+      assert.deepStrictEqual(query, { name: { $where: '1==1' } })
+      assert.deepStrictEqual(filters.$and, [{ $where: '1==1' }])
     })
 
-    it('always rejects $where even when configured as a filter', () => {
-      assert.throws(
-        () =>
-          filterQuery(
-            { $where: '1==1' },
-            {
-              operators: ['$where'],
-              filters: { $where: true }
-            }
-          ),
-        {
-          name: 'BadRequest',
-          message: 'Invalid query parameter $where'
-        }
-      )
+    it('allows $where when configured as a filter', () => {
+      const { filters } = filterQuery({ $where: '1==1' }, { filters: { $where: true } })
+
+      assert.deepStrictEqual(filters, { $where: '1==1' })
     })
   })
 

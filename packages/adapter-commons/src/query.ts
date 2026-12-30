@@ -38,7 +38,7 @@ const validateQueryProperty = (query: any, operators: string[] = []): Query => {
   }
 
   for (const key of Object.keys(query)) {
-    if (key === '$where' || (key.startsWith('$') && !operators.includes(key))) {
+    if (key.startsWith('$') && !operators.includes(key)) {
       throw new BadRequest(`Invalid query parameter ${key}`, query)
     }
 
@@ -76,10 +76,6 @@ const getQuery = (query: Query, settings: FilterQueryOptions) => {
   const keys = Object.keys(query).concat(Object.getOwnPropertySymbols(query) as any as string[])
 
   return keys.reduce((result, key) => {
-    if (key === '$where') {
-      throw new BadRequest(`Invalid query parameter ${key}`, query)
-    }
-
     if (typeof key === 'string' && key.startsWith('$')) {
       if (settings.filters[key] === undefined) {
         throw new BadRequest(`Invalid filter value ${key}`)

@@ -1,6 +1,5 @@
 import assert from 'assert'
 import adapterTests from '@feathersjs/adapter-tests'
-import { VALIDATED } from '@feathersjs/adapter-commons'
 import errors from '@feathersjs/errors'
 import { feathers } from '@feathersjs/feathers'
 
@@ -367,35 +366,17 @@ describe('Feathers Memory Service', () => {
       }
     })
 
-    it('always rejects $where', async () => {
-      // `$where` would run as JavaScript, even when the operator list allows it
-      const service = new MemoryService<Person>({ multi: true, operators: ['$where'] })
+    it('allows $where for internal queries', async () => {
+      const service = new MemoryService<Person>({ multi: true })
       const dave = await service.create({ name: 'Dave', age: 32 })
-      const isBadRequest = (error: any) =>
-        error.name === 'BadRequest' && error.message === 'Invalid query parameter $where'
-      const validated = (query: any) => {
-        Object.defineProperty(query, VALIDATED, { value: true })
-        return query
-      }
+      await service.create({ name: 'Alice', age: 25 })
 
-      for (const query of [
-        { $where: 'true' },
-        { $and: [{ $where: 'true' }] },
-        { $or: [{ name: 'Dave' }, { $where: 'true' }] },
-        { $and: [{ $or: [{ $where: 'true' }] }] },
-        { name: { $not: { $where: 'true' } } }
-      ] as any[]) {
-        await assert.rejects(
-          () => service.find({ paginate: false, query: validated({ ...query }) }),
-          isBadRequest
-        )
-        await assert.rejects(() => service._find({ paginate: false, query }), isBadRequest)
-        await assert.rejects(() => service._get(dave.id, { query }), isBadRequest)
-        await assert.rejects(() => service._patch(null, { age: 1 }, { query }), isBadRequest)
-        await assert.rejects(() => service._remove(null, { query }), isBadRequest)
-      }
+      const results = await service._find({
+        paginate: false,
+        query: { $where: 'this.age > 30' } as any
+      })
 
-      assert.deepStrictEqual(await service.get(dave.id), dave)
+      assert.deepStrictEqual(results, [dave])
     })
 
     it('still supports $and and $or arrays', async () => {

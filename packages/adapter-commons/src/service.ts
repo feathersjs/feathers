@@ -1,12 +1,11 @@
 import { Id, Paginated, Query } from '@feathersjs/feathers'
-import { BadRequest } from '@feathersjs/errors'
 import {
   AdapterParams,
   AdapterServiceOptions,
   InternalServiceMethods,
   PaginationOptions
 } from './declarations'
-import { filterQuery, hasWhere } from './query'
+import { filterQuery } from './query'
 
 export const VALIDATED = Symbol.for('@feathersjs/adapter/sanitized')
 
@@ -99,10 +98,6 @@ export abstract class AdapterBase<
    * @returns A new object containing the sanitized query.
    */
   async sanitizeQuery(params: ServiceParams = {} as ServiceParams): Promise<Query> {
-    if (hasWhere(params.query)) {
-      throw new BadRequest('Invalid query parameter $where')
-    }
-
     // We don't need legacy query sanitisation if the query has been validated by a schema already
     if (params.query && (params.query as any)[VALIDATED]) {
       return params.query || {}

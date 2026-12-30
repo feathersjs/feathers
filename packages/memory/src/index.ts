@@ -6,8 +6,7 @@ import {
   AdapterServiceOptions,
   PaginationOptions,
   AdapterParams,
-  isPlainObject,
-  hasWhere
+  isPlainObject
 } from '@feathersjs/adapter-commons'
 import sift from 'sift'
 import { NullableId, Id, Params, Paginated } from '@feathersjs/feathers'
@@ -62,10 +61,6 @@ export class MemoryAdapter<
   }
 
   getQuery(params: ServiceParams) {
-    if (hasWhere(params.query)) {
-      throw new BadRequest('Invalid query parameter $where')
-    }
-
     const { $skip, $sort, $limit, $select, ...query } = params.query || {}
 
     for (const key of ['$and', '$or']) {

@@ -20,8 +20,7 @@ import {
   AdapterServiceOptions,
   PaginationOptions,
   AdapterQuery,
-  getLimit,
-  hasWhere
+  getLimit
 } from '@feathersjs/adapter-commons'
 import { Id, Paginated } from '@feathersjs/feathers'
 import { errorHandler } from './error-handler'
@@ -90,10 +89,6 @@ export class MongoDbAdapter<
 
   filterQuery(id: NullableAdapterId, params: ServiceParams) {
     const options = this.getOptions(params)
-
-    if (hasWhere(params.query)) {
-      throw new BadRequest('Invalid query parameter $where')
-    }
 
     const { $select, $sort, $limit: _limit, $skip = 0, ...query } = (params.query || {}) as AdapterQuery
     const $limit = getLimit(_limit, options.paginate)
