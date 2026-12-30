@@ -15,6 +15,19 @@ export const isPlainObject = (value: any) => {
   return prototype === Object.prototype || prototype === null
 }
 
+// `$where` runs JavaScript in some query matchers and databases, so it is never allowed
+export const hasWhere = (query: unknown): boolean => {
+  if (Array.isArray(query)) {
+    return query.some(hasWhere)
+  }
+
+  if (!isPlainObject(query)) {
+    return false
+  }
+
+  return Object.keys(query).some((key) => key === '$where' || hasWhere((query as any)[key]))
+}
+
 const validateQueryProperty = (query: any, operators: string[] = []): Query => {
   if (Array.isArray(query)) {
     return query.map((value) => validateQueryProperty(value, operators))
@@ -25,7 +38,7 @@ const validateQueryProperty = (query: any, operators: string[] = []): Query => {
   }
 
   for (const key of Object.keys(query)) {
-    if (key.startsWith('$') && !operators.includes(key)) {
+    if (key === '$where' || (key.startsWith('$') && !operators.includes(key))) {
       throw new BadRequest(`Invalid query parameter ${key}`, query)
     }
 
@@ -63,6 +76,10 @@ const getQuery = (query: Query, settings: FilterQueryOptions) => {
   const keys = Object.keys(query).concat(Object.getOwnPropertySymbols(query) as any as string[])
 
   return keys.reduce((result, key) => {
+    if (key === '$where') {
+      throw new BadRequest(`Invalid query parameter ${key}`, query)
+    }
+
     if (typeof key === 'string' && key.startsWith('$')) {
       if (settings.filters[key] === undefined) {
         throw new BadRequest(`Invalid filter value ${key}`)

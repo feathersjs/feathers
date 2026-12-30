@@ -21,23 +21,10 @@ import {
   PaginationOptions,
   AdapterQuery,
   getLimit,
-  isPlainObject
+  hasWhere
 } from '@feathersjs/adapter-commons'
 import { Id, Paginated } from '@feathersjs/feathers'
 import { errorHandler } from './error-handler'
-
-// `$where` runs JavaScript, so it is never allowed, whatever the `operators` option says
-const hasWhere = (query: unknown): boolean => {
-  if (Array.isArray(query)) {
-    return query.some(hasWhere)
-  }
-
-  if (!isPlainObject(query)) {
-    return false
-  }
-
-  return Object.keys(query).some((key) => key === '$where' || hasWhere((query as any)[key]))
-}
 
 export interface MongoDBAdapterOptions extends AdapterServiceOptions {
   Model: Collection | Promise<Collection>

@@ -134,6 +134,32 @@ describe('@feathersjs/adapter-commons/service', () => {
       validatedQuery,
       'validated queries are not sanitized'
     )
+
+    await assert.rejects(
+      () =>
+        service.sanitizeQuery({
+          adapter: { operators: ['$where'] },
+          query: { name: { $where: '1==1' } }
+        }),
+      {
+        message: 'Invalid query parameter $where'
+      }
+    )
+
+    const validatedWhereQuery = { $and: [{ name: { $where: '1==1' } }] }
+
+    Object.defineProperty(validatedWhereQuery, VALIDATED, { value: true })
+
+    await assert.rejects(
+      () =>
+        service.sanitizeQuery({
+          query: validatedWhereQuery
+        }),
+      {
+        name: 'BadRequest',
+        message: 'Invalid query parameter $where'
+      }
+    )
   })
 
   it('getOptions', () => {

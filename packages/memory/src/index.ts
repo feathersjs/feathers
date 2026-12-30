@@ -6,23 +6,11 @@ import {
   AdapterServiceOptions,
   PaginationOptions,
   AdapterParams,
-  isPlainObject
+  isPlainObject,
+  hasWhere
 } from '@feathersjs/adapter-commons'
 import sift from 'sift'
 import { NullableId, Id, Params, Paginated } from '@feathersjs/feathers'
-
-// `$where` runs JavaScript, so it is never allowed, whatever the `operators` option says
-const hasWhere = (query: unknown): boolean => {
-  if (Array.isArray(query)) {
-    return query.some(hasWhere)
-  }
-
-  if (!isPlainObject(query)) {
-    return false
-  }
-
-  return Object.keys(query).some((key) => key === '$where' || hasWhere((query as any)[key]))
-}
 
 export interface MemoryServiceStore<T> {
   [key: string]: T

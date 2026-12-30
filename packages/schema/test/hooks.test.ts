@@ -433,6 +433,24 @@ describe('@feathersjs/schema/hooks', () => {
     assert.strictEqual((context.params.query as any)[VALIDATED], true)
   })
 
+  it('validateQuery always rejects $where even with a permissive schema', async () => {
+    const hook = validateQuery(async (query) => query)
+    const context: any = {
+      params: {
+        query: {
+          name: {
+            $where: '1==1'
+          }
+        }
+      }
+    }
+
+    await assert.rejects(() => hook(context), {
+      name: 'BadRequest',
+      message: 'Invalid query parameter $where'
+    })
+  })
+
   it('validateQuery can keep adapter sanitization with skipSanitize: false', async () => {
     const hook = validateQuery(async (query) => query, { skipSanitize: false })
     const context: any = {
