@@ -69,7 +69,7 @@
     "@feathersjs/memory": "^5.0.57",
     "@types/lodash": "^4.17.28",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/uuid": "^10.0.0",
     "mocha": "^12.0.3",
     "shx": "^0.4.0",

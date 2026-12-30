@@ -65,7 +65,7 @@
     "grant": "^5.4.24",
     "jsonwebtoken": "^9.0.3",
     "koa-session": "^7.0.2",
-    "qs": "^6.17.1"
+    "qs": "^6.17.2"
   },
   "devDependencies": {
     "@feathersjs/memory": "^5.0.57",
@@ -74,12 +74,12 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/koa-session": "^6.4.5",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/tough-cookie": "^4.0.5",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "mocha": "^12.0.3",
     "shx": "^0.4.0",
-    "tough-cookie": "^6.1.0",
+    "tough-cookie": "^6.1.1",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
