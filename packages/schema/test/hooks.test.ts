@@ -2,7 +2,7 @@ import { createContext, feathers, HookContext } from '@feathersjs/feathers'
 import assert from 'assert'
 import { VALIDATED } from '@feathersjs/adapter-commons'
 import { MemoryService } from '@feathersjs/memory'
-import { getDispatch, resolve, resolveExternal, validateQuery } from '../src'
+import { getDispatch, resolve, resolveExternal, resolveResult, validateQuery, virtual } from '../src'
 import { app, Message, User } from './fixture'
 
 describe('@feathersjs/schema/hooks', () => {
@@ -133,6 +133,39 @@ describe('@feathersjs/schema/hooks', () => {
       }
     })
     assert.deepStrictEqual(Object.keys(messages[0]), ['text', 'user'])
+  })
+
+  it('resolves synchronous and asynchronous properties with $select and safe dispatch', async () => {
+    const record = { message: 'Hello', password: 'secret' }
+    const localApp = feathers().use('mixed', {
+      async find(params: any) {
+        assert.strictEqual(params.query.$select, undefined)
+        return [record]
+      }
+    })
+    const service = localApp.service('mixed')
+
+    service.hooks({
+      around: {
+        all: [
+          resolveExternal(resolve<typeof record, HookContext>({ password: () => undefined })),
+          resolveResult(
+            resolve<typeof record & { name: string }, HookContext>({
+              name: virtual((data) => `${data.message} world`),
+              message: async (value) => `${value}!`
+            })
+          )
+        ]
+      }
+    })
+
+    const context = await service.find(
+      { query: { $select: ['name', 'message', 'password'] } },
+      createContext(service, 'find')
+    )
+
+    assert.deepStrictEqual(context.result, [{ name: 'Hello world', message: 'Hello!', password: 'secret' }])
+    assert.deepStrictEqual(context.dispatch, [{ name: 'Hello world', message: 'Hello!' }])
   })
 
   it('resolves find results with paginated result object', async () => {
@@ -398,6 +431,42 @@ describe('@feathersjs/schema/hooks', () => {
     await hook(context)
 
     assert.strictEqual((context.params.query as any)[VALIDATED], true)
+  })
+
+  it('validateQuery copies the query before marking it validated', async () => {
+    const hook = validateQuery(async (query) => query)
+    const sharedPrototype: any = { name: 'Dave' }
+    const context: any = {
+      params: {
+        query: sharedPrototype
+      }
+    }
+
+    await hook(context)
+
+    assert.notStrictEqual(context.params.query, sharedPrototype)
+    assert.deepStrictEqual(context.params.query, { name: 'Dave' })
+    assert.strictEqual((context.params.query as any)[VALIDATED], true)
+    assert.strictEqual(sharedPrototype[VALIDATED], undefined)
+    assert.strictEqual(Object.create(sharedPrototype)[VALIDATED], undefined)
+  })
+
+  it('validateQuery always rejects $where even with a permissive schema', async () => {
+    const hook = validateQuery(async (query) => query)
+    const context: any = {
+      params: {
+        query: {
+          name: {
+            $where: '1==1'
+          }
+        }
+      }
+    }
+
+    await assert.rejects(() => hook(context), {
+      name: 'BadRequest',
+      message: 'Invalid query parameter $where'
+    })
   })
 
   it('validateQuery can keep adapter sanitization with skipSanitize: false', async () => {

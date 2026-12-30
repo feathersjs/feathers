@@ -384,15 +384,52 @@ describe('@feathersjs/adapter-commons/filterQuery', () => {
       assert.deepStrictEqual(filters.$select, { name: 1, age: 1 })
     })
 
-    it('allows extra operators in object $select when listed on operators', () => {
-      const { filters } = filterQuery(
-        {
-          $select: { score: { $meta: 'textScore' } }
-        },
-        { operators: ['$meta'] }
-      )
+    it('rejects string expression values in object $select', () => {
+      for (const value of ['$password', '$$ROOT']) {
+        assert.throws(
+          () => {
+            filterQuery({
+              $select: { email: value }
+            })
+          },
+          {
+            name: 'BadRequest',
+            message: 'Invalid $select value for email'
+          }
+        )
+      }
+    })
 
-      assert.deepStrictEqual(filters.$select, { score: { $meta: 'textScore' } })
+    it('rejects object expression values in object $select even with allowed operators', () => {
+      assert.throws(
+        () => {
+          filterQuery(
+            {
+              $select: { score: { $meta: 'textScore' } }
+            },
+            { operators: ['$meta'] }
+          )
+        },
+        {
+          name: 'BadRequest',
+          message: 'Invalid $select value for score'
+        }
+      )
+    })
+
+    it('accepts inclusion and exclusion values in object $select', () => {
+      const { filters } = filterQuery({
+        $select: { name: 1, age: 0, active: true, secret: false, email: '1', role: '0' }
+      })
+
+      assert.deepStrictEqual(filters.$select, {
+        name: 1,
+        age: 0,
+        active: true,
+        secret: false,
+        email: '1',
+        role: '0'
+      })
     })
 
     it('rejects unknown operators nested in a $sort value', () => {
@@ -551,17 +588,34 @@ describe('@feathersjs/adapter-commons/filterQuery', () => {
       assert.deepStrictEqual(query, { name: { $like: 'D%' } })
     })
 
-    it('allows $meta in $select and $sort when listed on operators', () => {
+    it('allows $meta in $sort when listed on operators', () => {
       const { filters } = filterQuery(
         {
-          $select: { score: { $meta: 'textScore' } },
           $sort: { score: { $meta: 'textScore' } }
         },
         { operators: ['$meta'] }
       )
 
-      assert.deepStrictEqual(filters.$select, { score: { $meta: 'textScore' } })
       assert.deepStrictEqual(filters.$sort, { score: { $meta: 'textScore' } })
+    })
+
+    it('allows $where when listed on operators', () => {
+      const { query, filters } = filterQuery(
+        {
+          name: { $where: '1==1' },
+          $and: [{ $where: '1==1' }]
+        },
+        { operators: ['$where'] }
+      )
+
+      assert.deepStrictEqual(query, { name: { $where: '1==1' } })
+      assert.deepStrictEqual(filters.$and, [{ $where: '1==1' }])
+    })
+
+    it('allows $where when configured as a filter', () => {
+      const { filters } = filterQuery({ $where: '1==1' }, { filters: { $where: true } })
+
+      assert.deepStrictEqual(filters, { $where: '1==1' })
     })
   })
 

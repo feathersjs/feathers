@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/client",
   "description": "A module that consolidates Feathers client modules for REST (jQuery, Request, Superagent) and Websocket (Socket.io, Primus) connections",
-  "version": "5.0.57",
+  "version": "5.1.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/feathersjs/feathers.git",
@@ -49,19 +49,19 @@
     "IE 11"
   ],
   "dependencies": {
-    "@feathersjs/authentication-client": "^5.0.57",
-    "@feathersjs/errors": "^5.0.57",
-    "@feathersjs/feathers": "^5.0.57",
-    "@feathersjs/rest-client": "^5.0.57",
-    "@feathersjs/socketio-client": "^5.0.57"
+    "@feathersjs/authentication-client": "^5.1.0",
+    "@feathersjs/errors": "^5.1.0",
+    "@feathersjs/feathers": "^5.1.0",
+    "@feathersjs/rest-client": "^5.1.0",
+    "@feathersjs/socketio-client": "^5.1.0"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.5",
+    "@babel/core": "^8.1.9",
     "@babel/preset-env": "^8.1.5",
-    "@feathersjs/express": "^5.0.57",
-    "@feathersjs/memory": "^5.0.57",
-    "@feathersjs/socketio": "^5.0.57",
-    "@feathersjs/tests": "^5.0.57",
+    "@feathersjs/express": "^5.1.0",
+    "@feathersjs/memory": "^5.1.0",
+    "@feathersjs/socketio": "^5.1.0",
+    "@feathersjs/tests": "^5.1.0",
     "babel-loader": "^10.1.1",
     "mocha": "^12.0.3",
     "node-fetch": "^2.6.1",
@@ -70,8 +70,8 @@
     "superagent": "^10.4.2",
     "ts-loader": "^9.6.2",
     "typescript": "^5.9.3",
-    "webpack": "^5.113.0",
-    "webpack-cli": "^7.3.2",
+    "webpack": "^5.114.5",
+    "webpack-cli": "^8.0.0",
     "webpack-merge": "^6.0.1"
   },
   "gitHead": "198c9fe8b6a2af90a42759c910b1eedf893c0a05"

@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [5.1.0](https://github.com/feathersjs/feathers/compare/v5.0.57...v5.1.0) (2026-12-30)
+
+### Bug Fixes
+
+- **feathers:** store services and settings named like Object.prototype members ([#3759](https://github.com/feathersjs/feathers/issues/3759)) ([98e9dce](https://github.com/feathersjs/feathers/commit/98e9dceb414d1664ef8c19e5dfc14fe81d3da229))
+- **transport-commons:** dispatch the correct entry for array events ([#3760](https://github.com/feathersjs/feathers/issues/3760)) ([bcc142b](https://github.com/feathersjs/feathers/commit/bcc142bffd56306990fd9fcefdd2e8516e29acfc))
+- **transport-commons:** do not match Object.prototype members in router lookups ([#3758](https://github.com/feathersjs/feathers/issues/3758)) ([8cf71e0](https://github.com/feathersjs/feathers/commit/8cf71e0184182449dc8a8e1f31df7c7580ffd6b3))
+- **transport-commons:** keep sibling routes when removing a route ([#3761](https://github.com/feathersjs/feathers/issues/3761)) ([c094a82](https://github.com/feathersjs/feathers/commit/c094a821fbec02946341ccac0e5de80744b887e0))
+
+### Features
+
+- Support the HTTP QUERY method ([#3734](https://github.com/feathersjs/feathers/issues/3734)) ([25e3b40](https://github.com/feathersjs/feathers/commit/25e3b404acc6f65fc73eacf5131a895cdc7fc5b6))
+
 ## [5.0.57](https://github.com/feathersjs/feathers/compare/v5.0.56...v5.0.57) (2026-12-17)
 
 **Note:** Version bump only for package @feathersjs/transport-commons

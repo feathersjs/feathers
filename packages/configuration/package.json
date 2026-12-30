@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/configuration",
   "description": "A small configuration module for your Feathers application.",
-  "version": "5.0.57",
+  "version": "5.1.0",
   "homepage": "https://feathersjs.com",
   "main": "lib/",
   "types": "lib/",
@@ -58,15 +58,15 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/commons": "^5.0.57",
-    "@feathersjs/feathers": "^5.0.57",
-    "@feathersjs/schema": "^5.0.57",
+    "@feathersjs/commons": "^5.1.0",
+    "@feathersjs/feathers": "^5.1.0",
+    "@feathersjs/schema": "^5.1.0",
     "@types/config": "^3.3.5",
     "config": "^5.0.1"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "mocha": "^12.0.3",
     "shx": "^0.4.0",
     "ts-node": "^10.9.2",

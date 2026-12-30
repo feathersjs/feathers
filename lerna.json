@@ -1,7 +1,7 @@
 {
   "ci": false,
   "packages": ["packages/*"],
-  "version": "5.0.57",
+  "version": "5.1.0",
   "command": {
     "bootstrap": {
       "hoist": true

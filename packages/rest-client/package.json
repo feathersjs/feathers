@@ -1,7 +1,7 @@
 {
   "name": "@feathersjs/rest-client",
   "description": "REST client services for different Ajax libraries",
-  "version": "5.0.57",
+  "version": "5.1.0",
   "homepage": "https://feathersjs.com",
   "main": "lib/",
   "types": "lib/",
@@ -53,21 +53,21 @@
     "access": "public"
   },
   "dependencies": {
-    "@feathersjs/commons": "^5.0.57",
-    "@feathersjs/errors": "^5.0.57",
-    "@feathersjs/feathers": "^5.0.57",
+    "@feathersjs/commons": "^5.1.0",
+    "@feathersjs/errors": "^5.1.0",
+    "@feathersjs/feathers": "^5.1.0",
     "@types/superagent": "^8.1.11",
-    "qs": "^6.17.1"
+    "qs": "^6.17.2"
   },
   "devDependencies": {
-    "@feathersjs/express": "^5.0.57",
-    "@feathersjs/memory": "^5.0.57",
-    "@feathersjs/tests": "^5.0.57",
+    "@feathersjs/express": "^5.1.0",
+    "@feathersjs/memory": "^5.1.0",
+    "@feathersjs/tests": "^5.1.0",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/node-fetch": "^2.6.13",
     "@types/qs": "^6.15.1",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "mocha": "^12.0.3",
     "node-fetch": "^2.6.1",
     "rxjs": "^7.8.2",

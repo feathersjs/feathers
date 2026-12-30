@@ -6,7 +6,14 @@ import { errors } from '@feathersjs/errors'
 import { Ajv, getValidator, querySyntax, hooks } from '@feathersjs/schema'
 
 import connection from './connection'
-import { ERROR, KnexAdapterParams, KnexService, transaction } from '../src/index'
+import {
+  ERROR,
+  KnexAdapter,
+  KnexAdapterParams,
+  KnexService,
+  supportsReturning,
+  transaction
+} from '../src/index'
 import { AdapterQuery } from '@feathersjs/adapter-commons/lib'
 
 const testSuite = adapterTests([
@@ -242,6 +249,62 @@ const peopleExtendedOps = new KnexService({
   }
 })
 
+describe('returning clause support', () => {
+  const client = (driverName: string, config: any = {}) => ({ driverName, config }) as unknown as Knex.Client
+
+  const createStubAdapter = (config: any) => {
+    const calls: string[][] = []
+    // Minimal stand-in for a knex instance: callable (like `knex('table')`) with
+    // the client information and an `insert` that records the returning argument
+    const Model: any = () => Model
+
+    Model.client = { driverName: 'node-firebird-driver-native', config }
+    Model.insert = (_data: any, returning: string[]) => {
+      calls.push(returning)
+
+      return Promise.resolve(returning.length > 0 ? [{ id: 42 }] : [1])
+    }
+
+    const service = new KnexAdapter<any>({ Model, name: 'people', id: 'id' })
+
+    service._get = async (id: any) => ({ id, name: 'Dave' })
+
+    return { service, calls }
+  }
+
+  it('uses the default list of clients when the returning option is not set', () => {
+    assert.strictEqual(supportsReturning(client('postgresql')), true)
+    assert.strictEqual(supportsReturning(client('oracledb')), true)
+    assert.strictEqual(supportsReturning(client('sqlite3')), true)
+    assert.strictEqual(supportsReturning(client('node-firebird-driver-native')), false)
+  })
+
+  it('can be enabled for a client that is not in the default list', () => {
+    assert.strictEqual(supportsReturning(client('node-firebird-driver-native', { returning: true })), true)
+  })
+
+  it('falls back to the default list when the returning option is falsy', () => {
+    assert.strictEqual(supportsReturning(client('node-firebird-driver-native', { returning: false })), false)
+    assert.strictEqual(supportsReturning(client('postgresql', { returning: false })), true)
+  })
+
+  it('passes the id to insert when the returning option is enabled', async () => {
+    const { service, calls } = createStubAdapter({ returning: true })
+    const created = await service._create({ name: 'Dave' })
+
+    assert.deepStrictEqual(calls, [['id']])
+    assert.strictEqual(created.id, 42)
+  })
+
+  it('does not pass the id to insert when it is not supported or enabled', async () => {
+    const { service, calls } = createStubAdapter({})
+    const created = await service._create({ name: 'Dave' })
+
+    assert.deepStrictEqual(calls, [[]])
+    assert.strictEqual(created.id, 1)
+  })
+})
+
 describe('Feathers Knex Service', () => {
   const app = feathers<ServiceTypes>()
     .hooks({
@@ -471,6 +534,16 @@ describe('Feathers Knex Service', () => {
       assert.deepStrictEqual(dave, daves[0])
     })
 
+    it('update works when it changes a property from the query', async () => {
+      const updated = await peopleService.update(
+        daves[1].id,
+        { name: 'Dave', age: 33 },
+        { query: { age: 32, $select: ['age'] } }
+      )
+
+      assert.deepStrictEqual(updated, { id: daves[1].id, age: 33 })
+    })
+
     it('get rejects a null id instead of returning a queried record', async () => {
       await assert.rejects(
         () => peopleService.get(null as any, { query: { name: 'Dave' } }),
@@ -543,6 +616,45 @@ describe('Feathers Knex Service', () => {
 
       assert.strictEqual(data.length, 1)
       assert.strictEqual(data[0].name, 'Dave')
+    })
+
+    it('rejects $select columns with aliases or expressions', async () => {
+      for (const $select of [
+        ['name as alias'],
+        ['name AS alias'],
+        ['people.name as alias'],
+        ['name as n, age as a'],
+        ['name; drop table people'],
+        ['name)']
+      ]) {
+        await assert.rejects(
+          () => rawPeople.find({ paginate: false, query: { $select } }),
+          (error: any) => error.name === 'BadRequest' && error.message.startsWith('Invalid $select column')
+        )
+      }
+
+      await assert.rejects(
+        () => rawPeople.find({ paginate: false, query: { $select: 'name' } as any }),
+        (error: any) =>
+          error.name === 'BadRequest' && error.message === '$select must be an array of column names'
+      )
+    })
+
+    it('allows qualified $select columns and wildcards', async () => {
+      const [person] = await rawPeople.find({
+        paginate: false,
+        query: { name: 'Dave', $select: ['people.name', 'age'] }
+      })
+
+      assert.deepStrictEqual(person, { id: daves[1].id, name: 'Dave', age: 32 })
+
+      const [wildcard] = await rawPeople.find({
+        paginate: false,
+        query: { name: 'Dave', $select: ['*'] }
+      })
+
+      assert.strictEqual(wildcard.name, 'Dave')
+      assert.strictEqual(wildcard.age, 32)
     })
   })
 

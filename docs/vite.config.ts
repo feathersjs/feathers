@@ -87,6 +87,13 @@ const PWA = VitePWA({
 })
 
 export default defineConfig({
+  css: {
+    preprocessorOptions: {
+      scss: {
+        api: 'modern'
+      }
+    }
+  },
   plugins: [
     SearchPlugin(),
     AutoImport({

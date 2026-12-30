@@ -1,6 +1,6 @@
 import { HookContext, NextFunction } from '@feathersjs/feathers'
 import { BadRequest } from '@feathersjs/errors'
-import { VALIDATED } from '@feathersjs/adapter-commons'
+import { VALIDATED, hasWhere } from '@feathersjs/adapter-commons'
 import { Schema, Validator } from '../schema'
 import { DataValidatorMap } from '../json-schema'
 
@@ -30,10 +30,16 @@ export const validateQuery = <H extends HookContext>(
   const validator: Validator = typeof schema === 'function' ? schema : schema.validate.bind(schema)
 
   return async (context: H, next?: NextFunction) => {
-    const data = context?.params?.query || {}
+    // Copy the query so validation never mutates the parsed request object
+    // (or a shared prototype if a parser returns one).
+    const data = { ...(context?.params?.query || {}) }
 
     try {
       const query = await validator(data)
+
+      if (hasWhere(query)) {
+        throw new BadRequest('Invalid query parameter $where')
+      }
 
       // Marking as VALIDATED tells AdapterBase.sanitizeQuery to skip its allowlist.
       // Opt out with skipSanitize: false to run both layers.

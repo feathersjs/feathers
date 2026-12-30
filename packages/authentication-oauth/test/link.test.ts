@@ -36,6 +36,31 @@ describe('@feathersjs/authentication-oauth account linking', () => {
     return req.get(provider.headers.location, { headers: { cookie: await cookie.getCookieString(host) } })
   }
 
+  const startFlow = async (
+    jar: CookieJar,
+    token: string | undefined,
+    headers: Record<string, string> = {}
+  ) => {
+    const query = token ? `?feathers_token=${token}` : ''
+    const response = await req.get(`${host}/oauth/gitlab${query}`, {
+      headers: { ...headers, cookie: await jar.getCookieString(host) }
+    })
+
+    if (response.status === 303) {
+      response.headers['set-cookie']?.forEach((value) => jar.setCookie(value, host))
+    }
+
+    return response
+  }
+
+  const completeFlow = async (jar: CookieJar, startResponse: any) => {
+    const provider = await req.get(startResponse.data.location)
+
+    return req.get(provider.headers.location, {
+      headers: { cookie: await jar.getCookieString(host) }
+    })
+  }
+
   before(async () => {
     app = await expressFixture(port, 5124)
   })
@@ -116,6 +141,46 @@ describe('@feathersjs/authentication-oauth account linking', () => {
     const { data } = await linkFlow(undefined)
 
     assert.ok(data.accessToken)
+  })
+
+  it('does not link a later plain sign-in after an abandoned linking flow', async () => {
+    const { user: attacker, token } = await createUser('attacker@example.com')
+    const jar = new CookieJar()
+
+    const abandoned = await startFlow(jar, token, { referer: `${host}/settings` })
+    assert.equal(abandoned.status, 303)
+
+    const plain = await startFlow(jar, undefined)
+    assert.equal(plain.status, 303)
+
+    const { data } = await completeFlow(jar, plain)
+
+    assert.ok(data.accessToken)
+    assert.notEqual(data.user.id, attacker.id)
+    assert.equal(data.user.gitlabId, 'test')
+    assert.equal((await app.service('users').get(attacker.id)).gitlabId, undefined)
+  })
+
+  it('clears a stored link token when a new linking request is rejected', async () => {
+    const { user: attacker, token } = await createUser('attacker@example.com')
+    const jar = new CookieJar()
+
+    const abandoned = await startFlow(jar, token, { referer: `${host}/settings` })
+    assert.equal(abandoned.status, 303)
+
+    const rejected = await startFlow(jar, token, { referer: 'https://evil.example/' })
+    assert.equal(rejected.status, 401)
+    assert.equal(rejected.data.message, message)
+
+    const plain = await startFlow(jar, undefined)
+    assert.equal(plain.status, 303)
+
+    const { data } = await completeFlow(jar, plain)
+
+    assert.ok(data.accessToken)
+    assert.notEqual(data.user.id, attacker.id)
+    assert.equal(data.user.gitlabId, 'test')
+    assert.equal((await app.service('users').get(attacker.id)).gitlabId, undefined)
   })
 
   it('validateLink can be overridden to allow clients without a referer', async () => {

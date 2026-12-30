@@ -5,7 +5,6 @@ import { MongoMemoryServer } from 'mongodb-memory-server'
 import { Ajv, FromSchema, getValidator, hooks, querySyntax } from '@feathersjs/schema'
 import { feathers } from '@feathersjs/feathers'
 import errors from '@feathersjs/errors'
-import { VALIDATED } from '@feathersjs/adapter-commons'
 import { MongoDBService, AdapterId } from '../src'
 
 const testSuite = adapterTests([
@@ -186,6 +185,37 @@ describe('Feathers MongoDB Service', () => {
   })
 
   describe('Service utility functions', () => {
+    describe('getProjection', () => {
+      it('validates inclusion and exclusion values', () => {
+        const service = app.service('people')
+
+        assert.deepStrictEqual(service.getProjection({ name: 1, age: 0 }), {
+          name: 1,
+          age: 0,
+          _id: 1
+        })
+        assert.deepStrictEqual(service.getProjection({ name: '1', age: '0' }), {
+          name: 1,
+          age: 0,
+          _id: 1
+        })
+      })
+
+      it('rejects expression values', () => {
+        const service = app.service('people')
+
+        for (const value of ['$password', '$$ROOT', { $concat: ['$email', '$password'] }]) {
+          assert.throws(
+            () => service.getProjection({ email: value }),
+            {
+              name: 'BadRequest',
+              message: 'Invalid $select value for email'
+            }
+          )
+        }
+      })
+    })
+
     describe('getObjectId', () => {
       it('returns an ObjectID instance for a valid ID', () => {
         const id = new ObjectId()
@@ -976,49 +1006,21 @@ describe('Feathers MongoDB Service', () => {
       })
     })
 
-    it('always rejects $where', async () => {
-      // `$where` would run as JavaScript on the database server, even when the operator list allows it
+    it('allows $where for internal queries', async () => {
       const service = new MongoDBService({
         Model: db.collection('people-where'),
-        multi: true,
-        operators: ['$where']
+        multi: true
       })
       const dave: any = await service.create({ name: 'Dave', age: 32 })
-      const isBadRequest = (error: any) =>
-        error.name === 'BadRequest' && error.message === 'Invalid query parameter $where'
-      const validated = (query: any) => {
-        Object.defineProperty(query, VALIDATED, { value: true })
-        return query
-      }
+      await service.create({ name: 'Alice', age: 25 })
 
       try {
-        for (const query of [
-          { $where: 'true' },
-          { $and: [{ $where: 'true' }] },
-          { $or: [{ name: 'Dave' }, { $where: 'true' }] },
-          { $and: [{ $or: [{ $where: 'true' }] }] },
-          { $nor: [{ $where: 'false' }] }
-        ] as any[]) {
-          await assert.rejects(
-            () => service.find({ paginate: false, query: validated({ ...query }) }),
-            isBadRequest
-          )
-          await assert.rejects(() => service._find({ paginate: false, query }), isBadRequest)
-          await assert.rejects(
-            () => service._find({ paginate: false, query, pipeline: [] } as any),
-            isBadRequest
-          )
-          await assert.rejects(() => service._get(dave._id, { query }), isBadRequest)
-          await assert.rejects(() => service._get(dave._id, { query, pipeline: [] } as any), isBadRequest)
-          await assert.rejects(() => service._patch(null, { age: 1 }, { query }), isBadRequest)
-          await assert.rejects(
-            () => service._update(dave._id, { name: 'Dave', age: 1 }, { query }),
-            isBadRequest
-          )
-          await assert.rejects(() => service._remove(null, { query }), isBadRequest)
-        }
+        const results = await service._find({
+          paginate: false,
+          query: { $where: 'this.age > 30' } as any
+        })
 
-        assert.deepStrictEqual(await service.get(dave._id), dave)
+        assert.deepStrictEqual(results, [dave])
       } finally {
         await db.collection('people-where').drop()
       }

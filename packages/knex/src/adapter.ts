@@ -32,7 +32,41 @@ const OPERATORS = {
 
 const RETURNING_CLIENTS = ['postgresql', 'pg', 'oracledb', 'mssql', 'sqlite3']
 
+type ReturningConfig = {
+  returning?: boolean
+}
+
+/**
+ * Returns whether the database client supports the `RETURNING` clause on inserts.
+ *
+ * The `returning` option in the knex configuration can be used to enable it for
+ * clients that support it but are not in the default list (e.g. Firebird via
+ * `knex-firebird-dialect`). If it is not set or falsy, the default list of
+ * clients is used.
+ */
+export const supportsReturning = (client: Knex.Client) => {
+  const { returning } = (client.config || {}) as ReturningConfig
+
+  return Boolean(returning) || RETURNING_CLIENTS.includes(client.driverName)
+}
 const hasOwn = (obj: object, key: string) => Object.prototype.hasOwnProperty.call(obj, key)
+const SELECT_COLUMN_REGEX = /^(?:\*|[A-Za-z0-9_$-]+)(?:\.(?:\*|[A-Za-z0-9_$-]+))*$/
+
+const validateSelect = ($select: any) => {
+  if ($select === undefined) {
+    return
+  }
+
+  if (!Array.isArray($select)) {
+    throw new BadRequest('$select must be an array of column names')
+  }
+
+  for (const column of $select) {
+    if (typeof column !== 'string' || !SELECT_COLUMN_REGEX.test(column)) {
+      throw new BadRequest(`Invalid $select column '${column}'`)
+    }
+  }
+}
 
 export class KnexAdapter<
   Result,
@@ -178,6 +212,8 @@ export class KnexAdapter<
     const { $select, $sort, $limit: _limit, $skip = 0, ...query } = (params.query || {}) as AdapterQuery
     const $limit = getLimit(_limit, options.paginate)
 
+    validateSelect($select)
+
     return {
       paginate: options.paginate,
       filters: { $select, $sort, $limit, $skip },
@@ -274,7 +310,7 @@ export class KnexAdapter<
     }
 
     const { client } = this.db(params)
-    const returning = RETURNING_CLIENTS.includes(client.driverName) ? [this.id] : []
+    const returning = supportsReturning(client) ? [this.id] : []
     const rows: any = await this.db(params)
       .insert(data, returning, { includeTriggerModifications: true })
       .catch(errorHandler)
@@ -361,7 +397,11 @@ export class KnexAdapter<
       .where(this.id, id)
       .catch(errorHandler)
 
-    return this._get(id, params)
+    // The new data may no longer match the original query
+    return this._get(id, {
+      ...params,
+      query: pick(params?.query || {}, '$select')
+    })
   }
 
   async _remove(id: null, params?: ServiceParams): Promise<Result[]>
