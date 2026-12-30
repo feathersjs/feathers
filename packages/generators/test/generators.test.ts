@@ -65,6 +65,11 @@ describe('@feathersjs/generators', () => {
               { cwd }
             )
           )
+          await context.pinion.exec(
+            'npm',
+            ['install', `@feathersjs/commons@${dependencyVersions['@feathersjs/commons']}`],
+            { cwd }
+          )
         } catch (error: any) {
           console.error(error.stack)
           console.error((await listAllFiles(cwd)).join('\n'))

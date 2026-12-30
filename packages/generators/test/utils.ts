@@ -22,7 +22,7 @@ export function combinate<O extends Record<string | number, any[]>>(obj: O) {
   return combos
 }
 
-export const dependencyVersions = Object.keys(pkg.devDependencies as any)
+export const dependencyVersions = [...Object.keys(pkg.devDependencies as any), '@feathersjs/commons']
   .filter((dep) => dep.startsWith('@feathersjs/'))
   .reduce((acc, dep) => {
     const [, name] = dep.split('/')
