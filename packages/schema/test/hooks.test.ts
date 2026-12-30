@@ -433,6 +433,24 @@ describe('@feathersjs/schema/hooks', () => {
     assert.strictEqual((context.params.query as any)[VALIDATED], true)
   })
 
+  it('validateQuery copies the query before marking it validated', async () => {
+    const hook = validateQuery(async (query) => query)
+    const sharedPrototype: any = { name: 'Dave' }
+    const context: any = {
+      params: {
+        query: sharedPrototype
+      }
+    }
+
+    await hook(context)
+
+    assert.notStrictEqual(context.params.query, sharedPrototype)
+    assert.deepStrictEqual(context.params.query, { name: 'Dave' })
+    assert.strictEqual((context.params.query as any)[VALIDATED], true)
+    assert.strictEqual(sharedPrototype[VALIDATED], undefined)
+    assert.strictEqual(Object.create(sharedPrototype)[VALIDATED], undefined)
+  })
+
   it('validateQuery can keep adapter sanitization with skipSanitize: false', async () => {
     const hook = validateQuery(async (query) => query, { skipSanitize: false })
     const context: any = {

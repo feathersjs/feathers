@@ -1,5 +1,4 @@
 import Koa from 'koa'
-import koaQs from 'koa-qs'
 import { Application as FeathersApplication } from '@feathersjs/feathers'
 import { routing } from '@feathersjs/transport-commons'
 import { createDebug } from '@feathersjs/commons'
@@ -8,11 +7,13 @@ import cors from '@koa/cors'
 import serveStatic from 'koa-static'
 
 import { Application } from './declarations'
+import { queryParser } from './query'
 
 export { Koa, bodyParser, cors, serveStatic }
 export * from './authentication'
 export * from './declarations'
 export * from './handlers'
+export * from './query'
 export * from './rest'
 
 const debug = createDebug('@feathersjs/koa')
@@ -86,7 +87,7 @@ export function koa<S = any, C = any>(
     }
   })
 
-  koaQs(app as any)
+  queryParser(app)
 
   Object.getOwnPropertySymbols(koaApp).forEach((symbol) => {
     const target = app as any

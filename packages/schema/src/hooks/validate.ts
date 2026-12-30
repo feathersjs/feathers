@@ -30,7 +30,9 @@ export const validateQuery = <H extends HookContext>(
   const validator: Validator = typeof schema === 'function' ? schema : schema.validate.bind(schema)
 
   return async (context: H, next?: NextFunction) => {
-    const data = context?.params?.query || {}
+    // Copy the query so validation never mutates the parsed request object
+    // (or a shared prototype if a parser returns one).
+    const data = { ...(context?.params?.query || {}) }
 
     try {
       const query = await validator(data)

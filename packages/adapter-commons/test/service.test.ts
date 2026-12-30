@@ -136,6 +136,23 @@ describe('@feathersjs/adapter-commons/service', () => {
     )
   })
 
+  it('sanitizeQuery ignores inherited VALIDATED markers', async () => {
+    const service = new MethodService({})
+    const query = Object.assign(Object.create({ [VALIDATED]: true }), {
+      name: { $bla: 'me' }
+    })
+
+    await assert.rejects(
+      () =>
+        service.sanitizeQuery({
+          query
+        }),
+      {
+        message: 'Invalid query parameter $bla'
+      }
+    )
+  })
+
   it('getOptions', () => {
     const service = new MethodService({
       multi: true,
