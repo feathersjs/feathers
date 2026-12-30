@@ -366,17 +366,23 @@ describe('Feathers Memory Service', () => {
       }
     })
 
-    it('allows $where for internal queries', async () => {
+    it('disables $where in the default matcher', async () => {
       const service = new MemoryService<Person>({ multi: true })
       const dave = await service.create({ name: 'Dave', age: 32 })
       await service.create({ name: 'Alice', age: 25 })
+      const isBadRequest = (error: any) =>
+        error.name === 'BadRequest' && error.message === 'Invalid query parameter $where'
 
-      const results = await service._find({
-        paginate: false,
-        query: { $where: 'this.age > 30' } as any
-      })
+      for (const query of [
+        { $where: 'this.age > 30' },
+        { $and: [{ $where: 'this.age > 30' }] },
+        { name: { $where: 'true' } }
+      ] as any[]) {
+        await assert.rejects(() => service._find({ paginate: false, query }), isBadRequest)
+        await assert.rejects(() => service._get(dave.id, { query }), isBadRequest)
+      }
 
-      assert.deepStrictEqual(results, [dave])
+      assert.deepStrictEqual(await service.get(dave.id), dave)
     })
 
     it('still supports $and and $or arrays', async () => {

@@ -28,6 +28,16 @@ const _select = (data: any, params: any, ...args: string[]) => {
   return base(JSON.parse(JSON.stringify(data)))
 }
 
+// Sift's `$where` evaluates JavaScript, so disable it in the default matcher
+const defaultMatcher = (query: any) =>
+  sift(query, {
+    operations: {
+      $where: () => {
+        throw new BadRequest('Invalid query parameter $where')
+      }
+    }
+  })
+
 export class MemoryAdapter<
   Result = any,
   Data = Partial<Result>,
@@ -40,7 +50,7 @@ export class MemoryAdapter<
   constructor(options: MemoryServiceOptions<Result> = {}) {
     super({
       id: 'id',
-      matcher: sift,
+      matcher: defaultMatcher,
       sorter,
       store: {},
       startId: 0,
