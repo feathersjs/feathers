@@ -50,6 +50,23 @@ export const supportsReturning = (client: Knex.Client) => {
   return Boolean(returning) || RETURNING_CLIENTS.includes(client.driverName)
 }
 const hasOwn = (obj: object, key: string) => Object.prototype.hasOwnProperty.call(obj, key)
+const SELECT_COLUMN_REGEX = /^(?:\*|[A-Za-z0-9_$-]+)(?:\.(?:\*|[A-Za-z0-9_$-]+))*$/
+
+const validateSelect = ($select: any) => {
+  if ($select === undefined) {
+    return
+  }
+
+  if (!Array.isArray($select)) {
+    throw new BadRequest('$select must be an array of column names')
+  }
+
+  for (const column of $select) {
+    if (typeof column !== 'string' || !SELECT_COLUMN_REGEX.test(column)) {
+      throw new BadRequest(`Invalid $select column '${column}'`)
+    }
+  }
+}
 
 export class KnexAdapter<
   Result,
@@ -194,6 +211,8 @@ export class KnexAdapter<
     const options = this.getOptions(params)
     const { $select, $sort, $limit: _limit, $skip = 0, ...query } = (params.query || {}) as AdapterQuery
     const $limit = getLimit(_limit, options.paginate)
+
+    validateSelect($select)
 
     return {
       paginate: options.paginate,
