@@ -129,6 +129,8 @@ A resolver takes the following options as the second parameter:
 
 - `converter` (optional): A `(data, context) => {}` or `async (data, context) => {}` function that can return a completely new representation of the data. A `converter` runs before `properties` resolvers.
 
+To resolve properties, pass a data object or return one from the converter. If the data is still `null` or `undefined` when the resolver needs to read properties, it throws a `TypeError`. Individual property values can still be `undefined`.
+
 ```ts
 const userResolver = resolve<User, MyContext>(
   {
