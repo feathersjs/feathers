@@ -62,7 +62,9 @@ function limitBody(request: Request, maxSize: number): Request | Response {
   const hasLength = /^\d+$/.test(contentLength || '')
 
   if (hasLength && Number(contentLength) > maxSize) {
-    throw new PayloadTooLarge(`Request body is larger than ${maxSize} bytes`)
+    throw new PayloadTooLarge(`Request body is larger than ${maxSize} bytes`, undefined, {
+      captureStack: false
+    })
   }
 
   // Servers do not read more than `content-length` so only bodies without it have to be counted
@@ -76,7 +78,9 @@ function limitBody(request: Request, maxSize: number): Request | Response {
       size += chunk.byteLength
 
       if (size > maxSize) {
-        throw new PayloadTooLarge(`Request body is larger than ${maxSize} bytes`)
+        throw new PayloadTooLarge(`Request body is larger than ${maxSize} bytes`, undefined, {
+          captureStack: false
+        })
       }
 
       controller.enqueue(chunk)
@@ -108,7 +112,9 @@ export function bodyParser({ maxSize = DEFAULT_MAX_BODY_SIZE, keepBody = false }
           context.data = request.body as any
         }
       } catch (error) {
-        throw error instanceof PayloadTooLarge ? error : new BadRequest('Invalid request body')
+        throw error instanceof PayloadTooLarge
+          ? error
+          : new BadRequest('Invalid request body', undefined, { captureStack: false })
       }
     }
 
@@ -155,7 +161,9 @@ export function errorHandler({ onError = (error) => console.error(error) }: Erro
     } catch (error: unknown) {
       const isKnown = isKnownError(error)
       // The message of other errors may contain internal information
-      const feathersError = isKnown ? error : new GeneralError('Internal server error')
+      const feathersError = isKnown
+        ? error
+        : new GeneralError('Internal server error', undefined, { captureStack: false })
 
       if (!isKnown) {
         onError(error, context)

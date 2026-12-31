@@ -373,5 +373,18 @@ describe('@feathersjs/errors', () => {
         }
       }
     })
+
+    it('can skip stack trace capture', () => {
+      const stackTraceLimit = Error.stackTraceLimit
+      const error = new errors.BadRequest('Bad input', { field: 'name' }, { captureStack: false })
+
+      assert.ok(error instanceof errors.BadRequest)
+      assert.ok(error instanceof Error)
+      assert.strictEqual(error.name, 'BadRequest')
+      assert.strictEqual(error.message, 'Bad input')
+      assert.deepStrictEqual(error.data, { field: 'name' })
+      assert.strictEqual(error.stack?.includes('errors.test.ts'), false)
+      assert.strictEqual(Error.stackTraceLimit, stackTraceLimit)
+    })
   })
 })
