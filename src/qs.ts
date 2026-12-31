@@ -32,14 +32,7 @@ const UNSAFE_KEYS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'p
 // ---------------------------------------------------------------------------
 
 type StringifyValue =
-  | string
-  | number
-  | boolean
-  | null
-  | undefined
-  | Date
-  | StringifyValue[]
-  | { [key: string]: StringifyValue }
+  string | number | boolean | null | undefined | Date | StringifyValue[] | { [key: string]: StringifyValue }
 export type StringifyInput = Record<string, StringifyValue> | StringifyValue[]
 
 function stringifyValue(prefix: string, value: StringifyValue, pairs: string[], depth: number): void {

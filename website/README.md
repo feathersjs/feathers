@@ -10,6 +10,7 @@ npm run dev      # Start the dev server on http://localhost:3000
 npm run build    # Build the static site into dist/ and index it with Pagefind
 npm run preview  # Preview the production build
 npm run check    # Run Astro type checks
+npm test         # Alias for npm run check
 ```
 
 ## Structure

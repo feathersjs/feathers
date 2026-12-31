@@ -6,24 +6,25 @@
     "dev": "astro dev --port 3000",
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview --port 3000",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "npm run check"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.4.0",
     "@astrojs/sitemap": "^3.7.8",
-    "@fontsource/poppins": "^5.3.1",
+    "@fontsource/poppins": "^6.0.0",
     "@iconify-json/carbon": "^1.2.30",
     "@iconify-json/feather": "^1.2.1",
     "@iconify-json/heroicons": "^1.2.3",
     "@iconify-json/heroicons-outline": "^1.2.1",
     "@iconify-json/logos": "^1.2.21",
-    "@iconify-json/material-symbols": "^1.2.102",
+    "@iconify-json/material-symbols": "^1.2.103",
     "@iconify-json/mdi": "^1.2.3",
-    "@shikijs/transformers": "^4.6.1",
-    "astro": "^7.5.1",
+    "@shikijs/transformers": "^4.8.3",
+    "astro": "^7.5.7",
     "pagefind": "^1.6.0",
     "rehype-slug": "^6.0.0",
-    "shiki": "^4.0.2"
+    "shiki": "^4.8.3"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
