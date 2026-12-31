@@ -11,13 +11,43 @@ export function setOwn<T extends object>(target: T, key: PropertyKey, value: unk
   return Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true })
 }
 
-// Returns a shallow copy of `source` with only the given keys whose values are not `undefined`
+// Copies own enumerable properties like Object.assign without triggering the `__proto__` setter
+export function assignOwn<T extends object>(target: T, ...sources: any[]): T {
+  for (const source of sources) {
+    if (source === null || source === undefined) continue
+
+    const object = Object(source)
+
+    if (!hasOwn(object, '__proto__')) {
+      Object.assign(target, source)
+      continue
+    }
+
+    for (const key of Reflect.ownKeys(object)) {
+      const descriptor = Object.getOwnPropertyDescriptor(object, key)
+
+      if (descriptor?.enumerable) {
+        const value = (object as any)[key]
+
+        if (key === '__proto__') {
+          setOwn(target, key, value)
+        } else {
+          ;(target as any)[key] = value
+        }
+      }
+    }
+  }
+
+  return target
+}
+
+// Returns a shallow copy of `source` with only the given own keys whose values are not `undefined`
 export function pick<T extends object, K extends keyof T>(source: T, ...keys: K[]): Partial<Pick<T, K>> {
   const result: Partial<Pick<T, K>> = {}
 
   for (const key of keys) {
-    if (source[key] !== undefined) {
-      result[key] = source[key]
+    if (hasOwn(source, key) && source[key] !== undefined) {
+      setOwn(result, key, source[key])
     }
   }
 

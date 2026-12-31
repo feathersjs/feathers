@@ -1,6 +1,7 @@
 import type { Application, HookContext, Http, Params } from '../index.js'
 import type { NextFunction } from '../hooks/index.js'
 import type { HandlerContext, Middleware } from './middleware.js'
+import { hasOwn, setOwn } from '../commons/index.js'
 import { BadRequest, MethodNotAllowed, NotFound } from '../errors.js'
 import { hooks, middleware } from '../hooks/index.js'
 import * as utils from './utils.js'
@@ -91,10 +92,18 @@ function handleAsyncIterable(request: Request, context: HookContext, heartbeatIn
   // Not awaited since a generator only returns once its pending `await` is settled
   const stopIterator = () => {
     clearInterval(heartbeat)
-    Promise.resolve(iterator.return?.()).catch(() => {})
+    try {
+      Promise.resolve(iterator.return?.()).catch(() => {})
+    } catch (_error) {}
   }
   const readable = new ReadableStream<Uint8Array>({
     start(controller) {
+      if (request.signal.aborted) {
+        stopIterator()
+        controller.close()
+        return
+      }
+
       if (heartbeatInterval > 0) {
         heartbeat = setInterval(() => {
           // Skip clients that have not read the previous data yet
@@ -161,7 +170,14 @@ function decodeParams(params: { [key: string]: string } = {}, routeParams: { [ke
 
   for (const [name, value] of Object.entries(params)) {
     try {
-      result[name] = value === routeParams[name] ? value : decodeURIComponent(value)
+      const decoded =
+        hasOwn(routeParams, name) && value === routeParams[name] ? value : decodeURIComponent(value)
+
+      if (name === '__proto__') {
+        setOwn(result, name, decoded)
+      } else {
+        result[name] = decoded
+      }
     } catch (_error) {
       throw new BadRequest(`Invalid URL parameter '${name}'`, undefined, { captureStack: false })
     }
@@ -195,7 +211,11 @@ export function createHandler(
     if (request.method === 'OPTIONS') {
       const { methods } = getServiceOptions(service)
       const httpMethods = new Set(
-        methods.map((name) => serviceToHttpMethod[name as keyof typeof serviceToHttpMethod] || 'POST')
+        methods.map((name) =>
+          hasOwn(serviceToHttpMethod, name)
+            ? serviceToHttpMethod[name as keyof typeof serviceToHttpMethod]
+            : 'POST'
+        )
       )
       // Handle CORS pre-flight request
       return new Response(null, {
@@ -229,8 +249,9 @@ export function createHandler(
     }
 
     // Create the arguments for the service method.
-    const createArguments =
-      utils.argumentsFor[method as keyof typeof utils.argumentsFor] || utils.argumentsFor.default
+    const createArguments = hasOwn(utils.argumentsFor, method)
+      ? utils.argumentsFor[method as keyof typeof utils.argumentsFor]
+      : utils.argumentsFor.default
 
     // Create the params object
     const query = utils.getQuery(request.method, params.query, data)

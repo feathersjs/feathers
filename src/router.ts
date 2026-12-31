@@ -1,4 +1,4 @@
-import { stripSlashes } from './commons/index.js'
+import { setOwn, stripSlashes } from './commons/index.js'
 
 export interface LookupData {
   params: { [key: string]: string }
@@ -117,7 +117,11 @@ export class RouteNode<T = any> {
       const result = placeholder.lookup(path, info)
 
       if (result !== null) {
-        result.params[placeholder.name] = current
+        if (placeholder.name === '__proto__') {
+          setOwn(result.params, placeholder.name, current)
+        } else {
+          result.params[placeholder.name] = current
+        }
         return result
       }
     }
@@ -168,7 +172,11 @@ function lookupPath<T>(
     const lookup = lookupPath(placeholder, path, nextStart, end, info, caseSensitive)
 
     if (lookup !== null) {
-      lookup.params[placeholder.name] = current
+      if (placeholder.name === '__proto__') {
+        setOwn(lookup.params, placeholder.name, current)
+      } else {
+        lookup.params[placeholder.name] = current
+      }
       return lookup
     }
   }

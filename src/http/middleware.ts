@@ -67,8 +67,7 @@ function limitBody(request: Request, maxSize: number): Request | Response {
     })
   }
 
-  // Servers do not read more than `content-length` so only bodies without it have to be counted
-  if (hasLength || !request.body) {
+  if (!request.body) {
     return request
   }
 
@@ -225,8 +224,10 @@ export function cors({ origin, credentials = false, headers = [], maxAge }: Cors
     const { body, status, statusText, headers: originalHeaders } = context.result
     const requestOrigin = context.request.headers.get('origin')
     const responseHeaders = new Headers(originalHeaders)
+    const vary = responseHeaders.get('vary')
+    const varyTokens = vary?.split(',').map((value) => value.trim().toLowerCase()) || []
 
-    if (!responseHeaders.get('vary')?.toLowerCase().includes('origin')) {
+    if (!varyTokens.includes('origin')) {
       responseHeaders.append('vary', 'Origin')
     }
 
@@ -235,6 +236,8 @@ export function cors({ origin, credentials = false, headers = [], maxAge }: Cors
 
       if (credentials) {
         responseHeaders.set('access-control-allow-credentials', 'true')
+      } else {
+        responseHeaders.delete('access-control-allow-credentials')
       }
 
       if (context.request.method === 'OPTIONS') {
@@ -249,6 +252,10 @@ export function cors({ origin, credentials = false, headers = [], maxAge }: Cors
     } else {
       responseHeaders.delete('access-control-allow-origin')
       responseHeaders.delete('access-control-allow-credentials')
+      responseHeaders.delete('access-control-allow-methods')
+      responseHeaders.delete('access-control-allow-headers')
+      responseHeaders.delete('access-control-expose-headers')
+      responseHeaders.delete('access-control-max-age')
     }
 
     context.result = new Response(body, { status, statusText, headers: responseHeaders })

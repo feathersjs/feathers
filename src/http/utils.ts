@@ -1,3 +1,4 @@
+import { hasOwn } from '../commons/index.js'
 import { MethodNotAllowed } from '../errors.js'
 import type { HookContext, NullableId, Params, Query } from '../declarations.js'
 
@@ -31,7 +32,7 @@ export function getServiceMethod(_httpMethod: string, id: unknown, headerOverrid
     return headerOverride
   }
 
-  const mappedMethod = knownMethods[httpMethod]
+  const mappedMethod = hasOwn(knownMethods, httpMethod) ? knownMethods[httpMethod] : undefined
 
   if (mappedMethod) {
     return mappedMethod

@@ -33,6 +33,20 @@ describe('@feathersjs/errors', () => {
     })
 
     it('converts nothing', () => assert.strictEqual(convert(null), null))
+
+    it('does not access inherited error constructors or pollute the converted error', () => {
+      const error = convert(JSON.parse('{"name":"BadRequest","message":"Hi","__proto__":{"polluted":true}}'))
+
+      assert.ok(error instanceof errors.BadRequest)
+      assert.strictEqual(error.polluted, undefined)
+      assert.strictEqual(Object.getPrototypeOf(error), errors.BadRequest.prototype)
+      assert.strictEqual((Object.prototype as any).polluted, undefined)
+
+      const inherited = convert({ name: 'constructor', message: 'Something went wrong' })
+
+      assert.ok(inherited instanceof Error)
+      assert.strictEqual(inherited.message, 'Something went wrong')
+    })
   })
 
   describe('error types', () => {

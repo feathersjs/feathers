@@ -46,6 +46,19 @@ describe('feathers/commons object', () => {
     const partial: { name: string; first: number; second?: number } = { name: 'David', first: 1 }
 
     assert.deepEqual(pick(partial, 'first', 'second'), { first: 1 })
+
+    const unsafe = pick({} as any, 'toString' as any, '__proto__' as any)
+
+    assert.deepEqual(unsafe, {})
+    assert.strictEqual(Object.getPrototypeOf(unsafe), Object.prototype)
+
+    const parsed = JSON.parse('{"__proto__":{"polluted":true},"a":1}')
+    const picked = pick(parsed, '__proto__' as any, 'a' as any) as any
+
+    assert.strictEqual(Object.getPrototypeOf(picked), Object.prototype)
+    assert.strictEqual(picked.polluted, undefined)
+    assert.strictEqual(Object.hasOwn(picked, '__proto__'), true)
+    assert.deepEqual(picked.__proto__, { polluted: true })
   })
 
   it('omit', () => {

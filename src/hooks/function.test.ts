@@ -8,6 +8,7 @@ import {
   hooks,
   middleware,
   NextFunction,
+  runHook,
   setMiddleware
 } from './index.js'
 
@@ -438,6 +439,27 @@ describe('feathers/hooks function', () => {
 
     assert.strictEqual(result, 'Hi Bertho!')
     assert.strictEqual((sayHi as any)[TEST], (hello as any)[TEST])
+  })
+
+  it('does not change the context prototype for __proto__ properties', async () => {
+    const fn = hooks(hello, middleware([]))
+    const context = fn.createContext(JSON.parse('{"__proto__":{"polluted":true},"message":"Hi"}'))
+
+    assert.strictEqual(Object.getPrototypeOf(context), fn.Context.prototype)
+    assert.strictEqual(context.polluted, undefined)
+    assert.strictEqual((Object.prototype as any).polluted, undefined)
+
+    const json = context.toJSON()
+
+    assert.strictEqual(Object.getPrototypeOf(json), Object.prototype)
+    assert.strictEqual(json.polluted, undefined)
+
+    const hookContext: any = new BaseHookContext()
+    await runHook(() => JSON.parse('{"__proto__":{"polluted":true},"ok":true}'), hookContext)
+
+    assert.strictEqual(Object.getPrototypeOf(hookContext), BaseHookContext.prototype)
+    assert.strictEqual(hookContext.polluted, undefined)
+    assert.strictEqual(hookContext.ok, true)
   })
 
   it('context has own properties', async () => {

@@ -1,3 +1,5 @@
+import { assignOwn } from './commons/object.js'
+
 export interface FeathersErrorJSON {
   name: string
   message: string
@@ -306,13 +308,19 @@ export function convert(error: any, status?: number) {
     return error
   }
 
-  const FeathersError = (errors as any)[status || error.name]
-  const result = FeathersError
-    ? new FeathersError(error.message, error.data)
-    : new Error(error.message || error)
+  const name = status || error.name
+  const FeathersError =
+    (typeof name === 'string' || typeof name === 'number') &&
+    Object.prototype.hasOwnProperty.call(errors, name)
+      ? (errors as any)[name]
+      : undefined
+  const result =
+    typeof FeathersError === 'function'
+      ? new FeathersError(error.message, error.data)
+      : new Error(error.message || error)
 
   if (typeof error === 'object') {
-    Object.assign(result, error)
+    assignOwn(result, error)
   }
 
   return result

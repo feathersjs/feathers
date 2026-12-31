@@ -1,3 +1,4 @@
+import { hasOwn } from './commons/index.js'
 import { EventEmitter } from './event-emitter.js'
 import { NextFunction } from './hooks/index.js'
 import { HookContext, FeathersService } from './declarations.js'
@@ -5,7 +6,9 @@ import { getServiceOptions, defaultEventMap } from './service.js'
 
 export async function eventHook(context: HookContext, next: NextFunction) {
   const { events } = getServiceOptions((context as any).self)
-  const defaultEvent = (defaultEventMap as any)[context.method] || null
+  const defaultEvent = hasOwn(defaultEventMap, context.method)
+    ? (defaultEventMap as any)[context.method]
+    : null
 
   context.event = defaultEvent
 
