@@ -391,6 +391,54 @@ describe('http test', () => {
     })
   })
 
+  describe('QUERY method', () => {
+    const run = (path: string, init?: RequestInit) => {
+      const app = feathers()
+
+      app.use('messages', {
+        async find(params: any) {
+          return params.query
+        },
+        async get(id: string, params: any) {
+          return { id, query: params.query }
+        }
+      })
+
+      return createHandler(app)(new Request(`http://localhost${path}`, init))
+    }
+
+    it('maps QUERY to find and merges the JSON body over the URL query', async () => {
+      const res = await run('/messages?read=false&keep=yes', {
+        method: 'QUERY',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ read: true, limit: 10 })
+      })
+
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ read: true, keep: 'yes', limit: 10 })
+    })
+
+    it('maps QUERY with an id to get', async () => {
+      const res = await run('/messages/1?read=false', {
+        method: 'QUERY',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ read: true })
+      })
+
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ id: '1', query: { read: true } })
+    })
+
+    it('supports QUERY without a body', async () => {
+      const res = await run('/messages?read=false', {
+        method: 'QUERY'
+      })
+
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ read: 'false' })
+    })
+  })
+
   it('initializes context.http so hooks can set status and headers', async () => {
     const app = feathers()
 

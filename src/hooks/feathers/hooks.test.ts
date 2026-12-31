@@ -364,6 +364,23 @@ describe('hooks basics', () => {
     )
   })
 
+  it('ignores configured methods that are not service functions', async () => {
+    class Dummy {
+      async get(id: Id) {
+        return { id }
+      }
+    }
+
+    const app = feathers<{
+      dummy: Dummy
+    }>().use('dummy', new Dummy(), {
+      methods: ['get', 'notAMethod']
+    })
+
+    assert.strictEqual(typeof (app.service('dummy') as any).notAMethod, 'undefined')
+    assert.deepStrictEqual(await app.service('dummy').get('test'), { id: 'test' })
+  })
+
   it('normalizes params to object even when it is falsy (#1001)', async () => {
     const app = feathers().use('/dummy', {
       async get(id: Id, params: Params) {

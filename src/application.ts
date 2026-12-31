@@ -1,7 +1,7 @@
 import { EventEmitter } from './event-emitter.js'
 import { HOOKS, hooks, middleware } from './hooks/index.js'
 
-import { stripSlashes } from './commons/index.js'
+import { stripSlashes, hasOwn, setOwn } from './commons/index.js'
 import { createDebug } from './debug.js'
 
 import version from './version.js'
@@ -156,12 +156,15 @@ export class Feathers<Services, Settings>
     return this
   }
 
+  // Services and settings are plain objects, so entries are written with `setOwn`
+  // and read with `hasOwn`. Names like `__proto__` or `toString` are then stored
+  // as keys instead of hitting the `__proto__` setter or Object.prototype members.
   get<L extends keyof Settings & string>(name: L): Settings[L] {
-    return this.settings[name]
+    return hasOwn(this.settings as object, name) ? this.settings[name] : undefined
   }
 
   set<L extends keyof Settings & string>(name: L, value: Settings[L]) {
-    this.settings[name] = value
+    setOwn(this.settings as object, name, value)
     return this
   }
 
@@ -179,7 +182,7 @@ export class Feathers<Services, Settings>
     location: L
   ): FeathersService<this, keyof any extends keyof Services ? Service : Services[L]> {
     const path = (stripSlashes(location) || '/') as L
-    const current = this.services.hasOwnProperty(path) ? this.services[path] : undefined
+    const current = hasOwn(this.services as object, path) ? this.services[path] : undefined
 
     if (typeof current === 'undefined') {
       this.use(path, this.defaultService(path) as any)
@@ -320,7 +323,7 @@ export class Feathers<Services, Settings>
 
     this.routes.insert(location, routerParams)
     this.routes.insert(`${location}/:__id`, routerParams)
-    this.services[location] = protoService
+    setOwn(this.services as object, location, protoService)
 
     // If we ran setup already, set this service up explicitly, this will not `await`
     if (this._isSetup && typeof protoService.setup === 'function') {
@@ -335,7 +338,7 @@ export class Feathers<Services, Settings>
     location: L
   ): Promise<FeathersService<this, keyof any extends keyof Services ? Service : Services[L]>> {
     const path = (stripSlashes(location) || '/') as L
-    const service = this.services[path] as Service
+    const service = (hasOwn(this.services as object, path) ? this.services[path] : undefined) as Service
 
     if (service && typeof service.teardown === 'function') {
       await service.teardown(this as any, path)

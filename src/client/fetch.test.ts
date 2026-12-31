@@ -1,7 +1,7 @@
 import { beforeAll, describe, it, expect } from 'vitest'
 import { feathers } from '../index.js'
 import { clientTests } from '../../fixtures/client.js'
-import { NotAcceptable, NotFound, MethodNotAllowed, BadRequest } from '../errors.js'
+import { NotAcceptable, NotFound, MethodNotAllowed } from '../errors.js'
 
 import { getApp, createTestServer, TestServiceTypes, verify } from '../../fixtures/index.js'
 import { fetchClient, FetchClient } from './index.js'
@@ -115,9 +115,46 @@ describe('fetch REST connector', function () {
     await expect(() => service.internalMethod({})).rejects.toThrow(MethodNotAllowed)
   })
 
-  it('.get with undefined and null erorrs', async () => {
-    await expect(() => service.get(undefined, {})).rejects.toThrow(BadRequest)
-    await expect(() => service.get(null, {})).rejects.toThrow(BadRequest)
+  it('errors when id property for get, patch, update or remove is undefined or empty string', async () => {
+    await expect(() => service.get(undefined, {})).rejects.toMatchObject({
+      name: 'BadRequest',
+      message: 'id for .get is required'
+    })
+    await expect(() => service.get('', {})).rejects.toMatchObject({
+      name: 'BadRequest',
+      message: 'id for .get is required'
+    })
+    await expect(() => service.get(null, {})).rejects.toMatchObject({
+      name: 'BadRequest',
+      message: 'id for .get is required'
+    })
+
+    await expect(() => service.remove(undefined, {})).rejects.toMatchObject({
+      name: 'BadRequest',
+      message: 'id for .remove is required'
+    })
+    await expect(() => service.remove('', {})).rejects.toMatchObject({
+      name: 'BadRequest',
+      message: 'id for .remove is required'
+    })
+
+    await expect(() => service.update(undefined, {}, {})).rejects.toMatchObject({
+      name: 'BadRequest',
+      message: 'id for .update is required'
+    })
+    await expect(() => service.update('', {}, {})).rejects.toMatchObject({
+      name: 'BadRequest',
+      message: 'id for .update is required'
+    })
+
+    await expect(() => service.patch(undefined, {}, {})).rejects.toMatchObject({
+      name: 'BadRequest',
+      message: 'id for .patch is required'
+    })
+    await expect(() => service.patch('', {}, {})).rejects.toMatchObject({
+      name: 'BadRequest',
+      message: 'id for .patch is required'
+    })
   })
 
   it('supports async iterable streams', async () => {

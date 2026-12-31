@@ -11,6 +11,7 @@ interface RouteLookup {
 }
 
 export const BODY_METHODS = ['POST', 'PUT', 'PATCH']
+const BODY_PARSER_METHODS = [...BODY_METHODS, 'QUERY']
 
 export interface HandlerContext extends HookContext {
   request: Request
@@ -94,7 +95,7 @@ export function bodyParser({ maxSize = DEFAULT_MAX_BODY_SIZE, keepBody = false }
     const contentType = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
     const getBody = () => limitBody(keepBody ? request.clone() : request, maxSize)
 
-    if (BODY_METHODS.includes(request.method)) {
+    if (BODY_PARSER_METHODS.includes(request.method.toUpperCase())) {
       try {
         if (contentType === 'application/json') {
           context.data = await getBody().json()
