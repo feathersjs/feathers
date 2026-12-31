@@ -389,14 +389,26 @@ export class MongoDbAdapter<
 
     if (Array.isArray(data)) {
       const created = await model.insertMany(data.map(setId), params.mongodb).catch(errorHandler)
-      return this._find({
+      const insertedIds = Object.values(created.insertedIds)
+      const result = await this._find({
         ...params,
         paginate: false,
         query: {
-          _id: { $in: Object.values(created.insertedIds) },
+          _id: { $in: insertedIds },
           $select: params.query?.$select
         }
       })
+
+      // A pipeline can set its own order
+      if (params.pipeline) {
+        return result
+      }
+
+      // `$in` does not return the records in the order of the ids
+      const positions = new Map(insertedIds.map((_id, index) => [`${_id}`, index]))
+      const getPosition = (item: any) => positions.get(`${item._id}`) ?? insertedIds.length
+
+      return result.sort((a, b) => getPosition(a) - getPosition(b))
     }
 
     const created = await model.insertOne(setId(data), params.mongodb).catch(errorHandler)
