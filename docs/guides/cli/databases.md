@@ -5,7 +5,6 @@ outline: deep
 # Databases
 
 <hr/>
-<DatabaseSelect />
 
 ## Connection
 

@@ -31,9 +31,5 @@ export default [
         link: 'https://crow.docs.feathersjs.com'
       }
     ]
-  },
-  {
-    text: 'Ecosystem',
-    link: '/ecosystem/'
   }
 ]

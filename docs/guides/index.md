@@ -2,34 +2,17 @@
 outline: deep
 ---
 
-# Getting started with Feathers
+# Feathers v6 compatibility layer
 
-Welcome to the Feathers guides! This is the place to find all the resources to get started with Feathers.
+<BlockQuote type="warning" label="important">
 
-<img style="margin: 2em 0;" src="/img/main-character-starting.svg" alt="Setting up">
+The Feathers v6 compatibility layer is only maintained for backwards compatibility with existing Feathers v4 and v5 applications. It will not receive any new feature updates.
 
-## The Feathers guide
+For new Feathers applications, visit [feathersjs.com](https://feathersjs.com) for the current documentation and getting started guide.
 
-The Feathers guide will walk you through all the important parts of Feathers. The [quick start](./basics/starting.md) gets you up and running with a Feathers API and real-time website in less than 15 minutes from scratch to give you an idea what Feathers is about.
+</BlockQuote>
 
-In the next parts we will [generate an application](./basics/generator.md) and then walk through Feathers core concepts like services, hooks and authentication by building a complete real-time chat application with an API and a website that can register users and send and receive messages in real-time. We will also add a login with GitHub and write unit tests for our API.
+## Migration guides
 
-[Get started with the Feathers guide >](./basics/starting.md)
-
-## Follow up with
-
-[The API documentation >](../api/)
-
-[The cookbook for common tasks and patterns >](../cookbook/)
-
-[The Awesome FeathersJS Ecosystem >](https://github.com/feathersjs/awesome-feathersjs)
-
-[Feathers on YouTube >](https://www.youtube.com/playlist?list=PLwSdIiqnDlf_lb5y1liQK2OW5daXYgKOe)
-
-## More about Feathers how and why
-
-[Read about the philosophy behind Feathers and where it came from >](https://blog.feathersjs.com/why-we-built-the-best-web-framework-you-ve-probably-never-heard-of-until-now-176afc5c6aac)
-
-[Learn about the high level design patterns behind Feathers >](https://blog.feathersjs.com/design-patterns-for-modern-web-apis-1f046635215)
-
-[See how Feathers compares to others >](https://feathersjs.com/comparison)
+- [Migrating from v5 (Dove)](./migrating.md)
+- [Migrating from v4 (Crow)](./migrating-v4.md)

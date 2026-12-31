@@ -1,0 +1,590 @@
+# Feathers v6 Compatibility Layer
+
+> Terse API and migration reference for the Feathers v6 compatibility layer (`@feathersjs/*` `6.0.0-pre.*`, Eagle). Provides the Feathers v5 API on top of the v6 core packages.
+
+**Compatibility notice:** This layer is maintained only for backwards compatibility with existing Feathers v4 and v5 applications and will not receive new feature updates. For new Feathers applications, visit https://feathersjs.com.
+
+Runtime: Node.js >= 22 recommended (packages declare >= 20; CommonJS `require(esm)` needs Node 20.19+ or 22+). All packages are ES modules only. Examples use TypeScript/ESM imports; for CommonJS use `require('pkg')` for named exports and `require('pkg').default` for default exports.
+
+Packages: `@feathersjs/feathers`, `@feathersjs/commons`, `@feathersjs/errors`, `@feathersjs/hooks`, `@feathersjs/schema`, `@feathersjs/typebox`, `@feathersjs/configuration`, `@feathersjs/express`, `@feathersjs/koa`, `@feathersjs/socketio`, `@feathersjs/transport-commons`, `@feathersjs/authentication`, `@feathersjs/authentication-local`, `@feathersjs/authentication-oauth`, `@feathersjs/authentication-client`, `@feathersjs/rest-client`, `@feathersjs/socketio-client`, `@feathersjs/client`, `@feathersjs/mongodb`, `@feathersjs/knex`, `@feathersjs/memory`, `@feathersjs/adapter-commons`, `@feathersjs/generators`, `@feathersjs/cli`.
+
+---
+
+## Core API
+
+### Application
+
+```ts
+import { feathers } from '@feathersjs/feathers'
+import type { Application, Id } from '@feathersjs/feathers'
+
+const app = feathers<ServiceTypes, Configuration>()
+```
+
+- `app.use(path, service|subApp [, options]) -> app` registers a service. `path` is URL-friendly, may contain `/` and route placeholders like `users/:userId/messages`; `/` registers at root. Options: `methods` (default all standard methods; when set, exactly those standard/custom method names are exposed externally and hook-enabled), `events` (public custom events), `serviceEvents`, `routeParams`.
+- `app.unuse(path) -> Promise<service>` unregisters a service, calling `service.teardown(app, path)` first if present.
+- `app.service(path) -> FeathersService` returns the wrapped service with hooks/events/mixins. Missing service calls `app.defaultService(path)` (default throws a not-found error). Placeholder paths are not parsed here; use `lookup`.
+- `app.lookup(path) -> { service, params } | null` looks up a full route path and merges route placeholders into `params` (including `__id`).
+- `app.configure(callback) -> app` runs a plugin/setup callback with `app`.
+- `app.hooks(hooks) -> app` registers application-level hooks (same format as service hooks); supports `setup` and `teardown` around hooks.
+- `app.publish([event,] publisher) -> app` registers a global real-time event publisher.
+- `app.setup([server]) -> Promise<app>` calls all service `setup(app, path)` methods and initializes transports. `app.listen(port) -> Promise<HttpServer>` starts the configured transport server, calls `setup(server)` and returns the server. `app.teardown([server]) -> Promise<app>` calls service teardown, transport teardown and closes the server if started.
+- `app.set(name, value) -> app` / `app.get(name) -> value` global app settings (typed via `Configuration`; no nested lookup). `app.settings`, `app.services`, `app.mixins` are exposed. `app.routes.caseSensitive = false` enables case-insensitive route lookup.
+- EventEmitter API on app: `on`, `once`, `off`, `emit`, `removeListener`. Server-side app events include `connection`, `disconnect`, `login`, `logout`, `publish`.
+- `app.defaultService = (path) => Service` customizes lazy default service creation (used by client transports).
+- `app.mixins` callbacks `(service, path, options) => void` run for every registered service.
+- `app.channels`, `app.channel(...names)`, `app.publish(...)`, `service.publish(...)` require channel support (built into v6 compatibility core).
+
+### Services
+
+A service is an object/class with any subset of async methods:
+
+```ts
+class MessageService {
+  async find(params: Params) { return [] }
+  async get(id: Id, params: Params) {}
+  async create(data: MessageData, params: Params) {}
+  async update(id: NullableId, data: MessageData, params: Params) {}
+  async patch(id: NullableId, data: Partial<MessageData>, params: Params) {}
+  async remove(id: NullableId, params: Params) {}
+  async setup(app: Application, path: string) {}
+  async teardown(app: Application, path: string) {}
+}
+```
+
+- Methods must be async or return a Promise. `find(params)` -> list or paginated object; `get(id, params)` -> record; `create(data, params)` -> created data (data may be array when `multi` allows); `update(id, data, params)` -> full replacement (id or null); `patch(id, data, params)` -> merge/partial update (id or null with query); `remove(id, params)` -> removed data (id or null).
+- `params` commonly includes `query`, `provider` (`rest` or `socketio`, undefined for internal calls), `authentication`, `user` (or configured entity name), `connection` (real-time connection), `headers`, `route`. External clients only transmit `query`; hooks/services add trusted params.
+- `setup`/`teardown` are optional lifecycle methods called by app setup/teardown and on dynamic registration/unregistration.
+- Custom methods must be async `(data, params)` methods. To expose externally, pass all exposed methods (including standard ones) in `app.use(..., { methods: ['find', 'get', 'myCustomMethod'] })`.
+- Wrapped services add `hooks(hooks) -> service`, `publish([event,] publisher) -> service`, EventEmitter methods (`on`, `emit`, `removeListener`, etc.) and service events.
+
+### Hooks
+
+Hooks are transport-independent middleware around service methods.
+
+- Hook types:
+  - `around`: async `(context, next)`, wraps everything; call `await next()` to run remaining hooks and the service method. Can run code before/after and catch errors/finally.
+  - `before`: async `(context) => void|Promise`, runs before service method. Can modify `context.data`, `context.params`, etc.
+  - `after`: async `(context) => void|Promise`, runs after service method, can modify `context.result`.
+  - `error`: async `(context) => void|Promise`, runs when an error is thrown; can modify `context.error` or swallow error by setting `context.result`.
+- Flow: around (before `next`) -> before -> service -> after -> around (after `next`). Throwing/rejecting skips remaining hooks and service and runs error hooks. Setting `context.result` in around-before or before skips the service method.
+- Context fields:
+  - read-only: `app`, `service`, `path`, `method`, `type` (`around|before|after|error`), plus `event` for service event context.
+  - writable: `params`, `id` (for get/update/patch/remove; `null` for multi), `data` (create/update/patch/custom), `error` (error hooks), `result` (after hooks or set to skip/swallow), `dispatch` (safe external representation; priority over result), `http` (`{ status, headers, location }` for HTTP), `event` (set `null` to suppress service event).
+  - context is shared across a call; `context.toJSON()` returns full plain representation.
+- Registration:
+
+```ts
+app.service('messages').hooks({
+  around: { all: [async (context, next) => { await next() }] },
+  before: { all: [], find: [], get: [], create: [], update: [], patch: [], remove: [], customMethod: [] },
+  after: { all: [], /* methods */ },
+  error: { all: [], /* methods */ }
+})
+
+// Around shorthand: array = around hooks for all methods; object = around hooks per method
+app.service('messages').hooks([async (context, next) => { await next() }])
+```
+
+- Application hooks: `app.hooks({ around: ..., before: ..., after: ..., error: ... })`. App around hooks run wrapped around all other hooks; app before runs before service before; app after runs after service after; app error runs after service error.
+- `app.hooks({ setup: [aroundHook], teardown: [aroundHook] })`: run once on app setup/teardown; context has `app` and `server`.
+- Hooks only attach to standard methods or methods listed in `methods` and present on the service. Custom hook methods on arbitrary functions can use `@feathersjs/hooks` (`hooks`, `compose`, `middleware`).
+- Built-in around hooks provided by schema/auth helpers: `authenticate`, `schemaHooks.validateData`, `schemaHooks.validateQuery`, `schemaHooks.resolveData`, `schemaHooks.resolveResult`, `schemaHooks.resolveExternal`, `schemaHooks.resolveQuery`.
+
+### Events
+
+- Services are EventEmitters. Standard service events: `created` (after `create`), `updated` (after `update`), `patched` (after `patch`), `removed` (after `remove`). Event data is result/dispatch data; second argument is hook context. For arrays, an event is emitted per item. Events fire after hooks; set `context.event = null` to suppress.
+- Custom events: declare `events: ['status']` in `app.use` options, then `service.emit('status', data)` on server. Custom event context is `{ app, service, path, result }`. Client listens with `client.service('path').on('event', cb)` or socket event `'path event'`. Custom events are server-to-client only.
+- Server app events: `connection`, `disconnect`, `login`, `logout`, `publish`.
+
+### Errors
+
+`@feathersjs/errors` exports `FeathersError` and classes (all extend `FeathersError`):
+
+400 `BadRequest`, 401 `NotAuthenticated`, 402 `PaymentError`, 403 `Forbidden`, 404 `NotFound`, 405 `MethodNotAllowed`, 406 `NotAcceptable`, 408 `Timeout`, 409 `Conflict`, 410 `Gone`, 411 `LengthRequired`, 422 `Unprocessable`, 429 `TooManyRequests`, 500 `GeneralError`, 501 `NotImplemented`, 502 `BadGateway`, 503 `Unavailable`. Also `errors` map and `convert(error[, status])`.
+
+```ts
+import { NotFound, BadRequest, FeathersError } from '@feathersjs/errors'
+
+throw new NotFound('User does not exist')
+throw new BadRequest('Invalid email', { email: 'a@b.com' })
+throw new BadRequest('Invalid', { errors: { email: 'Already taken' } })
+
+class UnsupportedMediaType extends FeathersError {
+  constructor(message: string, data?: any) {
+    super(message, 'UnsupportedMediaType', 415, 'unsupported-media-type', data)
+  }
+}
+```
+
+Fields: `name`, `message`, `code` (HTTP status), `className`, `data`, `errors`. Use `error.toJSON()` for a plain object. Use application `error` hooks to sanitize errors for all transports (avoid leaking stack traces or internal data in production).
+
+---
+
+## Transports
+
+### Configuration
+
+```ts
+import { feathers } from '@feathersjs/feathers'
+import configuration from '@feathersjs/configuration'
+
+const app = feathers().configure(configuration())        // config/ via node-config
+app.get('port')
+```
+
+- Wraps `node-config`: reads `config/default.json` and merges `config/${NODE_ENV}.json`; `NODE_CONFIG_DIR` configures directory; environment overrides via `NODE_CONFIG` JSON or `config/custom-environment-variables.json`.
+- `configuration(schemaValidator)`: validates original configuration during `app.setup()` / `app.listen()` using a schema validator (e.g. `getValidator(configurationSchema, dataValidator)`); validation rejections surface from `listen()`/`setup()`.
+- `app.get('name')` returns top-level config; access nested values via returned object.
+
+### Express
+
+```ts
+import { feathers } from '@feathersjs/feathers'
+import express, { json, urlencoded, rest, serveStatic, notFound, errorHandler, cors, compression, authenticate, parseAuthentication, Router } from '@feathersjs/express'
+
+const app = express(feathers())
+app.use(cors())
+app.use(json())
+app.use(urlencoded({ extended: true }))
+app.configure(rest())              // register before services
+app.use('messages', messageService)
+app.use(notFound())
+app.use(errorHandler())
+await app.listen(3030)
+```
+
+- `express(feathersApp)` returns Express-compatible Feathers app; `express(feathersApp, expressApp)` wraps an existing Express app; `express()` returns plain Express app. Uses Express 5; sets `query parser` to `'extended'` (qs) for v5 compatibility.
+- `app.use(path, service|mw|[mw])`: service registration or Express middleware; middleware can be placed before/after a service and runs only for REST calls. After-service middleware can read `res.data` and `res.hook`. Call `next()` to continue or send response directly to skip formatter.
+- `rest(options?)`: REST transport. Default formatter sends `res.json(res.data)`; pass `rest(formatter(req,res))` or `{ formatter, authentication }` to customize. Requires body parser and params middleware before `rest()` and before services. Registers `parseAuthentication` automatically.
+- HTTP mapping: `find` GET `/path`, `get` GET `/path/id`, `create` POST `/path`, `update` PUT `/path/id`, `patch` PATCH `/path/id`, `remove` DELETE `/path/id`. `id=null` multi operations via query params. HTTP `QUERY` method sends query JSON body merged over URL query for find/get (requires body parser; allow `QUERY` in CORS). Custom methods: POST with `X-Service-Method: methodName`.
+- `req.feathers` object becomes additional service `params` (e.g. `req.feathers.user`); add properties or spread existing object before `rest()`/service middleware. `params.provider = 'rest'`, `params.headers` headers, `params.route` path placeholders, `params.query` URL query (qs parsed; strings need coercion via schemas/validators). Default qs array limit 20; custom parser via `app.set('query parser', str => qs.parse(str, { arrayLimit: 1000 }))`.
+- `notFound({ verbose? })` -> 404 Feathers middleware placed before error handler.
+- `errorHandler({ html?, logger? })` -> formats errors for REST; register after all middleware/services. `html` can be formatter, path map, or false; `logger` default console or false. JSON requires `Accept: application/json`.
+- `parseAuthentication({ service?, strategies? })`: parses auth headers using authentication strategies.
+- `authenticate(...strategies)` or `authenticate({ service?, strategies })`: protects Express middleware; sets `req.feathers.user`/entity and `req.feathers.authentication`. For browser links, map query token to `req.authentication` (or use sessions) before `authenticate`.
+- Middleware exports: `cors` (cors module), `compression` (compression module), `json`, `urlencoded`, `raw`, `text`, `serveStatic`, `static`, `Router`, `original` (Express default).
+- `app.setup(server)` must be called explicitly for sub-apps, HTTPS servers and virtual hosts; `app.listen(port)` calls setup automatically.
+
+### Koa
+
+```ts
+import { feathers } from '@feathersjs/feathers'
+import { koa, errorHandler, parseAuthentication, bodyParser, cors, serveStatic, rest, authenticate } from '@feathersjs/koa'
+
+const app = koa(feathers())
+app.use(errorHandler())
+app.use(cors())
+app.use(serveStatic('public'))
+app.use(bodyParser())
+app.configure(rest())             // after custom middleware
+app.use('messages', messageService)
+await app.listen(3030)
+```
+
+- `koa(feathersApp)`, `koa(feathersApp, koaApp)`, or `koa()` (plain Koa app). `app.listen(port)` calls Koa listen then Feathers setup. Call `app.setup(server)` explicitly for HTTPS (`https.createServer(opts, app.callback())`).
+- `app.use(location|middleware, [service])` registers Koa middleware or Feathers service. Middleware receives `(ctx, next)`; `ctx.feathers` becomes params (spread existing object to preserve values). `params.provider = 'rest'`, `params.query` parsed via secure `qs` parser (`queryParser(app, { arrayLimit: 200 })` customizable), `params.headers`, `params.route`.
+- `rest({ formatter?, authentication? })`: REST transport; auto registers auth header parsing. Supports HTTP `QUERY` for find/get; since `koa-body` does not parse QUERY bodies, middleware before `rest()` must set `ctx.request.body`; include `QUERY` in `cors({ allowMethods: [...] })`.
+- Service-specific middleware via service options `koa: { before: [middleware...] }`; after `await next()` access `ctx.hook` and `ctx.body`.
+- Middleware exports: `errorHandler()` (register first), `parseAuthentication({ service?, strategies? })`, `authenticate(...strategies | options)` (sets `ctx.feathers` entity), `rest`, `bodyParser` (koa-body), `cors` (@koa/cors), `serveStatic` (koa-static), `queryParser`.
+- HTTP method mapping, custom methods (`X-Service-Method`), params and route placeholder behavior match Express.
+
+### Socket.io
+
+```ts
+import { feathers } from '@feathersjs/feathers'
+import socketio from '@feathersjs/socketio'
+
+const app = feathers()
+app.configure(socketio())                         // default
+app.configure(socketio((io) => { /* io middleware/events */ }))
+app.configure(socketio({ path: '/ws/' }, (io) => {}))
+app.configure(socketio(3031))                     // separate port
+await app.listen(3030)
+```
+
+- Creates Socket.io server attached to `app.listen`/`setup` server; after setup available as `app.io`. uWebSockets.js: `socketio((io) => io.attachApp(App()))`; if `server.uwsApp` exists it attaches automatically.
+- Socket.io middleware `io.use((socket, next) => { socket.feathers.x = ...; next() })` populates service params. `params.provider = 'socketio'`, `params.query` from client, `params.connection` is `socket.feathers`, `params.headers` from handshake (`extraHeaders` client-side).
+- Service methods, custom methods and real-time events use the Feathers client protocol; channels dispatch server-to-client events.
+- Avoid sending/listening raw socket events directly unless needed; use channels and hooks for secure dispatch.
+
+### Channels
+
+Channels select which real-time connections receive each event.
+
+- `app.channel(name) -> Channel` returns/creates named channel. `app.channel(name1, name2, ...) -> Channel` returns `CombinedChannel` of all named channels. `app.channels -> string[]` lists all active channel names.
+- `channel.join(connection) -> channel`, `channel.leave(connection | fn) -> channel`, `channel.filter(fn) -> Channel` (new filtered channel), `channel.send(data) -> Channel` (copy with custom payload), `channel.connections`, `channel.length`.
+- Connection is real-time connection object (`socket.feathers`); automatically removed from all channels on disconnect.
+- Events: `app.on('connection', connection => ...)`, `app.on('disconnect', connection => ...)`, `app.on('login', (authResult, params, context) => ...)` with `params.connection`, `app.on('logout', (...))`; logout removes connection from all channels automatically before event handlers? (rejoin anonymous in handler if needed).
+- Publishing callback `(data, context) => Channel | Channel[] | null | Promise<...>`:
+  - `service.publish([event,] fn) -> service` registers publisher for service (specific event or all).
+  - `app.publish([event,] fn) -> app` registers publisher for all services (specific event or all).
+  - Precedence: service specific > service all > app specific > app all. First match wins. Return `null`/empty to send nothing. Event payload sent priority: `channel.send(data)` > `context.dispatch` > `context.result`. A connection in multiple channels uses first channel's data.
+- Channel state is local to each server instance; update membership from persisted application data via events/hooks.
+
+---
+
+## Authentication
+
+Modules: `@feathersjs/authentication` (AuthenticationService, JWTStrategy, authenticate hook), `@feathersjs/authentication-local` (LocalStrategy, passwordHash helpers), `@feathersjs/authentication-oauth` (OAuthStrategy, oauth), `@feathersjs/authentication-client`.
+
+### Authentication Service
+
+```ts
+import { AuthenticationService, JWTStrategy } from '@feathersjs/authentication'
+import { LocalStrategy } from '@feathersjs/authentication-local'
+
+const auth = new AuthenticationService(app)
+auth.register('jwt', new JWTStrategy())
+auth.register('local', new LocalStrategy())
+app.use('authentication', auth)
+```
+
+Configuration (usually under `authentication` in `config/default.json` or via `app.set('authentication', config)`):
+
+- `secret` (required JWT signing secret), `service` (entity service path), `entity` (field/property name populated from strategy, e.g. `user`; `null` for stateless), `entityId` (entity id field if custom), `authStrategies` (strategies allowed for external auth `create` / `POST /authentication`), `parseStrategies` (strategies used to parse HTTP headers; defaults to `authStrategies`), `jwtOptions` (jsonwebtoken options: algorithm, expiresIn, audience, issuer, header.typ, etc.).
+- Strategy-specific config is under the registered strategy name; OAuth config under `authentication.oauth`.
+- Flows:
+  - Create JWT: `POST /authentication` `{ strategy: 'local', ...credentials }` -> `authService.create(data, params)` calls allowed strategy `.authenticate`, creates JWT, emits `login`, returns `{ accessToken, ...result }`.
+  - External request: `parseStrategies` `.parse(req, res)` produces `params.authentication`; `authenticate` hook verifies via strategy `.authenticate`, merges entity into `params[entity]` (e.g. `params.user`).
+  - Internal service call: pass `params.authentication` into `authenticate` hook (or pass `params.user` directly if already authenticated).
+- `AuthenticationService` methods:
+  - `new AuthenticationService(app, configKey = 'authentication')`
+  - `authenticate(data, params, ...strategies) -> Promise<AuthenticationResult>` requires `data.strategy` in allowed strategies; calls strategy authenticate.
+  - `create(data, params) -> Promise` authenticates with configured `authStrategies`, creates/stores JWT, emits `login`.
+  - `remove(id, params) -> Promise` logs out (`id` null or access token), verifies params.authentication, emits `logout`.
+  - `configuration` copy of config; update via `app.set(configKey, newConfig)`.
+  - `register(name, strategy)` initializes strategy (`setName`, `setApplication`, `setAuthentication`, `verifyConfiguration`).
+  - `getStrategy(name)`, `getStrategies(...names) -> (strategy|undefined)[]`
+  - `createAccessToken(payload, [options, secret]) -> Promise<token>`
+  - `verifyAccessToken(accessToken, [options, secret]) -> Promise<payload>`
+  - `getTokenOptions(authResult, params) -> Promise` (sets JWT subject from entity id)
+  - `getPayload(authResult, params) -> Promise` (uses `params.payload` or `{}`)
+  - `parse(req, res, ...strategies) -> Promise` returns first non-null parse result.
+  - `setup(path, app)` verifies secret/entity service id, registers internal hooks.
+- Sets `app.get('defaultAuthentication')` if unset; `app.get('defaultAuthentication')` gives default auth service config key.
+- Customization by subclassing `AuthenticationService`; call `super` in constructor and overrides (especially `setup`).
+- Auth events: `app.on('login', (authResult, params, context) => {})`, `app.on('logout', (authResult, params, context) => {})`.
+
+### Authenticate Hook
+
+```ts
+import { authenticate } from '@feathersjs/authentication'
+
+app.service('messages').hooks({ around: { all: [authenticate('jwt', 'api-key')] } })
+app.service('messages').hooks({ before: { all: [authenticate({ service: 'v1/authentication', strategies: ['jwt'] })] } })
+```
+
+- Uses `params.authentication` and authentication service `authenticate`; throws if strategy fails or no auth on external call (`params.provider` set); internal calls without auth pass through. On success merges strategy result into params (`params.authentication`, `params.user`/`params[entity]`).
+
+### Strategies
+
+Common optional methods on custom strategy/class: `setName(name)`, `setApplication(app)`, `setAuthentication(authService)`, `verifyConfiguration()`, `authenticate(authentication, params)` (required; throws `NotAuthenticated` on failure or returns auth result), `parse(req, res)` (optional returns auth info or `null`). `AuthenticationBaseStrategy` implements common setters, `configuration` getter (`authentication.configuration[name]`), `entityService` getter. Built-ins: `JWTStrategy`, `LocalStrategy`, `OAuthStrategy`.
+
+### Local Strategy
+
+Options under `authentication.local`: `usernameField` (default `'email'`, supports nested), `passwordField` (default `'password'`, supports nested), `hashSize` (bcrypt cost, default 10), `errorMessage` (default `'Invalid login'`), `entityUsernameField` (default usernameField), `entityPasswordField` (default passwordField).
+
+`LocalStrategy` methods: `getEntityQuery(query, params)` (default `{ ...query, $limit: 1 }`), `findEntity(username, params)`, `getEntity(entity, params)`, `hashPassword(password)`, `comparePassword(entity, password)`, `authenticate(authentication, params)`.
+
+Helpers:
+- `passwordHash({ strategy: 'local', service? })` returns resolver function for hashing password property: `password: passwordHash({ strategy: 'local' })` in data resolver.
+- `hashPassword(field)` hook and `protect(...fields)` hook exist for v4 compatibility but are deprecated; prefer `passwordHash` and external resolvers (`schemaHooks.resolveExternal`).
+
+### JWT Strategy
+
+Options under `authentication.jwt`: `header` (default `'Authorization'`), `schemes` (default `['Bearer', 'JWT']`). Supports `Authorization: <token>`, `Bearer <token>`, `JWT <token>`.
+
+`JWTStrategy` methods: `getEntity(id, params) -> entityService.get(id, params)`, `authenticate(data, params)` verifies `data.accessToken` via authService and returns `{ [entity], accessToken, authentication: { strategy: 'jwt', payload } }`; if entity is `null`, skips entity lookup; `getEntityQuery(params)` default `{}`; `parse(req, res)` returns `{ strategy, accessToken }` or `null`.
+
+### OAuth
+
+```ts
+import { AuthenticationService } from '@feathersjs/authentication'
+import { OAuthStrategy, oauth } from '@feathersjs/authentication-oauth'
+
+const auth = new AuthenticationService(app)
+auth.register('github', new OAuthStrategy())
+app.use('authentication', auth)
+app.configure(oauth({ linkStrategy: 'jwt', authService: 'authentication' }))
+```
+
+- Uses Grant (`authentication.oauth` provider config: `key`, `secret`, `scope`, etc.; `defaults` for prefix/origin; `origins` allowed redirect origins or `redirect` URL; if no `authentication.oauth`, OAuth disabled). `oauth(settings)` registers `/oauth/:provider` and `/oauth/:provider/callback` services with redirect/dispatch hooks.
+- Security: browser redirect SSO (`/oauth/<provider>`) needs only registered strategy + `authentication.oauth.<provider>`; provider names should normally **not** be in `authStrategies` (external `POST /authentication` allows those strategies). Only add a provider to `authStrategies` for client-held token flow if `getProfile` verifies the token with provider; never trust client-supplied `profile`/`sub`.
+- Flows: browser redirect -> provider -> callback -> `OAuthStrategy` profile -> find/create entity -> auth service creates token -> redirect with `#access_token=...` or JSON; existing provider token flow `{ strategy, accessToken }` with custom verified `getProfile`.
+- URLs: initiate `/oauth/<provider>`; set callback `/oauth/<provider>/callback` in provider app. Account linking: append `?feathers_token=<accessToken>` to OAuth URL. Redirect config: `authentication.oauth.redirect` (hash by default; append `?` for query) or `origins` + dynamic `redirect` query on same origin. `getRedirect(data)` custom redirect; default appends hash token/error.
+- OAuthStrategy methods: `entityId`, `getEntityQuery(profile, params)` (default `{ [${name}Id]: profile.sub || profile.id }`), `getEntityData(profile, entity, params)` (default provider id field), `getProfile(data, params)` (default returns `data.profile`; override to verify provider token), `getRedirect(data)`, `getAllowedOrigin(params)`, `getCurrentEntity(params)`, `findEntity(profile, params)`, `createEntity(profile, params)`, `updateEntity(entity, profile, params)`, `authenticate(authentication, params)`.
+- Customize by subclassing `OAuthStrategy` and registering under provider name.
+
+### Authentication Client
+
+```ts
+import { feathers } from '@feathersjs/feathers'
+import socketio from '@feathersjs/socketio-client'
+import authentication from '@feathersjs/authentication-client'
+import io from 'socket.io-client'
+
+const app = feathers()
+app.configure(socketio(io('http://api.feathersjs.com')))
+app.configure(authentication({ storage, path: '/authentication', storageKey: 'feathers-jwt', header: 'Authorization', scheme: 'Bearer', jwtStrategy: 'jwt', locationKey: 'access_token', locationErrorKey: 'error', Authentication: AuthenticationClient }))
+```
+
+- Options defaults: `storage` localStorage if available else MemoryStorage, `path: '/authentication'`, `storageKey: 'feathers-jwt'`, `header: 'Authorization'`, `scheme: 'Bearer'`, `jwtStrategy: 'jwt'`, `locationKey: 'access_token'`, `locationErrorKey: 'error'`, `Authentication: AuthenticationClient`.
+- `app.reAuthenticate([force=false, strategy?]) -> Promise` uses stored/location token (force reauth when true); call once on app init. `app.authenticate({ strategy, ...credentials }) -> Promise`; `app.logout() -> Promise` calls auth service remove and removes token. `app.get('authentication') -> Promise` resolves current auth info (user/accessToken); `app.authentication` client instance.
+- `AuthenticationClient`: `service`, `storage`, `handleSocket(socket)` reauth on reconnect, `getFromLocation(location)`, `setAccessToken(token)`, `getAccessToken()`, `removeAccessToken()`, `reset()`, `handleError(error, type)`, `reAuthenticate(force, strategy?)`, `authenticate()`, `logout()`.
+- Installs client hooks `authentication` (ensures auth and sets client params.user) and `populateHeader` (adds Authorization header to REST requests). Customize by subclassing `AuthenticationClient`.
+
+---
+
+## Client
+
+```ts
+import { feathers } from '@feathersjs/feathers'
+import rest from '@feathersjs/rest-client'
+import socketioClient from '@feathersjs/socketio-client'
+import io from 'socket.io-client'
+```
+
+- Client app is same Feathers API (`feathers()`, services, hooks, events). Use one transport per client. `@feathersjs/client` bundles core, errors, rest-client, socketio-client, authentication-client; ES module browser bundles (`dist/feathers.js`, `dist/core.js`) only — no UMD/global `feathers`. Import individual packages for bundlers/Node/React Native.
+- React Native uses AsyncStorage for authentication storage. Node has global `fetch` and `WebSocket` available.
+
+### REST Client
+
+```ts
+import rest from '@feathersjs/rest-client'
+import { feathers } from '@feathersjs/feathers'
+
+const app = feathers()
+app.configure(rest('https://api.example.com').fetch(fetch)) // Node global fetch
+// browser: rest().fetch(window.fetch.bind(window))
+// superagent: rest().superagent(superagent)
+// axios: rest().axios(axios)
+```
+
+- `rest([baseUrl])` returns transport factories `.fetch(connection, options?, Service?)`, `.superagent(...)`, `.axios(...)` (must pass HTTP client instance). `baseUrl` is prefix before service path. Client requests can pass `params.headers` and `params.connection` (library options merged with headers). `app.rest` contains connection object. `FetchClient`, `AxiosClient`, `SuperagentClient` exported for custom/override clients (e.g. override `getQuery`). Custom methods: `app.use('service', restClient.service('service'), { methods: ['find','get','create','update','patch','remove','custom'] })`. Route placeholders via `params.route`.
+- HTTP API: as described for Express/Koa; query params string values, need type conversion server-side. Authentication: POST `{ strategy, ... }` to `/authentication`, then send `Authorization: Bearer <accessToken>` header. Custom method: POST with `X-Service-Method: methodName` header. HTTP `QUERY` supported for find/get with JSON body.
+
+### Socket.io Client
+
+```ts
+import { feathers } from '@feathersjs/feathers'
+import socketio from '@feathersjs/socketio-client'
+import io from 'socket.io-client'
+
+const socket = io('http://api.example.com')
+const app = feathers()
+app.configure(socketio(socket)) // app.io = socket
+app.service('messages').on('created', (msg) => {})
+```
+
+- `socketio(socket, options?) -> connection`; `app.io` is socket. Custom methods registered with `methods` option like REST client. Route placeholders via `params.route`.
+- Direct Socket.io protocol: emit `find|get|create|update|patch|remove|customMethod` with `(servicePath, ...args, callback(error, data))`; query object is passed as params.query. Listen to service events as `'<servicePath> <eventName>'` (e.g. `socket.on('messages created', cb)`), custom events `'<servicePath> <customEvent>'`.
+- Authentication via socket: emit `create`, `'authentication'`, `{ strategy: 'local', ... }` or `{ strategy: 'jwt', accessToken }`; or handshake headers via `io(url, { extraHeaders: { Authorization: 'Bearer <token>' } })` when strategy supports header parsing. Re-authenticate after reconnect (authentication-client handles this).
+
+---
+
+## Schema
+
+Install `@feathersjs/schema`; validation uses Ajv, types via JSON Schema + `json-schema-to-ts` or TypeBox. Schemas/resolvers are optional for basic apps.
+
+### TypeBox
+
+```ts
+import { Type, getValidator, getDataValidator, querySyntax, queryProperty, StringEnum, ObjectIdSchema, defaultAppConfiguration } from '@feathersjs/typebox'
+import type { Static } from '@feathersjs/typebox'
+// Other TypeBox APIs from 'typebox' (peer dependency typebox@^1.4.7)
+// import { TypeGuard } from 'typebox'; import { Value } from 'typebox/value'
+
+const messageSchema = Type.Object({
+  id: Type.Number(),
+  text: Type.String(),
+  userId: Type.Number()
+}, { $id: 'Message', additionalProperties: false })
+type Message = Static<typeof messageSchema>
+
+const messageDataSchema = Type.Pick(messageSchema, ['text'])
+const messageQueryProperties = Type.Pick(messageSchema, ['id', 'text', 'userId'], { additionalProperties: false })
+const messageQuerySchema = querySyntax(messageQueryProperties, {})
+```
+
+- TypeBox v1: install `typebox@^1.4.7`; `@feathersjs/typebox` exports `Type`, `Static`, Feathers helpers and `defaultAppConfiguration`; import other TypeBox types/utilities from `typebox` subpaths (`typebox/value`, `typebox/compile`, etc.). Use `Type.Evaluate(Type.Intersect([...]))` instead of removed `Type.Composite`. Object schemas default to required properties; wrap optional fields with `Type.Optional`; set `{ additionalProperties: false }` for closed objects/query allowlists. Standard types: `Type.Any`, `Unknown`, `String`, `Number`, `Integer`, `Boolean`, `Null`, `Literal`, `RegEx`, `Array`, `Object`, `Tuple`, `Enum`, `StringEnum`, `Union`, `Intersect`, `Pick`, `Omit`, `Partial`, `Required`, `Record`, `KeyOf`, `Ref`, `Evaluate`, `Optional`, `Readonly`; extended types (Function, Date, Uint8Array, etc.) require extended AJV config using `TypeGuard`/`Value` from `typebox`.
+- Query helpers: `querySyntax(definition, extensions = {}, options = { additionalProperties: false })` returns schema validating Feathers query syntax for all definition properties; add adapter-specific operators per property via `extensions` (e.g. `{ text: { $regex: Type.String(), $options: Type.String(), $like: Type.String(), $ilike: Type.String() } }`). `queryProperties(definition, extensions?, options?)` converts all properties; `queryProperty(def, extension)` wraps one property with common operators (`$gt`, `$gte`, `$lt`, `$lte`, `$ne`, `$in`, `$nin`); pass `{}` as second arg when no extensions. `StringEnum(values, options?)`; `ObjectIdSchema()` returns ObjectId-compatible schema (needs MongoDB `objectid` AJV keyword registered).
+- Validators: `getValidator(schema, ajv)` returns `Validator<T,R>`; `getDataValidator(schemaOrMap, ajv)` returns `{ create, update?, patch? }` validators (single schema -> update same as create, patch partial). Use `dataValidator` (Ajv with formats, no coercion) for data and `queryValidator` (Ajv `{ coerceTypes: true }`, formats) for queries.
+- Generated schema patterns: `Type.Evaluate(Type.Intersect([querySyntax(properties, {}), Type.Object({}, { additionalProperties: false })], { additionalProperties: false }))`; config schema `Type.Evaluate(Type.Intersect([defaultAppConfiguration, Type.Object({...})]))`. Dates: use `Type.String({ format: 'date-time' })` (ISO8601) rather than `Type.Date` for client/server JSON.
+
+### JSON Schema
+
+- Schemas are plain JS objects defined with `as const`; derive TS type with `FromSchema<typeof schema>` (references: `FromSchema<typeof schema, { references: [typeof refSchema] }>`). Combine schemas by spreading `properties`/`required`; references via `$ref: 'OtherId'` matching `$id`.
+- Helpers are exported from `@feathersjs/schema`: `querySyntax(schema.properties, extensions?)`, `queryProperty(definition)`, `queryProperties(schema.properties)`, `getValidator(definition, ajv)`, `getDataValidator(definitionOrMap, ajv)`, `ObjectIdSchema()`, `Ajv`, `addFormats`, `hooks` (`schemaHooks`), `jsonSchema`.
+
+### Validators and Validation Hooks
+
+```ts
+import { Ajv, addFormats, hooks as schemaHooks } from '@feathersjs/schema'
+
+export const dataValidator = addFormats(new Ajv({}), formats)
+export const queryValidator = addFormats(new Ajv({ coerceTypes: true }), formats)
+
+app.service('messages').hooks({
+  around: {
+    all: [
+      schemaHooks.validateData(messageDataValidator),
+      schemaHooks.validateQuery(messageQueryValidator)
+    ]
+  }
+})
+```
+
+- `schemaHooks.validateData(validator)` validates `context.data` for create/update/patch/custom methods; `schemaHooks.validateQuery(validator)` validates `context.query` for find/get/patch/remove/custom (and marks validated). Both work as around/before.
+- Query validation replaces adapter sanitization by default: successful `validateQuery` makes your schema the full allowlist; adapter skips its `$` operator/filter allowlist. Write query schemas with `additionalProperties: false` and only supported operators. To run both schema validation and adapter allowlist, use `schemaHooks.validateQuery(validator, { skipSanitize: false })`; then extra operators must also be listed on service `operators`/`filters` or allowed by schema. Omitting `additionalProperties` in TypeBox/JSON schema allows unknown keys under Ajv.
+- Validators work with custom methods by registering e.g. `sayHello: [schemaHooks.validateData(sayHelloValidator)]`.
+
+### Resolvers
+
+```ts
+import { resolve, virtual, hooks as schemaHooks } from '@feathersjs/schema'
+
+export const messageResolver = resolve<Message, HookContext>({
+  userId: (value, data, context) => context.params?.user?.id,
+  createdAt: () => Date.now(),
+  user: virtual(async (message, context) => context.app.service('users').get(message.userId))
+})
+
+app.service('messages').hooks({
+  before: { create: [schemaHooks.resolveData(messageDataResolver)] },
+  around: {
+    all: [
+      schemaHooks.resolveExternal(messageExternalResolver),
+      schemaHooks.resolveResult(messageResolver)
+    ]
+  }
+})
+```
+
+- `resolve<Data, Context>(propertyResolvers, options?)` returns resolver with `.resolve(data, context)`. Property resolver `(value, data, context, status)`; return `undefined` excludes property. `virtual(fn(data, context, status))` for computed properties not backed by DB fields (required for `$select` with DB adapters). Options: `{ converter: (data, context) => newData }` runs before property resolvers.
+- Hooks: `schemaHooks.resolveData(...resolvers)` (before/around; transforms data, resolvers chain output), `schemaHooks.resolveResult(...resolvers)` (around only; transforms result), `schemaHooks.resolveExternal(...resolvers)` (around/after; sets safe `context.dispatch` for external responses and events; hide fields by returning `undefined`; register on all involved services; around first / after last), `schemaHooks.resolveQuery(...resolvers)` (before/around; transforms `params.query`).
+- `resolveDispatch` also available from `@feathersjs/schema`.
+
+---
+
+## Databases
+
+All official adapters implement common service interface, hooks, events and common query syntax. `@feathersjs/memory`, `@feathersjs/mongodb` (requires `mongodb@^7.10.0`), `@feathersjs/knex` (peer `knex >=3.3.0`). Adapters can be extended by subclassing `<Name>Service` or adding hooks.
+
+### Common Adapter API
+
+- `new <Name>Service(options)` options: `id` (default `'id'`/`'_id'`), `paginate: { default?, max? }`, `multi` (`boolean` or method array; default `false`; enables array `create` and `patch`/`remove` with `id=null`). Legacy options `events`, `operators`, `filters` deprecated in favor of `app.use` events and query schemas.
+- Pagination: when `paginate.default` set, `find` returns `{ total, limit, skip, data }`; override per call with `params.paginate: { default, max }` or `params.paginate: false`; `$limit: 0` returns total with empty `data`; `$limit` cap by `paginate.max`.
+- `params.adapter` per-call adapter options (e.g. `{ adapter: { multi: true } }`, override `Model` for multi-tenant).
+- Raw no-hook methods on server adapters: `_find`, `_get`, `_create`, `_update`, `_patch`, `_remove` (no hooks, no events; not available client-side).
+- Service methods follow `find(params)`, `get(id, params)`, `create(data, params)`, `update(id, data, params)` (single only, no null), `patch(id, data, params)` (id null for multi), `remove(id, params)` (id null for multi). `id` cannot be changed.
+- Query restriction: without `validateQuery`, adapter built-in sanitizer allows common query syntax plus service `operators`/`filters`; with validated query schema, schema alone is the allowlist (use `skipSanitize: false` to combine).
+
+### Querying
+
+Query in `params.query`; applies to find/get/update/patch/remove. REST/URL values are strings and need schema coercion/resolvers.
+
+- Top-level filters (`$`): `$limit` number (0 returns count only with pagination), `$skip` number, `$sort` `{ prop: 1|-1 }`, `$select` string[], `$or` array of condition objects, `$and` array of condition objects. Mongo `$select` object inclusion/exclusion values allowed only on adapter sanitizer path; TypeBox `querySyntax` `$select` is string[].
+- Operators per property: exact equality (plain value); `$in` / `$nin` arrays; `$lt` / `$lte`; `$gt` / `$gte`; `$ne`. Multiple operators on one property must all match. `$ne: null` / field `null` allowed when query property type includes `null`.
+- Arrays: `$in`/`$nin` validate as array of property type (note echo: for array property schemas use/check array-of-array semantics; define extensions as needed).
+- Search is adapter-specific (Knex `$like`/`$notlike`/`$ilike`, Mongo `$regex`/`$options`/`$search`).
+
+### MongoDB
+
+```ts
+import { MongoDBService } from '@feathersjs/mongodb'
+import type { MongoDBAdapterOptions, MongoDBAdapterParams } from '@feathersjs/mongodb'
+
+const options: MongoDBAdapterOptions = {
+  Model: app.get('mongodbClient').then((db) => db.collection('messages')),
+  paginate: app.get('paginate'),
+  // id: '_id', useEstimatedDocumentCount?: boolean, disableObjectify?: boolean,
+  // disabledOperators?: string[] (default ['$rename'])
+}
+app.use('messages', new MongoDBService(options))
+```
+
+- `Model` required Promise/async collection; `getModel([params])` resolves collection (respects `params.adapter.Model`). `aggregateRaw(params)` uses `model.aggregate` when `params.pipeline` set; `findRaw(params)` uses `model.find`; `makeFeathersPipeline(params)` builds aggregation stages. `params.mongodb` passes MongoDB options (e.g. `{ upsert: true }`, `{ session }` for transactions); `params.pipeline` sets aggregation pipeline stages (can include `{ $feathers: {} }` to inject Feathers query at a chosen stage). `params.collation`, `params.collation` accepted per call. `params.adapter` overrides options.
+- Supports MongoDB query syntax and update operators in `patch` (`$push`, `$inc`, `$unset`, etc.). Secure updates: use schema validation and `disabledOperators` (default blocks `$rename`; override via options or `params.adapter`; `[]` allows all).
+- ObjectIds: `keywordObjectId` AJV keyword converts/validates strings; register `validator.addKeyword(keywordObjectId)`; `ObjectIdSchema()` helper in typebox/schema requires `objectid` keyword. Resolvers: `resolveObjectId` (data property), `resolveQueryObjectId` (query property supports `$in`/`$nin`/`$ne`), usable in `resolve` property maps. Dates: prefer UTC millisecond numbers or ISO date strings.
+- Transactions via `params.mongodb: { session }` with `session.withTransaction`. Indexes created on collection promise in `getOptions` (`collection.createIndex(...)`).
+
+### SQL / Knex
+
+```ts
+import { KnexService } from '@feathersjs/knex'
+import type { KnexAdapterOptions, KnexAdapterParams } from '@feathersjs/knex'
+
+const options: KnexAdapterOptions = {
+  Model: app.get('sqliteClient'), // required Knex instance
+  name: 'messages',               // required table name
+  paginate: app.get('paginate')
+  // schema?: string, tableOptions?: { only?: boolean },
+  // extendedOperators?: { [queryOp]: knexOp }
+}
+app.use('messages', new KnexService(options))
+```
+
+- `getModel([params])` -> Knex client; `db([params])` -> Knex DB instance (schema prefix + transaction); `createQuery(params)` -> query builder with query conditions (override to add joins/filters); `params.knex` custom query builder passed to method. `params.transaction` available with transaction hooks; pass to nested service calls. `params.adapter` overrides options.
+- Operators beyond common: `$like`, `$notlike`, `$ilike` (PostgreSQL); add to query schema extensions (`querySyntax(props, { text: { $like: Type.String(), ... } })`). Null equality with nullable query props. Associations via override `createQuery` using `query.join(...)` and `query.select('person.name as personName')` (aliased dot properties, not nested objects; use resolvers for nested objects); query joined properties must be added to query schema (`queryProperty(...)` for syntax).
+- Transactions: export `transaction` from `@feathersjs/knex` (`transaction.start()`, `end()`, `rollback()` hooks; start sets `params.transaction`, end commits, rollback aborts; `transaction.committed` promise resolves boolean for publishers; nested calls pass `context.params.transaction`). Use around hook with manual context start/end/rollback or before/after/error hooks.
+- Error handling: adapter throws FeathersError without sensitive query details; original Knex error accessible as `error[ERROR]` (`import { ERROR } from '@feathersjs/knex'`). RETURNING clause used automatically for PG/Oracle/MSSQL/SQLite; enable via Knex config `returning: true` for other DBs. Migrations via Knex.
+
+### Memory
+
+```ts
+import { MemoryService } from '@feathersjs/memory'
+app.use('messages', new MemoryService({ store?, startId?, id?, paginate?, multi? }))
+```
+
+Options: `id` (default `'id'`), `startId` (default `0`), `store` (initial id->item map), `paginate`, `multi`, legacy `events`/`allow`/`operators`/`filters`. Works in browser/React Native/Node; implements common adapter API and query syntax.
+
+---
+
+## Migration Guides
+
+### Migrating from v5 (Dove) to v6-compat
+
+Upgrade all `@feathersjs/*` packages to `6.0.0-pre.*` (npm `pre` tag):
+
+```bash
+npx npm-check-updates --upgrade --filter /@feathersjs/ --target @pre
+npm install
+npm install @feathersjs/hooks@pre   # if importing hooks utilities directly
+```
+
+Optional conditional dependencies: `@feathersjs/schema` requires TypeScript `>=5.9`; `@feathersjs/typebox` requires peer `typebox@^1.4.7` (uninstall `@sinclair/typebox`); `@feathersjs/mongodb` requires `mongodb@^7.10.0`; `@feathersjs/express` now uses Express 5. No need to adopt schemas/resolvers/new features just to upgrade.
+
+Node.js: packages declare `>=20`; monorepo targets `>=22` (CI Node 22 and 24). Use Node 22+, or Node 20.19+ for CommonJS `require(esm)`.
+
+- **ES modules only:** every package is `"type": "module"`, main `lib/index.js`; no CommonJS builds or `module.exports = Object.assign(...)` fallback. ESM app imports work normally; app with `"type": "module"` needs `.js` extensions on relative imports. CommonJS consumers: `const { feathers } = require('@feathersjs/feathers')`; default-export packages need `.default`: `require('@feathersjs/express').default`, same for `@feathersjs/configuration`, `@feathersjs/socketio`, `@feathersjs/rest-client`, `@feathersjs/socketio-client`, `@feathersjs/authentication-client`, `@feathersjs/client`. `@feathersjs/feathers` has no default export; use named `feathers`.
+- Default exports: `@feathersjs/configuration` and `@feathersjs/socketio` changed from `export =` to ESM default exports. `@feathersjs/client` browser builds `dist/feathers.js`/`dist/core.js` are ESM bundles, not UMD; no global `window.feathers`; use `<script type="module">` importing default/named exports or a bundler.
+- **Deep imports/module augmentation:** no `/lib` deep directory imports; import package roots. `@feathersjs/feathers/lib/declarations` no longer exists for augmentation; use `declare module '@feathersjs/feathers'` for `Params`/`Application`/service options etc. Use explicit `import type` for types (`HookContext`, `NextFunction`, `Application`, `Params`, `Static`). `@feathersjs/commons` and `@feathersjs/errors` re-export v6 core implementations from package root.
+- **Express 5:** `@feathersjs/express` uses Express 5 and removes Express 4 type dependencies (`@types/express` v4); update `@types/express` to v5 if importing Express types directly. `query` middleware export removed (`express.query` no longer exists): remove `query` import/`app.use(query())`. Feathers sets `app.set('query parser', 'extended')` to preserve qs parsing; set explicitly if customizing. Review custom routes against Express 5 migration guide (named wildcard routes, removed APIs such as `req.param`, `res.send(status)` etc.).
+- **TypeBox v1:** replace `@sinclair/typebox` with `typebox@^1.4.7` and install directly. `@feathersjs/typebox` only re-exports `Type` and `Static` (plus helpers/default schemas); import other TypeBox utilities/types from `typebox` or subpaths (`typebox/value`, etc.). `Type.Composite` removed; use `Type.Evaluate(Type.Intersect([...]))` for flattened schemas. Generated query schemas: `Type.Evaluate(Type.Intersect([querySyntax(queryProperties, {}), Type.Object({}, { additionalProperties: false })], { additionalProperties: false }))`; config schema uses `Type.Evaluate(Type.Intersect([defaultAppConfiguration, Type.Object({...})]))`. `queryProperty` requires extension arg (`{}` when none); `querySyntax`/`queryProperties` accept extensions (`{}` common). Query helpers return flat object schemas (not intersections); array property `$in`/`$nin` use `Type.Array(propertySchema)` — review custom array query schemas.
+- **Channels/routing:** built into Feathers core; `channels()` and `routing()` removed from `@feathersjs/transport-commons` and old internal files removed. Remove `app.configure(channels())`/`app.configure(routing())`; `app.channel()`, `app.publish()`, `service.publish()` work automatically. Import `Router`, `RouteNode`, `Channel`, `CombinedChannel`, `channelUtils` from `@feathersjs/feathers`; `RealTimeConnection` from `@feathersjs/feathers`. `@feathersjs/transport-commons` exports `http`, `socket`, `Channel`, `CombinedChannel`; `keys` replaced by `channelUtils` constants.
+- **Debug:** `feathers.setDebug` removed from app factory; use named export: `import { setDebug } from '@feathersjs/feathers'; setDebug(debug)` (`setDebug`, `createDebug`, `noopDebug` available from `@feathersjs/feathers` and `@feathersjs/commons`).
+- **Fetch/clients/hooks:** `node-fetch` removed (`@feathersjs/rest-client`/`@feathersjs/client`); use global `fetch` (`restClient.fetch(fetch)` in Node, `restClient.fetch(window.fetch.bind(window))` in browser). `@feathersjs/hooks` is a matching `6.0.0-pre.*` compatibility package wrapping `feathers/hooks`; install at same version when importing `hooks`/`compose`/`middleware` directly; generated templates include it.
+
+### Migrating from v4 (Crow) to v6-compat (additional v5 changes)
+
+Apply all v5→v6-compat changes above, plus these v4→v5 breaking changes:
+
+- **Express middleware order:** `rest` must be configured after JSON/urlencoded and params middleware and before any services.
+- **Core named export:** v4 default/CommonJS `feathers` import becomes named `import { feathers } from '@feathersjs/feathers'` / `const { feathers } = require('@feathersjs/feathers')`. Express exports change from `express.json()` etc. to named exports `import express, { json, urlencoded, notFound, errorHandler } from '@feathersjs/express'` (Express 5 has no `query` export).
+- **Custom filters/operators:** adapter `whitelist` split into `filters` (top-level `$` keys with optional converter values) and `operators` (per-property operators array); v5+ core adapters only; use `as const` for typed filter objects. Prefer query schemas (`validateQuery`) instead of legacy whitelisting.
+- **Async setup:** `service.setup`, `app.setup`, `app.listen` return Promises; `await app.setup()` / `app.listen(3030).then(...)`.
+- **Socket.io 4 / Grant 5:** update clients/server per Socket.io v3/v4 migration (CORS policy, v2 compatibility opt-in); Grant v4→v5 config migration for OAuth.
+- **Configuration:** automatic env substitution removed; use `node-config` behavior (`NODE_CONFIG` JSON or `config/custom-environment-variables.json`); relative paths relative to app working dir (`../`/`./` become `./`/`./config/`). `configuration()` default export (use `.default` in CommonJS).
+- **Client changes:** `request`, Angular and jQuery REST clients removed; use Fetch/Superagent/Axios. `@feathersjs/client` only full (`dist/feathers.js`) and core (`dist/core.js`) builds (now ESM in v6-compat). `node-fetch` removed; use global fetch.
+- **Primus removed:** `@feathersjs/primus` and `@feathers/primus-client` removed from core.
+- **WebSockets:** legacy `servicename::method` message format removed (use Feathers client or direct protocol); `timeout` service socket setting removed.
+- **`app.service` missing service:** by default `app.service('missing')` throws (not-found) instead of returning `undefined`; restore old behavior via `app.defaultService = () => null/undefined`.
+- **No `service.mixin()`:** services are plain JS classes/objects, not Uberproto; replace mixins with `Object.assign(service, ...)` wrapping original methods.
+- **`finally` hook removed:** replace with `around` hook using `try { await next() } finally { ... }`.
+- **Other internal changes:** `service._setup` no longer called; `app.providers` removed (use `app.mixins`); `app.disable/disabled/enable/enabled` removed from base Feathers apps (Express app still has them; use `app.get`/`app.set`); `req.authentication` no longer set on Express requests (use `req.feathers.authentication`).
+- **TypeScript v5 changes:** typed app config/service types (`feathers<ServiceTypes, Configuration>()`), `declarations.ts` typed `Configuration`/`ServiceTypes`/`Application`/`HookContext`; service types only need service class (no `& ServiceAddons<any>`); `Params` no catchall (declare custom `Params` interface/module augmentation as needed); explicit `import type` and `declare module '@feathersjs/feathers'` in v6-compat.
+
+---
+
+Full documentation: https://eagle.feathersjs.com/ (compatibility docs) · current Feathers documentation: https://feathersjs.com

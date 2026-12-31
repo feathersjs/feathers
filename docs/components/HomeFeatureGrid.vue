@@ -18,7 +18,7 @@ const cards = [
     title: 'Flexible',
     imgSrc: '/img/feature-icons/Flexible_Icon.svg',
     description:
-      'Built for TypeScript, Feathers provides the structure to create complex applications but is flexible enough to not be in the way. With <a href="/ecosystem/">a large ecosystem of plugins</a> you can include exactly what you need. No more, no less.'
+      'Built for TypeScript, Feathers provides the structure to create complex applications but is flexible enough to not be in the way. With a large ecosystem of plugins you can include exactly what you need. No more, no less.'
   }
 ]
 </script>

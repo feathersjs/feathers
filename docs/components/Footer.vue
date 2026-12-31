@@ -51,15 +51,14 @@ const aboutList = [
     label: 'Philosophy',
     link: 'https://blog.feathersjs.com/why-we-built-the-best-web-framework-you-ve-probably-never-heard-of-until-now-176afc5c6aac'
   },
-  { label: 'Comparison', link: '/comparison' },
-  { label: 'Ecosystem', link: 'https://github.com/feathersjs/awesome-feathersjs' }
+  { label: 'Comparison', link: '/comparison' }
 ]
 const learnList = [
   { label: 'Guides', link: '/guides/' },
   { label: 'API', link: '/api/' },
   { label: 'Blog', link: 'https://blog.feathersjs.com' }
 ]
-const ecosystemList = [
+const communityList = [
   { label: 'Become a Backer', link: 'https://github.com/sponsors/daffl' },
   { label: 'Find Help', link: '/help/' },
   { label: 'Github Issues', link: 'https://github.com/feathersjs/feathers/issues' }
@@ -84,7 +83,7 @@ const ecosystemList = [
         <div class="flex flex-col sm:flex-row gap-12 sm:gap-0 flex-wrap mt-6 ml-10">
           <FooterList title="About" :items="aboutList" class="w-1/3" />
           <FooterList title="Learn" :items="learnList" class="w-1/3" />
-          <FooterList title="Ecosystem" :items="ecosystemList" class="w-1/3" />
+          <FooterList title="Community" :items="communityList" class="w-1/3" />
         </div>
 
         <div class="h-1 bg-primary rounded-full mt-16"></div>

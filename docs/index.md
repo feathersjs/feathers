@@ -14,10 +14,14 @@ import HomeQuickStart from './components/HomeQuickStart.vue'
 import HomeCreateFirstApp from './components/HomeCreateFirstApp.vue'
 import HomeFeatureGrid from './components/HomeFeatureGrid.vue'
 import HomeCTATextSection from './components/HomeCTATextSection.vue'
+import CompatibilityWarning from './components/CompatibilityWarning.vue'
 import Footer from './components/Footer.vue'
 </script>
 
 <HomeHero />
+<div class="max-w-5xl mx-auto px-4 py-6">
+  <CompatibilityWarning />
+</div>
 <HomeFeature1 />
 <HomeFeature2 />
 <!-- <HomeQuickStart /> -->

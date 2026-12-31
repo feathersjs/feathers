@@ -24,4 +24,4 @@ The following data storage adapters are available in Feathers core
 
 ## Community Adapters
 
-There are also many community maintained adapters for other databases and ORMs which can be found on the [Ecosystem page](/ecosystem/?cat=Database&sort=lastPublish).
+There are also many community maintained adapters for other databases and ORMs.

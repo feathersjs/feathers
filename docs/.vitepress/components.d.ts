@@ -13,9 +13,9 @@ declare module 'vue' {
   export interface GlobalComponents {
     Badges: typeof import('./components/Badges.vue')['default']
     BlockQuote: typeof import('./components/BlockQuote.vue')['default']
+    CompatibilityWarning: typeof import('./components/CompatibilityWarning.vue')['default']
     Contributors: typeof import('./components/Contributors.vue')['default']
     DatabaseBlock: typeof import('./components/DatabaseBlock.vue')['default']
-    DatabaseSelect: typeof import('./components/DatabaseSelect.vue')['default']
     ElCheckbox: typeof import('element-plus/es')['ElCheckbox']
     ElInput: typeof import('element-plus/es')['ElInput']
     ElOption: typeof import('element-plus/es')['ElOption']
