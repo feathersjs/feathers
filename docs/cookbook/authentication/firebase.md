@@ -98,7 +98,7 @@ Now we can edit `src/authentication.js`
 
 ```js
 const { AuthenticationService, JWTStrategy } = require('@feathersjs/authentication');
-const { expressOauth } = require('@feathersjs/authentication-oauth');
+const { oauth } = require('@feathersjs/authentication-oauth');
 
 const { FirebaseStrategy } = require('./firebase');
 
@@ -108,7 +108,7 @@ module.exports = app => {
   authentication.register('firebase', new FirebaseStrategy());
 
   app.use('/authentication', authentication);
-  app.configure(expressOauth());
+  app.configure(oauth());
 };
 ```
 
