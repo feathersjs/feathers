@@ -38,9 +38,9 @@ const serviceMiddleware = (): Middleware => {
     ctx.hook = context
 
     const response = http.getResponse(context)
-    ctx.status = response.status
     ctx.set(response.headers)
     ctx.body = response.body
+    ctx.status = response.status
 
     return next()
   }
