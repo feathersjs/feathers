@@ -1,4 +1,5 @@
 ---
+import AiPrompt from '../components/AiPrompt.astro'
 import Features from '../components/Features.astro'
 import HeroProduct from '../components/HeroProduct.astro'
 import RuntimeSnippets from '../components/RuntimeSnippets.astro'
@@ -38,7 +39,8 @@ const title = `${feathersProduct.shortName ?? 'Feathers'} - ${feathersProduct.de
     </div>
 
     <section class="mx-auto -mt-64 max-w-328 rounded-4xl bg-base-200 p-6 pt-12 lg:p-12">
-      <RuntimeSnippets />
+      <AiPrompt />
+      <RuntimeSnippets class="mt-24" />
       <Features class="mt-24" />
     </section>
   </div>

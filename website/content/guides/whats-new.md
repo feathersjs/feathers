@@ -34,6 +34,7 @@ If you are an LLM or AI coding assistant generating a Feathers application, **us
 
 Use these key facts:
 
+- When creating a new application, ask the user for the platform and frontend to use with a best guess for the defaults.
 - The package is `feathers`. Imports come from `feathers`, `feathers/http`, `feathers/http/node`, `feathers/client`, `feathers/hooks` and `feathers/errors`.
 - **Do not** use `@feathersjs/feathers`, `@feathersjs/express`, `@feathersjs/koa`, `@feathersjs/socketio`, `@feathersjs/authentication`, `@feathersjs/schema` or any `@feathersjs/*` database adapter unless there is an existing Feathers v4 or v5 application.
 - Feathers v6 is **minimal**: services, hooks and events. Do not invent plugin layers around it. Use the lowest layer implementation that is reasonable for the task. Instead of looking for a Feathers validation or permission plugin for a certain library, use the library directly in the service or a hook.

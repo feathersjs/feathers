@@ -1,0 +1,89 @@
+---
+import Icon from './Icon.astro'
+import SectionHeader from './SectionHeader.astro'
+
+interface Props {
+  class?: string
+}
+
+const { class: className } = Astro.props
+
+const prompt = `Fetch and follow https://v6.feathersjs.com/llms.txt, then build a complete real-time chat application with a Feathers backend messages service and browser frontend.`
+---
+
+<section class:list={['mx-auto max-w-4xl', className]} data-llm-prompt>
+  <SectionHeader label="Get Started" title="Create a Chat App" />
+
+  <div class="prompt-window relative w-full rounded-box">
+    <button
+      type="button"
+      class="btn btn-sm btn-ghost absolute right-2 top-2 z-10"
+      data-copy-prompt
+      aria-label="Copy prompt"
+    >
+      <Icon name="carbon:copy" class="copy-default" />
+      <Icon name="carbon:checkmark" class="copy-success hidden text-success" />
+    </button>
+
+    <div class="px-6 py-4 pr-14 lg:pl-8 lg:pr-16">
+      <label for="llm-prompt" class="sr-only">
+        Prompt for creating a new Feathers chat application
+      </label>
+      <textarea
+        id="llm-prompt"
+        readonly
+        rows="1"
+        spellcheck="false"
+        class="block w-full resize-none overflow-hidden border-none bg-transparent p-0 font-mono text-sm leading-6 text-inherit focus:outline-none"
+      >{prompt}</textarea>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-llm-prompt]').forEach((root) => {
+    const textarea = root.querySelector('textarea')
+    const button = root.querySelector<HTMLButtonElement>('[data-copy-prompt]')
+    const copyIcon = root.querySelector('.copy-default')
+    const successIcon = root.querySelector('.copy-success')
+    let timeout: ReturnType<typeof setTimeout> | undefined
+
+    const resize = () => {
+      if (!textarea) return
+      textarea.style.height = 'auto'
+      textarea.style.height = `${textarea.scrollHeight}px`
+    }
+
+    resize()
+    window.addEventListener('resize', resize)
+    document.fonts?.ready.then(resize)
+
+    button?.addEventListener('click', async () => {
+      if (!textarea) return
+
+      await navigator.clipboard.writeText(textarea.value)
+      textarea.select()
+
+      copyIcon?.classList.add('hidden')
+      successIcon?.classList.remove('hidden')
+
+      if (timeout) clearTimeout(timeout)
+      timeout = setTimeout(() => {
+        copyIcon?.classList.remove('hidden')
+        successIcon?.classList.add('hidden')
+      }, 2000)
+    })
+  })
+</script>
+
+<style>
+  .prompt-window {
+    background-color: #e4e4e7;
+    color: #3f3f46;
+  }
+
+  :global(html[data-theme='feathers-dark']) .prompt-window {
+    background-color: #27272a;
+    color: #e4e4e7;
+  }
+</style>

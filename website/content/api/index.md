@@ -1,4 +1,8 @@
-# API
+# Welcome to Feathers
+
+Welcome to the Feathers v6 documentation. Feathers v6 is built around a minimal core of services, hooks and events, has zero runtime dependencies, and uses Web Standard APIs to run on Node.js, Bun, Cloudflare Workers, the browser and React Native. To build your first application, follow the [Quick Start guide](/guides/), or explore the [API reference](/api/#core) below for details on every module and package.
+
+<img style="margin: 2em;" src="/img/bird-comms.png" alt="Getting started">
 
 This section describes all the individual modules and APIs of Feathers.
 

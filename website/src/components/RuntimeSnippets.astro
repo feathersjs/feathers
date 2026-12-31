@@ -16,9 +16,15 @@ const snippets: Record<string, string> = {
   bun: bunSnippet,
   cloudflare: cloudflareSnippet
 }
+
+interface Props {
+  class?: string
+}
+
+const { class: className } = Astro.props
 ---
 
-<div class="mx-auto max-w-4xl">
+<div class:list={['mx-auto max-w-4xl', className]}>
   <SectionHeader label="Run Anywhere" title="One Codebase, Any Runtime" />
   <CodeTabs tabs={tabs} snippets={snippets} defaultTab="nodejs" />
 </div>
