@@ -169,6 +169,17 @@ describe('routing', () => {
       })
     })
 
+    it('handles empty path segments and surrounding slashes', () => {
+      const r = new Router<string>()
+
+      r.insert('/hello//there', 'empty-segment')
+      r.insert('/hello', 'hello')
+
+      assert.deepStrictEqual(r.lookup('///hello//there//'), { params: {}, data: 'empty-segment' })
+      assert.deepStrictEqual(r.lookup('//hello/'), { params: {}, data: 'hello' })
+      assert.strictEqual(r.lookup('/'), null)
+    })
+
     it('can insert with placeholder and has proper specificity', () => {
       const r = new Router<string>()
 

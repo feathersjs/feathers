@@ -126,6 +126,56 @@ export class RouteNode<T = any> {
   }
 }
 
+function lookupPath<T>(
+  node: RouteNode<T>,
+  path: string,
+  start: number,
+  end: number,
+  info: LookupData,
+  caseSensitive: boolean
+): LookupResult<T> | null {
+  if (start === -1) {
+    return node.data === undefined
+      ? null
+      : {
+          ...info,
+          data: node.data
+        }
+  }
+
+  const slash = path.indexOf('/', start)
+  const hasNext = slash !== -1 && slash < end
+  const segmentEnd = hasNext ? slash : end
+  let current = path.slice(start, segmentEnd)
+
+  if (!caseSensitive && !current.startsWith(':')) {
+    current = current.toLowerCase()
+  }
+
+  const nextStart = hasNext ? slash + 1 : -1
+  const child = node.children[current]
+
+  if (child) {
+    const lookup = lookupPath(child, path, nextStart, end, info, caseSensitive)
+
+    if (lookup !== null) {
+      return lookup
+    }
+  }
+
+  for (let i = 0; i < node.placeholders.length; i++) {
+    const placeholder = node.placeholders[i]
+    const lookup = lookupPath(placeholder, path, nextStart, end, info, caseSensitive)
+
+    if (lookup !== null) {
+      lookup.params[placeholder.name] = current
+      return lookup
+    }
+  }
+
+  return null
+}
+
 export class Router<T = any> {
   public caseSensitive = true
 
@@ -154,6 +204,17 @@ export class Router<T = any> {
       return null
     }
 
-    return this.root.lookup(this.getPath(path), { params: {} })
+    let start = 0
+    let end = path.length
+
+    while (start < end && path.charCodeAt(start) === 47) {
+      start++
+    }
+
+    while (end > start && path.charCodeAt(end - 1) === 47) {
+      end--
+    }
+
+    return lookupPath(this.root, path, start, end, { params: {} }, this.caseSensitive)
   }
 }
