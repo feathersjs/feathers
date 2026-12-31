@@ -163,7 +163,7 @@ function decodeParams(params: { [key: string]: string } = {}, routeParams: { [ke
     try {
       result[name] = value === routeParams[name] ? value : decodeURIComponent(value)
     } catch (_error) {
-      throw new BadRequest(`Invalid URL parameter '${name}'`)
+      throw new BadRequest(`Invalid URL parameter '${name}'`, undefined, { captureStack: false })
     }
   }
 
@@ -182,11 +182,11 @@ export function createHandler(
     const headers = params.headers || Object.fromEntries(request.headers)
 
     if (lookup === null) {
-      throw new NotFound(`Path ${url.pathname} not found`)
+      throw new NotFound(`Path ${url.pathname} not found`, undefined, { captureStack: false })
     }
 
     if (BODY_METHODS.includes(request.method) && data === null) {
-      throw new BadRequest('Invalid request body')
+      throw new BadRequest('Invalid request body', undefined, { captureStack: false })
     }
 
     // lookup the route for the request
@@ -223,7 +223,9 @@ export function createHandler(
       (methods && !methods.includes(method)) ||
       (methodOverride !== undefined && defaultServiceMethods.includes(methodOverride))
     ) {
-      throw new MethodNotAllowed(`Method \`${method}\` is not supported by this endpoint.`)
+      throw new MethodNotAllowed(`Method \`${method}\` is not supported by this endpoint.`, undefined, {
+        captureStack: false
+      })
     }
 
     // Create the arguments for the service method.

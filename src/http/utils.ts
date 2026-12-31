@@ -41,7 +41,7 @@ export function getServiceMethod(_httpMethod: string, id: unknown, headerOverrid
     return id === null ? 'find' : 'get'
   }
 
-  throw new MethodNotAllowed(`Method ${_httpMethod} not allowed`)
+  throw new MethodNotAllowed(`Method ${_httpMethod} not allowed`, undefined, { captureStack: false })
 }
 
 export function getQuery(httpMethod: string, urlQuery: any, body: any) {

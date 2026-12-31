@@ -153,22 +153,42 @@ function compactArrays(obj: Record<string, any>): any {
   if (keys.length === 0) return obj
 
   // Check if all own keys are non-negative integers
-  for (const key of keys) {
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i]
+    const code = key.charCodeAt(0)
     const n = Number(key)
-    if (!Number.isInteger(n) || n < 0 || String(n) !== key) return obj
+
+    if (code < 48 || code > 57 || !Number.isInteger(n) || n < 0 || String(n) !== key) {
+      return obj
+    }
   }
 
-  // Build dense array sorted by numeric index
+  // Integer-index keys are already enumerated in ascending numeric order
   const arr: any[] = []
-  for (const key of keys.slice().sort((a, b) => Number(a) - Number(b))) {
-    arr.push(obj[key])
+  for (let i = 0; i < keys.length; i++) {
+    arr.push(obj[keys[i]])
   }
   return arr
 }
 
 function isOutOfRange(key: string): boolean {
+  if (key === '') return false
+
+  const code = key.charCodeAt(0)
+
+  if (code < 48 || code > 57) {
+    if (code > 127) {
+      const n = Number(key)
+      return Number.isInteger(n) && n >= ARRAY_INDEX_LIMIT
+    }
+
+    if (code !== 43 && code !== 45 && code !== 46 && code !== 32 && (code < 9 || code > 13)) {
+      return false
+    }
+  }
+
   const n = Number(key)
-  return key !== '' && Number.isInteger(n) && n >= ARRAY_INDEX_LIMIT
+  return Number.isInteger(n) && n >= ARRAY_INDEX_LIMIT
 }
 
 /** Repeated keys become arrays. Their `length` and methods can not be set, e.g. a=x&a=y&a[length]=z */
@@ -201,11 +221,6 @@ function getNextIndex(node: Record<string, any>, nextIndices: NextIndices): stri
  * sequential indices within that parent object.
  */
 function setDeep(root: Record<string, any>, keys: string[], value: string, nextIndices: NextIndices): void {
-  // Validate all segments before mutating — prevents empty parent shells
-  for (const key of keys) {
-    if (UNSAFE_KEYS.has(key) || isOutOfRange(key)) return
-  }
-
   let node = root
 
   for (let i = 0; i < keys.length - 1; i++) {
@@ -245,8 +260,17 @@ function setDeep(root: Record<string, any>, keys: string[], value: string, nextI
 
 /** Decode a URI component, falling back to the raw string on malformed input. */
 function safeDecode(s: string): string {
+  const hasPercent = s.indexOf('%') !== -1
+  const hasPlus = s.indexOf('+') !== -1
+
+  if (!hasPercent && !hasPlus) return s
+
+  const value = hasPlus ? s.replace(/\+/g, ' ') : s
+
+  if (!hasPercent) return value
+
   try {
-    return decodeURIComponent(s.replace(/\+/g, ' '))
+    return decodeURIComponent(value)
   } catch {
     return s
   }
@@ -258,6 +282,7 @@ export function parse(str: string): Record<string, any> {
   const result: Record<string, any> = {}
   const nextIndices: NextIndices = new Map()
   let count = 0
+  let mayHaveArrays = false
 
   for (const pair of str.split('&')) {
     if (!pair) continue
@@ -274,17 +299,49 @@ export function parse(str: string): Record<string, any> {
 
     if (!key) continue
 
+    if (key.indexOf('[') === -1) {
+      if (UNSAFE_KEYS.has(key) || isOutOfRange(key)) continue
+
+      if (result[key] === undefined) {
+        result[key] = val
+      } else if (Array.isArray(result[key])) {
+        result[key].push(val)
+      } else {
+        result[key] = [result[key], val]
+      }
+      continue
+    }
+
     const keys = splitPath(key)
-    if (keys.some((k) => UNSAFE_KEYS.has(k))) continue
+    let valid = true
+
+    // Validate all segments before mutating — prevents empty parent shells
+    for (let i = 0; i < keys.length; i++) {
+      const segment = keys[i]
+      const code = segment.charCodeAt(0)
+
+      if (UNSAFE_KEYS.has(segment) || isOutOfRange(segment)) {
+        valid = false
+        break
+      }
+
+      if (segment === '' || (code >= 48 && code <= 57)) {
+        mayHaveArrays = true
+      }
+    }
+
+    if (!valid) continue
 
     setDeep(result, keys, val, nextIndices)
   }
 
-  // Compact nested objects into arrays (but not the root — top-level keys are
-  // never from bracket notation, matching qs@6 behavior)
-  for (const key of Object.keys(result)) {
-    if (result[key] !== null && typeof result[key] === 'object' && !Array.isArray(result[key])) {
-      result[key] = compactArrays(result[key])
+  if (mayHaveArrays) {
+    // Compact nested objects into arrays (but not the root — top-level keys are
+    // never from bracket notation, matching qs@6 behavior)
+    for (const key of Object.keys(result)) {
+      if (result[key] !== null && typeof result[key] === 'object' && !Array.isArray(result[key])) {
+        result[key] = compactArrays(result[key])
+      }
     }
   }
 

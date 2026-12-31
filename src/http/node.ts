@@ -151,7 +151,7 @@ export function toNodeHandler(handler: (request: Request) => Promise<Response>) 
       request = toRequest(req, abortController.signal)
     } catch (error) {
       debug('Could not convert Node request', error)
-      writeError(new BadRequest('Invalid request'), res)
+      writeError(new BadRequest('Invalid request', undefined, { captureStack: false }), res)
       return
     }
 
@@ -159,7 +159,7 @@ export function toNodeHandler(handler: (request: Request) => Promise<Response>) 
       await writeResponse(await handler(request), res)
     } catch (error) {
       debug('Could not send response', error)
-      writeError(new GeneralError('Internal server error'), res)
+      writeError(new GeneralError('Internal server error', undefined, { captureStack: false }), res)
     }
   }
 }

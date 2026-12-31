@@ -69,6 +69,12 @@ describe('qs', () => {
       assert.deepStrictEqual(parse('a[0][b]=c'), { a: [{ b: 'c' }] })
     })
 
+    it('compacts nested arrays alongside named keys', () => {
+      assert.deepStrictEqual(parse('filter[name]=Dave&filter[tags][0]=one&filter[tags][1]=two'), {
+        filter: { name: 'Dave', tags: ['one', 'two'] }
+      })
+    })
+
     it('allows empty strings in arrays', () => {
       assert.deepStrictEqual(parse('a[]=b&a[]=&a[]=c'), { a: ['b', '', 'c'] })
       assert.deepStrictEqual(parse('a[]=&a[]=b&a[]=c'), { a: ['', 'b', 'c'] })
@@ -119,6 +125,7 @@ describe('qs', () => {
     it('supports malformed uri characters', () => {
       assert.deepStrictEqual(parse('{%:%}='), { '{%:%}': '' })
       assert.deepStrictEqual(parse('foo=%:%}'), { foo: '%:%}' })
+      assert.deepStrictEqual(parse('a+b=%E0%A4%A'), { 'a b': '%E0%A4%A' })
     })
 
     it('does not produce empty keys', () => {
