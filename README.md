@@ -1,52 +1,70 @@
-<a href="https://feathersjs.com" title="FeathersJS">
-  <img src="https://feathersjs.com/og.svg" alt="Feathers - The API and real-time application framework">
-</a>
+<img style="width: 100%;" src="https://feathersjs.com/og.svg" alt="Feathers logo">
 
----
+## The API and real-time application framework
 
 [![CI](https://github.com/feathersjs/feathers/workflows/CI/badge.svg)](https://github.com/feathersjs/feathers/actions?query=workflow%3ACI)
-[![Download Status](https://img.shields.io/npm/dm/@feathersjs/feathers.svg?style=flat-square)](https://www.npmjs.com/package/@feathersjs/feathers)
+[![Download Status](https://img.shields.io/npm/dm/feathers.svg?style=flat-square)](https://www.npmjs.com/package/feathers)
 [![Discord](https://badgen.net/badge/icon/discord?icon=discord&label)](https://discord.gg/qa8kez8QBx)
 
 Feathers is a full-stack framework for creating web APIs and real-time applications with TypeScript or JavaScript.
 
-Feathers works with Node.js, Bun, Cloudflare Workers and standalone in the browser and can interact with any backend technology, supports many databases out of the box and works with any frontend like React, VueJS, Angular, React Native, Android or iOS.
+Feathers v6 is built around a minimal core of **services, hooks, and events**, has zero runtime dependencies, and uses Web Standard APIs to run on Node.js, Bun, Cloudflare Workers, the browser, and React Native. It has no built-in database adapters, authentication plugin, schema package, or CLI generators: implement services directly with the database driver, ORM, SDK, or API your application needs.
 
-# Getting started
+## Getting started
 
-Get started with just three commands:
+Feathers v6 requires Node.js 24 or later. It also runs on Bun, Cloudflare Workers, the browser, and React Native.
 
-```bash
-$ npm create feathers my-new-app
-$ cd my-new-app
-$ npm run dev
+```sh
+npm install feathers@pre --save
 ```
 
-To learn more about Feathers visit the website at [feathersjs.com](http://feathersjs.com) or jump right into [the Feathers guides](https://feathersjs.com/guides/).
+A minimal Node.js API server:
 
-# Contributing
+```js
+import { createServer } from 'node:http'
+import { feathers } from 'feathers'
+import { createHandler } from 'feathers/http'
+import { toNodeHandler } from 'feathers/http/node'
 
-To start developing, clone this repository, then run:
+class MessageService {
+  messages = []
 
+  async find() {
+    return this.messages
+  }
+
+  async create(data) {
+    const message = { id: this.messages.length, ...data }
+    this.messages.push(message)
+    return message
+  }
+}
+
+const app = feathers()
+app.use('messages', new MessageService())
+
+const handler = createHandler(app)
+const server = createServer(toNodeHandler(handler))
+server.listen(3030)
+await app.setup(server)
 ```
-cd feathers
-npm install
-```
 
-To run all tests run
+Feathers v6 uses Web Standard `Request`/`Response` through `createHandler` from `feathers/http`, with `toNodeHandler` from `feathers/http/node` for Node.js. Real-time updates use Server-Sent Events (SSE) via `SseService` and the `fetchClient` `sse` option.
 
-```
-npm test
-```
+See the [Quick Start guide](https://feathersjs.com/guides) for a full walkthrough, including SQLite persistence, authentication hooks, real-time events, and a browser client.
 
-Individual tests can be run in the module you are working on:
+## Documentation
 
-```
-cd packages/feathers
-npm test
-```
+- Website: [feathersjs.com](https://feathersjs.com)
+- Guides: [feathersjs.com/guides](https://feathersjs.com/guides)
+- API reference: [feathersjs.com/api](https://feathersjs.com/api/)
+- What's new: [feathersjs.com/guides/whats-new](https://feathersjs.com/guides/whats-new)
+- Instructions for LLMs and AI assistants: [feathersjs.com/llms.txt](https://feathersjs.com/llms.txt)
+- GitHub issues: [feathersjs/feathers/issues](https://github.com/feathersjs/feathers/issues)
+- GitHub discussions: [feathersjs/feathers/discussions](https://github.com/feathersjs/feathers/discussions)
+- Discord: [discord.gg/qa8kez8QBx](https://discord.gg/qa8kez8QBx)
 
-# License
+## License
 
 Copyright (c) 2026 [Feathers contributors](https://github.com/feathersjs/feathers/graphs/contributors)
 

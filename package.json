@@ -1,14 +1,56 @@
 {
   "name": "feathers",
-  "private": true,
   "description": "The API and real-time application framework",
+  "version": "6.0.0-pre.11",
   "homepage": "https://feathersjs.com",
   "repository": {
     "type": "git",
     "url": "git://github.com/feathersjs/feathers.git"
   },
+  "keywords": [
+    "feathers",
+    "REST",
+    "realtime",
+    "framework",
+    "API"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": "./lib/index.js",
+    "./hooks": "./lib/hooks/index.js",
+    "./commons": "./lib/commons/index.js",
+    "./errors": "./lib/errors.js",
+    "./client": "./lib/client/index.js",
+    "./http": "./lib/http/index.js",
+    "./http/node": "./lib/http/node.js"
+  },
+  "typesVersions": {
+    "*": {
+      "errors": [
+        "./lib/errors.d.ts"
+      ],
+      "hooks": [
+        "./lib/hooks/index.d.ts"
+      ],
+      "commons": [
+        "./lib/commons/index.d.ts"
+      ],
+      "client": [
+        "./lib/client/index.d.ts"
+      ],
+      "http": [
+        "./lib/http/index.d.ts"
+      ],
+      "http/node": [
+        "./lib/http/node.d.ts"
+      ]
+    }
+  },
   "author": {
-    "name": "Feathers contributor",
+    "name": "Feathers contributors",
     "email": "hello@feathersjs.com",
     "url": "https://feathersjs.com"
   },
@@ -20,45 +62,65 @@
   "bugs": {
     "url": "https://github.com/feathersjs/feathers/issues"
   },
-  "engines": {
-    "node": ">= 24"
+  "directories": {
+    "lib": "lib"
   },
-  "workspaces": [
-    "packages/*"
+  "files": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "src/**",
+    "!src/**/*.test.ts",
+    "!src/**/*.bench.ts",
+    "lib/**"
   ],
   "scripts": {
-    "publish": "lerna publish --force-publish && git commit -am \"chore: Update changelog\" && git push origin",
-    "publish:major": "lerna publish major && git commit -am \"chore: Update changelog\" && git push origin",
-    "publish:minor": "lerna publish minor && git commit -am \"chore: Update changelog\" && git push origin",
-    "publish:patch": "lerna publish patch && git commit -am \"chore: Update changelog\" && git push origin",
-    "publish:premajor": "lerna publish premajor --preid pre --pre-dist-tag pre && git commit -am \"chore: Update version and changelog\" && git push origin",
-    "publish:prerelease": "lerna publish prerelease --preid pre --pre-dist-tag pre --dist-tag pre --force-publish && git commit -am \"chore: Update version and changelog\" && git push origin",
-    "prettier": "npx prettier \"packages/{,!(node_modules)/**/(src|test)/**/}*.ts\" --write",
-    "eslint": "ESLINT_USE_FLAT_CONFIG=false eslint \"packages/**/*.ts\" --fix",
+    "write-version": "node -e \"console.log('export default \\'' + require('./package.json').version + '\\'')\" > src/version.ts",
+    "reset-version": "node -e \"console.log('export default \\'development\\'')\" > src/version.ts",
+    "prepublishOnly": "npm run compile",
+    "version": "npm run write-version",
+    "publish": "npm run reset-version",
+    "release": "release-it",
+    "release:major": "release-it major",
+    "release:minor": "release-it minor",
+    "release:patch": "release-it patch",
+    "release:premajor": "release-it premajor --preRelease=pre --plugins.@release-it/conventional-changelog.ignoreRecommendedBump",
+    "release:prerelease": "release-it prerelease --preRelease=pre --plugins.@release-it/conventional-changelog.ignoreRecommendedBump",
+    "prettier": "npx prettier \"{src,fixtures}/**/*.ts\" --write",
+    "eslint": "eslint \"{src,fixtures}/**/*.ts\" --fix",
     "lint": "npm run prettier && npm run eslint",
-    "compile": "lerna run compile",
-    "build:docs": "npm run build --workspace docs",
-    "update-dependencies": "npm exec --workspaces --include-workspace-root -- ncu -u --dep prod,dev,optional,peer",
+    "compile": "shx rm -rf lib/ && tsc --ignoreConfig --skipLibCheck --target ES2020 --module ESNext --moduleResolution bundler --declaration --sourceMap --rootDir src --outDir lib --types node --strict --strictNullChecks false --noUnusedLocals --noUnusedParameters --noImplicitReturns --esModuleInterop $(find src -type f -name '*.ts' ! -name '*.test.ts' ! -name '*.test-d.ts' ! -name '*.bench.ts' ! -path '*/test/*')",
+    "build:docs": "npm run build --prefix website",
+    "update-dependencies": "npx ncu -u --dep prod,dev,optional,peer && cd website && npx ncu -u --dep prod,dev,optional,peer",
     "clean": "find . -name node_modules -exec rm -rf '{}' + && find . -name package-lock.json -exec rm -rf '{}' +",
-    "test:bun": "bun packages/feathers/fixtures/runtime.js",
+    "test:bun": "bun fixtures/runtime.js",
     "test": "npm run lint && npm run compile && vitest run --coverage",
     "vitest": "vitest run --coverage",
     "bench": "vitest bench --run",
     "dev": "vitest"
   },
+  "engines": {
+    "node": ">= 24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "devDependencies": {
-    "@featherscloud/pinion": "^0.5.5",
-    "@typescript-eslint/eslint-plugin": "^8.38.0",
-    "@typescript-eslint/parser": "^8.38.0",
-    "@vitest/coverage-v8": "^5.0.5",
-    "eslint": "^9.32.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.3",
-    "lerna": "^8.2.3",
-    "npm-check-updates": "^18.0.2",
-    "prettier": "^3.6.2",
-    "typescript": "^5.8.0",
-    "vite": "^7.3.7",
-    "vitest": "^5.0.5"
+    "@release-it/conventional-changelog": "^12.0.2",
+    "@types/node": "^26.6.12",
+    "@typescript-eslint/eslint-plugin": "^8.79.0",
+    "@typescript-eslint/parser": "^8.79.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "conventional-changelog-angular": "^9.4.3",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.3.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "npm-check-updates": "^23.1.1",
+    "prettier": "^3.10.3",
+    "release-it": "^21.3.0",
+    "shx": "^0.4.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

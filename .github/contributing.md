@@ -2,7 +2,7 @@
 
 Thank you for contributing to Feathers! :heart: :tada:
 
-Feathers embraces modularity and is broken up across multiple modules. You can find them all in the `packages/` folder. Most reflect their name on npm. For example, the code for `@feathersjs/feathers` will be in `packages/feathers`, for `@feathersjs/authentication` in `packages/authenticaiton`.
+The Feathers source code lives in the `src/` folder.
 
 ## Report a bug
 

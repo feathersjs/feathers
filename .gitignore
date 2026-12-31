@@ -39,7 +39,7 @@ dist/
 .cache
 
 # TypeScript compiled files
-packages/**/lib
+lib
 **/build/*.tgz
 *.sqlite
 docs/.vitepress/cache
