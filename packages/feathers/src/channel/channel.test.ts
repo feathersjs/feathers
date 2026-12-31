@@ -18,6 +18,17 @@ describe('app.channel', () => {
       assert.deepStrictEqual(app.channels, ['test'])
     })
 
+    it('supports names of inherited properties', () => {
+      const c1 = { id: 1 }
+
+      for (const name of ['constructor', 'toString', '__proto__']) {
+        app.channel(name).join(c1)
+        assert.deepStrictEqual(app.channels, [name])
+        app.channel(name).leave(c1)
+        assert.deepStrictEqual(app.channels, [])
+      }
+    })
+
     it('.join', () => {
       const test = app.channel('test')
       const c1 = { id: 1 }
@@ -38,6 +49,32 @@ describe('app.channel', () => {
       test.join(c1, c2, c3)
 
       assert.strictEqual(test.length, 3, 'Joining multiple times does nothing')
+    })
+
+    it('a disconnected connection leaves all its channels', () => {
+      const c1 = { id: 1 }
+      const c2 = { id: 2 }
+
+      app.channel('all').join(c1, c2)
+      app.channel('first', 'second').join(c1)
+      app.channel('left').join(c1, c2)
+      app.channel('left').leave(c1)
+
+      const empty: string[] = []
+
+      app.channel('left').on('empty', () => empty.push('left'))
+      app.channel('second').on('empty', () => empty.push('second'))
+      app.emit('disconnect', c1)
+
+      assert.deepStrictEqual(app.channels, ['all', 'left'])
+      assert.deepStrictEqual(app.channel('all').connections, [c2])
+      assert.deepStrictEqual(app.channel('left').connections, [c2])
+      assert.deepStrictEqual(empty, ['second'])
+
+      app.channel('all').join(c1)
+      app.emit('disconnect', c1)
+
+      assert.deepStrictEqual(app.channel('all').connections, [c2], 'Works after joining again')
     })
 
     it('.leave', () => {

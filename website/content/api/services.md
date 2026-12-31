@@ -212,7 +212,7 @@ class StreamService {
 }
 ```
 
-Each yielded value is emitted as it becomes available. How the stream is delivered to the client depends on the transport.
+Each yielded value is emitted as it becomes available. How the stream is delivered to the client depends on the transport. With [HTTP](./http), the response is sent as Server-Sent Events (`text/event-stream`).
 
 ## Custom Methods
 

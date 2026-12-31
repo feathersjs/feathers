@@ -140,6 +140,13 @@ export class LengthRequired extends FeathersError {
   }
 }
 
+// 413 - Payload Too Large
+export class PayloadTooLarge extends FeathersError {
+  constructor(message?: ErrorMessage, data?: any) {
+    super(message, 'PayloadTooLarge', 413, 'payload-too-large', data)
+  }
+}
+
 // 422 Unprocessable
 export class Unprocessable extends FeathersError {
   constructor(message?: ErrorMessage, data?: any) {
@@ -194,6 +201,7 @@ export interface Errors {
   Timeout: Timeout
   Conflict: Conflict
   LengthRequired: LengthRequired
+  PayloadTooLarge: PayloadTooLarge
   Unprocessable: Unprocessable
   TooManyRequests: TooManyRequests
   GeneralError: GeneralError
@@ -210,6 +218,7 @@ export interface Errors {
   408: Timeout
   409: Conflict
   411: LengthRequired
+  413: PayloadTooLarge
   422: Unprocessable
   429: TooManyRequests
   500: GeneralError
@@ -230,6 +239,7 @@ export const errors = {
   Timeout,
   Conflict,
   LengthRequired,
+  PayloadTooLarge,
   Unprocessable,
   TooManyRequests,
   GeneralError,
@@ -247,6 +257,7 @@ export const errors = {
   409: Conflict,
   410: Gone,
   411: LengthRequired,
+  413: PayloadTooLarge,
   422: Unprocessable,
   429: TooManyRequests,
   500: GeneralError,
