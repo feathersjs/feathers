@@ -8,15 +8,9 @@ In order to connect to a Feathers server, a client creates [Services](./services
 You do not have to use Feathers on the client to connect to a Feathers server. See the [HTTP API](./client/http#http-api) section for how to use a direct HTTP connection without Feathers on the client side.
 ::
 
-This chapter describes how to set up Feathers as the client in Node, React Native and in the browser with a module loader like Webpack or Parcel.
+## Client connection
 
-## Typed client
-
-A Feathers application generated with Feathers v5 or later now exports a client file, including the types you defined in [schemas](./schema/index) on the server. For more information see the [CLI guide](../guides/cli/client)
-
-## Node
-
-To connect to a Feathers server in NodeJS, install the Feathers core library:
+To connect to a Feathers server on a web standard runtime (Node, Bun, Browser etc.) install the Feathers library and use the `fetch` client:
 
 ```
 npm install feathers --save
@@ -45,6 +39,71 @@ messageService.on('created', (message: Message) => console.log('Created a messag
 messageService.create({
   text: 'Message from client'
 })
+```
+
+## Client types
+
+Feathers also exports the `ClientServices` and `PublicServiceMethods` utility types from `feathers/client`. They can be used to infer the types of client side service methods from the service types defined on the server. This includes the type of method arguments (`id`, `data` and `params`) as well as the return type.
+
+`ClientServices<ST, X>` takes two type parameters:
+
+- `ST`: A map of service paths to server service types, like the `Services` (`ServiceTypes`) type used on the server application
+- `X`: The client side `params` type. For the HTTP client this is usually `FetchClientParams` from `feathers/client`
+
+```ts
+import { feathers } from 'feathers'
+import {
+  fetchClient,
+  type ClientServices,
+  type FetchClientParams
+} from 'feathers/client'
+import type { Services } from '../server/src/app'
+
+type ClientServiceTypes = ClientServices<Services, FetchClientParams>
+
+const app = feathers<ClientServiceTypes>()
+
+app.configure(fetchClient(fetch, {
+  baseUrl: 'http://api.my-feathers-server.com',
+  sse: 'sse'
+}))
+
+const messageService = app.service('messages')
+
+// `created` is inferred as `Message`
+const created = await messageService.create({
+  text: 'Message from client'
+})
+
+// The query type is inferred from the server service params and
+// the result is inferred as `Paginated<Message>`
+const messages = await messageService.find({
+  query: { text: 'Message' }
+})
+
+// Type error: `wrong` does not exist on `MessageData`
+await messageService.create({ wrong: true })
+
+// Type error: `unknown` is not a valid query property
+await messageService.find({
+  query: { unknown: true }
+})
+```
+
+The inference works based on the method signatures of the server service type:
+
+- Standard public service methods (`find`, `get`, `create`, `update`, `patch` and `remove`) are included. Other methods and non-Promise properties are omitted.
+- The `query` type for `params` is retained from the server method's `Params<Query>` type. All other client parameters come from `X`, so client specific options like `headers` or `heartbeatTimeout` are available as well.
+- Trailing `params` arguments remain optional.
+- Return types are inferred from the server service methods (for example `Promise<Paginated<Message>>`).
+
+`PublicServiceMethods<S, X>` is the lower level type used to infer all Promise-returning methods for a single service type:
+
+```ts
+import type { PublicServiceMethods, FetchClientParams } from 'feathers/client'
+import type { MessageService } from '../server/src/services/messages'
+
+type MessageClientService = PublicServiceMethods<MessageService, FetchClientParams>
 ```
 
 ## React Native
@@ -79,7 +138,3 @@ messageService.create({
   text: 'Message from client'
 })
 ```
-
-## Module loaders
-
-Feathers client libraries work with the out-of-the-box configuration of all modern module loaders like Webpack, Parcel, Vite etc.
