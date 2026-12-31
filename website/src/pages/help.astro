@@ -1,0 +1,29 @@
+---
+import { getEntry, render } from 'astro:content'
+import BaseLayout from '../layouts/BaseLayout.astro'
+import Discord from '../components/Discord.astro'
+import FooterMain from '../components/FooterMain.astro'
+import TopNav from '../components/TopNav.astro'
+
+const entry = await getEntry('help', 'index')
+if (!entry) throw new Error('Missing help page')
+
+const { Content, headings } = await render(entry)
+const h1 = headings.find((heading) => heading.depth === 1)?.text
+const title = entry.data.title ?? h1 ?? 'Getting Help'
+---
+
+<BaseLayout title={title} description={entry.data.description}>
+  <div class="bg-base-200">
+    <div class="relative mx-auto max-w-328">
+      <TopNav class="mx-auto max-w-328 border-b border-b-base-100/20" />
+
+      <article class="prose mx-auto w-full max-w-4xl px-4 pb-24 pt-10 lg:px-6" data-pagefind-body>
+        <Content />
+        <Discord class="mb-10" />
+      </article>
+    </div>
+  </div>
+
+  <FooterMain />
+</BaseLayout>

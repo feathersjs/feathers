@@ -8,7 +8,11 @@
       "children": [
         {
           "title": "Quick Start",
-          "path": "/guides/basics/starting"
+          "path": "/guides"
+        },
+        {
+          "title": "Migrating",
+          "path": "/guides/migrating"
         }
       ]
     },

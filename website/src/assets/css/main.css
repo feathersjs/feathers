@@ -148,6 +148,14 @@ body {
   width: 100%;
 }
 
+.menu {
+  padding: 0;
+}
+
+[data-docs-sidebar] {
+  overflow-x: hidden;
+}
+
 .prose :is(h1, h2, h3, h4, h5, h6) {
   scroll-margin-top: 5rem;
 }

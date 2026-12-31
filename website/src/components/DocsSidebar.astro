@@ -2,10 +2,10 @@
 import DocsSearchTrigger from './DocsSearchTrigger.astro'
 import Icon from './Icon.astro'
 import SidebarMenuSection from './SidebarMenuSection.astro'
-import { menuForPath } from '../data/menus'
+import { docsMenu } from '../data/menus'
 
 const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/'
-const menu = menuForPath(currentPath)
+const menu = docsMenu
 ---
 
 <div

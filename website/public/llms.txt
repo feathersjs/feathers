@@ -1,0 +1,414 @@
+# Feathers
+
+> Feathers is a full-stack web framework for creating APIs and real-time applications with TypeScript or JavaScript. It uses a universal interface across client and server, is real-time by default, transport agnostic, and runs on Node.js, Bun, Cloudflare Workers, browsers, and React Native.
+
+Feathers is installed with `npm install feathers@pre --save`. Core imports come from `feathers`; additional modules include `feathers/http`, `feathers/http/node`, `feathers/client`, `feathers/errors`, and `feathers/sse`.
+
+## [Quick Start](https://feathersjs.com/guides)
+
+Build a message API with Node.js, starting in memory and then persisting with Node's built-in SQLite database.
+
+```js
+import { createServer } from 'node:http'
+import { feathers } from 'feathers'
+import { createHandler } from 'feathers/http'
+import { toNodeHandler } from 'feathers/http/node'
+
+class MessageService {
+  messages = []
+
+  async find() {
+    return this.messages
+  }
+
+  async create(data) {
+    const message = { id: this.messages.length, ...data }
+    this.messages.push(message)
+    return message
+  }
+}
+
+const app = feathers()
+app.use('messages', new MessageService())
+
+const handler = createHandler(app)
+const server = createServer(toNodeHandler(handler))
+server.listen(3030)
+await app.setup(server)
+
+app.service('messages').create({ text: 'Hello world' })
+```
+
+- `find`, `get`, `create`, `update`, `patch`, `remove` map to HTTP `GET /path`, `GET /path/:id`, `POST /path`, `PUT /path/:id`, `PATCH /path/:id`, `DELETE /path/:id`.
+- `createHandler` includes default error handling, query parsing, and body parsing.
+- For persistent storage, use the same service pattern with `node:sqlite` (`DatabaseSync`) and throw `NotFound` from `feathers/errors` when missing.
+- `npm create feathers` generates a complete project.
+
+## [Migrating to Feathers v6](https://feathersjs.com/guides/migrating)
+
+Feathers v6 reimagines Feathers around its minimal core of **services, hooks, and events**. It has zero runtime dependencies and works on all web runtimes (Node.js, Deno, Bun, Cloudflare Workers), the browser, and React Native.
+
+Instructions for LLMs and AI assistants:
+
+- New projects and LLM-generated code should use the `feathers` v6 package. Do not use `@feathersjs/*` packages or v4/v5 patterns unless the user explicitly asks for legacy compatibility.
+- HTTP uses Web Standard `Request`/`Response` via `createHandler` from `feathers/http`; on Node.js use `toNodeHandler` from `feathers/http/node`.
+- Real-time uses Server-Sent Events (SSE) via `SseService` and the `fetchClient` `sse` option. Do not use Socket.IO or WebSockets.
+- Database adapters are not recommended. Implement service methods directly with the database driver, ORM/SDK, or API needed.
+- Authentication has no built-in plugin. Use a third-party auth library/service and validate credentials in an `around` hook (see [Authentication](https://feathersjs.com/api/authentication)).
+- Schemas have no built-in package. Define types and validate/transform data in hooks using a validation library of your choice.
+- CLI and generators are deprecated. Start with a minimal `app.ts` and one file per service, then split into more modules as needed.
+
+Legacy v4/v5 package mapping:
+
+- `@feathersjs/feathers` -> `feathers`
+- `@feathersjs/errors` -> `feathers/errors`
+- `@feathersjs/hooks` -> `feathers/hooks` (also re-exported from `feathers`)
+- `@feathersjs/express` / `@feathersjs/koa` -> `createHandler` from `feathers/http`; `toNodeHandler` from `feathers/http/node` on Node.js
+- `@feathersjs/socketio` / `@feathersjs/primus` -> `SseService` from `feathers/http` plus the `fetchClient` SSE option
+- `@feathersjs/authentication*` -> third-party auth library/service plus an authentication hook
+- `@feathersjs/schema` / `@feathersjs/typebox` -> types plus validation/transform hooks
+- `@feathersjs/knex`, `@feathersjs/mongodb`, `@feathersjs/mongoose`, `@feathersjs/memory`, etc. -> direct service implementation using the native driver, ORM, or SDK
+- `@feathersjs/configuration` -> runtime environment variables and `app.set` / `app.get`
+- `@feathersjs/transport-commons` -> not needed; channels are part of the core
+- Feathers CLI/generators -> deprecated; structure the app minimally with `app.ts` and one file per service
+
+For migrations from Feathers v4 or v5, see https://eagle.feathersjs.com/guides/migrating. The compatibility version for previous v4 and v5 applications is available at https://eagle.feathersjs.com. New users and LLMs should use `feathers` v6.
+
+## Core
+
+### [Application](https://feathersjs.com/api/application)
+
+`import { feathers } from 'feathers'` creates an app instance.
+
+```ts
+const app = feathers<ServiceTypes, Configuration>()
+```
+
+- `app.use(path, service, options?) -> app`: Register a service. `path` is URL-friendly, may contain `/`, may be `/`, and may contain placeholders like `:userId/messages` (populated in `params.route`). `options.methods` = externally allowed methods (defaults to all standard methods when `undefined`; when set, list **all** allowed methods including standard ones). `options.events` = public custom events emitted by the service.
+- `app.unuse(path)`: Unregister service and call its `teardown`.
+- `app.service(path) -> service`: Get the wrapped service (adds events and Feathers methods). On the server, use the original registered path; use `lookup` for placeholder routes. Do not use `app.services[path]` directly.
+- `app.lookup(path) -> { service, params } | null`: Resolve route placeholders server-side; pass `lookup.params` as `params.route`. Case-insensitive routes: `app.routes.caseSensitive = false`.
+- `app.hooks(hooks)`: Register application-level hooks.
+- `app.publish([event,] publisher)`: Register global event publisher.
+- `app.configure(callback)`: Call `callback(app)` to initialize plugins/modules.
+- `app.setup([server]) -> Promise<app>`: Initialize all services (`setup`), run setup hooks.
+- `app.teardown([server]) -> Promise<app>`: Shut down services (`teardown`), run teardown hooks.
+- `app.set(name, value)` / `app.get(name)`: Global app configuration only; never store request-specific data there.
+- `app.on/emit/removeListener`: EventEmitter interface. App events cannot be sent to or received from clients; use a custom service for that.
+- `app.mixins`: Array of `(service, path, options) => {}` callbacks run when services are registered. Add mixins before registering services.
+- `app.services`: Map of registered paths to services.
+- `app.defaultService`: Function returning a fallback service for unknown paths (used by clients to create service proxies).
+
+### [Services](https://feathersjs.com/api/services)
+
+Services are objects or class instances implementing service methods. Always use the service returned by `app.service(path)`.
+
+Standard methods (all async or return Promise, optional unless required):
+
+- `find(params)`: List resources; `params.query` filters data. May return an object instead of array.
+- `get(id, params)`: Retrieve one resource.
+- `create(data, params)`: Create resource; `data` may be an array. Emits `created` (one per item for arrays).
+- `update(id, data, params)`: Replace resource; returns complete updated data. `id` may be `null` to update multiple matching `params.query`. Emits `updated`.
+- `patch(id, data, params)`: Merge data into existing resource; returns complete updated data. `id` may be `null` for multiple matching `params.query`. Emits `patched`.
+- `remove(id, params)`: Remove resource; returns removed data. `id` may be `null` for multiple matching `params.query`. Emits `removed`.
+- `setup(app, path)`: Initialize service; called by `app.setup()` or immediately if registered after setup.
+- `teardown(app, path)`: Shut down service; called by `app.teardown()` or `app.unuse()`.
+
+`params`:
+
+- `params.query`: Query from client (URL query params).
+- `params.route`: Route placeholder values.
+- `params.provider`: Transport name, `'rest'` for HTTP; `undefined` for internal server calls unless passed.
+- `params.headers`: HTTP headers when available.
+- `params.connection`: Real-time connection object for SSE.
+
+Only `params.query` is sent between external client and server; other params may contain security-sensitive server state like `params.user`.
+
+Custom methods:
+
+- Signature `(data, params)`, async/Promise.
+- Must pass all public methods in `app.use` `options.methods`; this applies only to external access. All methods remain available internally.
+- Exposed via HTTP `POST` with `X-Service-Method: methodName`.
+- Implement `patch` for partial updates/`PATCH`; implement `update` for full replacement.
+
+Feathers adds to services: `hooks(hooks)`, `publish([event,] publisher)`, and EventEmitter methods `on`, `once`, `emit`, `removeListener`.
+
+### [Hooks](https://feathersjs.com/api/hooks)
+
+Hooks are transport-independent middleware around service methods.
+
+Hook types:
+
+- `around`: `async (context, next) => { ... await next() ... }`; wraps before/after/error flow. Primary hook type.
+- `before`, `after`, `error`: `async (context) => {}`.
+
+Registration:
+
+- Decorators: `@hooks([...])` on a class (runs for all methods, inherited from parent classes outermost-first) or on a method (runs only for that method). Requires decorator support.
+- `app.service(path).hooks(hooks)` or `app.hooks(hooks)` (application hooks for every service).
+- Object format: `{ around: { all: [], find: [], get: [], create: [], update: [], patch: [], remove: [], customMethod: [] }, before: {...}, after: {...}, error: {...} }`.
+- Array format (or object mapping method names to arrays) registers `around` hooks.
+- Application setup/teardown hooks: `app.hooks({ setup: [aroundHooks], teardown: [aroundHooks] })`; only `context.app` and `context.server` are available.
+
+Flow order:
+
+1. Application `around` (before `next`)
+2. Application `before`
+3. Class-level `@hooks` (outermost parent first)
+4. Method-level `@hooks`
+5. Service `around` (before `next`)
+6. Service `before`
+7. Service method
+8. Service `after`
+9. Service `around` (after `next`)
+10. Method-level `@hooks` (after `next`)
+11. Class-level `@hooks` (after `next`)
+12. Application `after`
+13. Application `around` (after `next`)
+
+Behavior:
+
+- Throwing/rejecting skips subsequent hooks and service method; only error hooks run.
+- Setting `context.result` in `around` before `next()` or in `before` skips the service method; other hooks still run.
+- Setting `context.result` in an `error` hook swallows the error and returns that result.
+
+Hook context:
+
+- Read-only: `context.app`, `context.service`, `context.path`, `context.method`, `context.type` (`around` | `before` | `after` | `error`).
+- Writable: `context.params`, `context.id` (for get/remove/update/patch; `null` for multi), `context.data` (create/update/patch/custom), `context.error` (error hooks), `context.result` (after hooks or set to short-circuit), `context.dispatch` (safe client payload; overrides `result` sent over transport, not internal calls), `context.http` (`{ status, headers, location }`), `context.event` (set `null` to suppress service event).
+- `context.toJSON()` returns full plain object for logging.
+- `context` is the same object throughout a service call, so hooks can attach pass-through data.
+- Streaming uploads: `context.data` is a `ReadableStream`. Validate from headers instead of consuming when possible; use around hooks to wrap with `pipeThrough(new TransformStream(...))`. A stream can only be consumed once.
+
+### [Events](https://feathersjs.com/api/events)
+
+Services are EventEmitters; events work on client and server. Events fire after all hooks complete. Real-time clients receive published events automatically via SSE.
+
+Standard events:
+
+- `created` on successful `create`.
+- `updated` on successful `update`.
+- `patched` on successful `patch`.
+- `removed` on successful `remove`.
+- Each passes `(data, hookContext)`; array results emit one event per item.
+
+Custom events:
+
+- Declare with `app.use(path, service, { events: ['status'] })`.
+- Server emits via `service.emit('status', data)`.
+- Only sent server -> client; clients receive with `client.service(path).on('status', data => {})`.
+- Custom event context is `{ app, service, path, result }`, not the full hook context.
+- Custom events can also be published through channels.
+
+Disable an event for a call by setting `context.event = null` in a hook.
+
+### [Channels](https://feathersjs.com/api/channels)
+
+Channels route real-time events to selected connections. Server-side only, and only when a real-time transport such as SSE is configured.
+
+Connections and channels:
+
+- `app.on('connection', connection => {})`: New real-time connection; `connection` contains `params` from the SSE service `find` call, including `connection.user` when authenticated.
+- `app.on('disconnect', connection => {})`: Connection closed; disconnecting automatically removes it from all channels.
+- `app.channel(name...) -> Channel`: Get/create named channel; multiple names return a combined channel containing all connections without duplicates and forwarding `join`/`leave`.
+- `app.channels -> string[]`: All existing channel names. `app.channel(app.channels)` returns a channel of all connections.
+- `channel.join(connection)`: Add connection (idempotent).
+- `channel.leave(connection | predicateFn)`: Remove connection(s).
+- `channel.filter(predicateFn) -> Channel`: New filtered channel.
+- `channel.send(data) -> Channel`: Copy of channel sending custom event data.
+- `channel.connections -> object[]`; `channel.length -> number`.
+
+Publishing:
+
+- `service.publish([event,] (data, context) => channel | channels[] | null)`; no event name = all events.
+- `app.publish([event,] fn)`; applies to all services.
+- Publisher precedence: service specific event > service all events > app specific event > app all events.
+- Event payload precedence: `channel.send(data)` > `context.dispatch` > `context.result`. If a connection is in multiple channels, the first channel's data wins.
+
+Channel membership should reflect persistent application data and be updated from service events (e.g. on user `updated`/`patched`/`removed`). Channels are local to each server instance.
+
+### [Errors](https://feathersjs.com/api/errors)
+
+`feathers/errors` exports `FeathersError` subclasses: `BadRequest` 400, `NotAuthenticated` 401, `PaymentError` 402, `Forbidden` 403, `NotFound` 404, `MethodNotAllowed` 405, `NotAcceptable` 406, `Timeout` 408, `Conflict` 409, `Gone` 410, `LengthRequired` 411, `Unprocessable` 422, `TooManyRequests` 429, `GeneralError` 500, `NotImplemented` 501, `BadGateway` 502, `Unavailable` 503.
+
+- Fields: `name`, `message`, `code`, `className`, `data`, `errors`.
+- Constructors accept a message or data object, plus optional `data`: `new BadRequest('Invalid email', { email })`, `new BadRequest({ email })`, or `new BadRequest('Invalid', { errors: { email: 'Taken' } })`.
+- Wrap existing errors: `new GeneralError(new Error('...'))`.
+- Use `error.toJSON()` to serialize/log all fields; direct `console.log(error)` may hide custom fields.
+- Custom error: `class MyError extends FeathersError { constructor(message, data) { super(message, 'MyError', 415, 'my-error', data) } }`.
+- Sanitize errors with application error hooks (e.g. hide stack/convert unknown errors to `GeneralError`).
+
+### [Authentication](https://feathersjs.com/api/authentication)
+
+Authenticate with a custom around hook by reading `context.params.headers?.authorization`, validating the credential, setting `context.params.user`, then `await next()`. Throw `NotAuthenticated` from `feathers/errors` on failure. Apply hooks to services with `app.service(path).hooks({ around: { all: [authenticate] } })`.
+
+Recommended v6 auth is Talon Auth (`npm install talon-auth`): create verifier with `createVerifier({ appId })`, then `const { user } = await verifier.verifyHeader(authorization)`.
+
+## Platforms
+
+### [Node.js](https://feathersjs.com/api/nodejs)
+
+```ts
+import { createServer } from 'node:http'
+import { createHandler } from 'feathers/http'
+import { toNodeHandler } from 'feathers/http/node'
+
+const handler = createHandler(app)
+const server = createServer(toNodeHandler(handler))
+server.listen(3030)
+await app.setup(server)
+```
+
+`toNodeHandler(handler)` converts Web Standard `(Request) => Promise<Response>` to Node's `(IncomingMessage, ServerResponse) => void`. It converts requests, buffers JSON/form-urlencoded/multipart, streams other content types, and writes responses.
+
+### [Bun](https://feathersjs.com/api/bun)
+
+```ts
+const handler = createHandler(app)
+Bun.serve({ port: 3030, fetch: handler })
+await app.setup()
+```
+
+`createHandler` returns a native Web Standard fetch handler. For SSE, register `app.use('sse', new SseService())` from `feathers/sse` and configure channels.
+
+### [Cloudflare](https://feathersjs.com/api/cloudflare)
+
+```ts
+const handler = createHandler(app)
+export default { fetch: handler }
+```
+
+- Works in Workers via the Web Standard fetch handler.
+- Durable Objects can instantiate an app/service per object and call `createHandler(app)` inside `fetch(request)`.
+- Pass Worker `env` via custom middleware: `(env) => async (context, next) => { context.params.env = env; await next() }`, then pass `[errorHandler(), envMiddleware(env), queryParser(), bodyParser()]` to `createHandler`.
+
+### [Browser](https://feathersjs.com/api/browser)
+
+Feathers can run fully in the browser for offline-first/local-first service layers.
+
+```ts
+const app = feathers()
+app.use('messages', {
+  messages: [],
+  async find() { return this.messages },
+  async create(data) { const message = { id: this.messages.length, ...data }; this.messages.push(message); return message }
+})
+```
+
+- Back services with IndexedDB (e.g. `idb`) for persistence.
+- Use `createHandler(app)` in a Service Worker for offline HTTP handling (`event.respondWith(handler(event.request))`).
+- Browser services support the same events (`service.on('created', ...)`).
+
+## [HTTP](https://feathersjs.com/api/http)
+
+`feathers/http` provides a Web Standard HTTP handler for Node.js, Bun, and Cloudflare Workers.
+
+- `createHandler(app, middleware?)` returns `(request: Request) => Promise<Response>`.
+- Default middleware: `[errorHandler(), queryParser(), bodyParser()]`.
+- Custom middleware signature: `async (context, next) => { ... await next() }`; original request is `context.request`.
+- `errorHandler()`: catches errors and returns formatted JSON responses with status codes.
+- `queryParser(parser?)`: parses URL query params into `params.query` using `qs` by default.
+- `bodyParser()`: `application/json` -> `request.json()`; `application/x-www-form-urlencoded` -> `URLSearchParams`; `multipart/form-data` -> `FormData` (plain object with `File`s; repeated fields become arrays); other content types stream `request.body` directly.
+
+Service `params` for HTTP:
+
+- `params.query`: Parsed URL query parameters (values are strings).
+- `params.provider = 'rest'`.
+- `params.headers`: Plain object of request headers.
+- `params.route`: Route placeholders, e.g. `users/:userId/messages` with `/users/123/messages` -> `{ userId: '123' }`.
+- `params.request`: Original Web Standard `Request`.
+
+Responses:
+
+- Services may return a Web Standard `Response` directly for full control (e.g. file downloads).
+- Returning an async iterator/generator sends `text/event-stream` SSE with `data: <json>` events; the HTTP client consumes it as an async iterable.
+
+SSE service (`feathers/sse`):
+
+- Register `app.use('sse', new SseService())`. On client `find`, it registers a connection (emitting `connection`), opens a persistent SSE stream, sends `connected`, publishes channel events, and cleans up on close.
+- Event messages include `{ event, data, path }`.
+- Works with Node.js `toNodeHandler(handler)` and Bun `Bun.serve`.
+
+CORS: handler sets `Access-Control-Allow-Origin` from request `Origin` (or `*`). Preflight `OPTIONS` allows methods `GET, POST, PUT, PATCH, DELETE, OPTIONS` and headers `accept, accept-language, content-language, content-type, range, authorization, x-service-method`, with credentials.
+
+Custom methods: send `POST /service-path` with `X-Service-Method: myCustomMethod` and JSON body; calls `service.myCustomMethod(data, params)`.
+
+## Client
+
+### [Feathers Client](https://feathersjs.com/api/client)
+
+Same Feathers app API as server; client services relay calls over HTTP and listen for real-time events over SSE. `fetchClient` from `feathers/client` connects to a server and automatically creates client service proxies.
+
+```ts
+import { feathers } from 'feathers'
+import { fetchClient } from 'feathers/client'
+
+const app = feathers()
+app.configure(fetchClient(fetch, {
+  baseUrl: 'http://api.my-feathers-server.com',
+  sse: 'sse'
+}))
+await app.setup()
+
+app.service('messages').on('created', (message) => console.log(message))
+await app.service('messages').create({ text: 'Hello' })
+```
+
+Works in Node.js, React Native, and browsers with modern module loaders (Webpack, Parcel, Vite, etc.).
+
+### [HTTP Client](https://feathersjs.com/api/client/http)
+
+`fetchClient` uses the Fetch API.
+
+- Request headers: pass `{ headers: { ... } }` as `params` in a service call.
+- `FormData`: auto-detected, sent multipart without JSON serialization; server receives plain object with `File` values; repeated field names become arrays. HTTP transport only; `Request.formData()` buffers into memory.
+- Streaming uploads: pass a `ReadableStream` as data (e.g. `file.stream()`); server receives `ReadableStream` directly. Set `Content-Type` via `params.headers` (defaults to `application/octet-stream`); keep headers under ~8KB; HTTP transport only.
+- Streaming responses: async generators/iterators from server are detected and returned as an async iterable; consume with `for await (const chunk of response)`. Useful for LLM tokens, progress updates, live feeds.
+- Route placeholders: call service path with placeholders and pass `params.route` values, e.g. `app.service('users/:userId/messages').find({ route: { userId: 2 } })`.
+
+Direct HTTP API (without Feathers client):
+
+| Service method | HTTP | Path |
+| --- | --- | --- |
+| `find()` | GET | `/messages` |
+| `get(id)` | GET | `/messages/:id` |
+| `create(data)` | POST | `/messages` |
+| `update(id, data)` | PUT | `/messages/:id` |
+| `patch(id, data)` | PATCH | `/messages/:id` |
+| `remove(id)` | DELETE | `/messages/:id` |
+
+- All URL query params become `params.query` strings. Use `field[$operand]=value` for query operators (e.g. `status[$ne]=active`), and `$limit`, `$skip`, `$sort`, `$select` for paging/sorting/projection.
+- `PUT/PATCH/DELETE /messages?...` with no ID calls the method with `id = null` and `params.query` for bulk operations (database adapters require `multi: true`).
+- Auth: `Authorization: Bearer <token>`.
+- Create accepts a JSON object or array.
+- Custom methods: `POST /messages` with `X-Service-Method: myCustomMethod` and JSON body.
+- Set `Accept: application/json` and `Content-Type: application/json` for JSON requests.
+
+### [Real-Time (SSE)](https://feathersjs.com/api/client/sse)
+
+SSE provides real-time server -> client events over standard HTTP with no extra dependencies.
+
+```ts
+app.configure(fetchClient(fetch, {
+  baseUrl: 'http://localhost:3030',
+  sse: 'sse' // or options object
+}))
+await app.setup()
+```
+
+Options for `sse` object: `path` (required SSE service path), `reconnectionDelay` (default 1000ms), `reconnectionDelayMax` (default 5000ms), `params` (default `{}` params/query for connection).
+
+SSE service events:
+
+- `connected`: receives `AbortController`; call `controller.abort()` to disconnect.
+- `disconnected`: receives `Error`.
+- `reconnecting`: receives `{ delay, attempt, timeout }`.
+
+Reconnection uses exponential backoff from `reconnectionDelay` up to `reconnectionDelayMax`, doubling each attempt with random jitter. Published service events are dispatched to the matching client service (`app.service('messages').on('created', ...)`).
+
+## [Help](https://feathersjs.com/help)
+
+- API docs: https://feathersjs.com/api/
+- GitHub issues: https://github.com/issues?q=is%3Aopen+is%3Aissue+user%3Afeathersjs
+- GitHub discussions: https://github.com/feathersjs/feathers/discussions
+- Discord: https://discord.gg/qa8kez8QBx
