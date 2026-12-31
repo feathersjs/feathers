@@ -46,10 +46,6 @@
           "path": "/api/nodejs"
         },
         {
-          "title": "Deno",
-          "path": "/api/deno"
-        },
-        {
           "title": "Bun",
           "path": "/api/bun"
         },
