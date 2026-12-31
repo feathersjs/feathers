@@ -14,6 +14,8 @@ import type {
   Service,
   ServiceOptions,
   ServiceInterface,
+  RealTimeConnection,
+  HookContext,
   Application,
   FeathersService,
   ApplicationHookOptions
@@ -22,7 +24,15 @@ import { enableHooks } from './hooks.js'
 import { Router } from './router.js'
 import { Channel } from './channel/base.js'
 import { CombinedChannel } from './channel/combined.js'
-import { channelServiceMixin, Event, Publisher, PUBLISHERS, ALL_EVENTS, CHANNELS } from './channel/mixin.js'
+import {
+  channelServiceMixin,
+  Event,
+  Publisher,
+  PUBLISHERS,
+  ALL_EVENTS,
+  CHANNELS,
+  RUN_PUBLISHER
+} from './channel/mixin.js'
 
 const debug = createDebug('@feathersjs/feathers')
 const channelDebug = createDebug('@feathersjs/transport-commons/channels')
@@ -41,14 +51,22 @@ export class Feathers<Services, Settings>
   protected registerHooks: (this: any, allHooks: any) => any
 
   // Channel-related properties
-  public [CHANNELS]: { [key: string]: Channel } = {}
-  public [PUBLISHERS]: { [ALL_EVENTS]?: Publisher; [key: string]: Publisher } = {}
+  public [CHANNELS]: { [key: string]: Channel } = Object.create(null)
+  private newChannels?: string[]
+  private channelMemberships = new WeakMap<RealTimeConnection, Set<Channel>>()
+  public [PUBLISHERS]: { [ALL_EVENTS]?: Publisher; [key: string]: Publisher } = Object.create(null)
 
   constructor() {
     super()
     this.registerHooks = enableHooks(this)
     this.registerHooks({
       around: [eventHook]
+    })
+    // A disconnected connection always leaves all its channels
+    this.on('disconnect', (connection) => {
+      for (const channel of [...(this.channelMemberships.get(connection) || [])]) {
+        channel.leave(connection)
+      }
     })
   }
 
@@ -73,12 +91,14 @@ export class Feathers<Services, Settings>
       if (!this[CHANNELS][name]) {
         const channel = new Channel()
 
+        channel.memberships = this.channelMemberships
         channel.once('empty', () => {
           channel.removeAllListeners()
           delete this[CHANNELS][name]
         })
 
         this[CHANNELS][name] = channel
+        this.newChannels?.push(name)
       }
 
       return this[CHANNELS][name]
@@ -87,6 +107,29 @@ export class Feathers<Services, Settings>
     const channels = names.map((name) => this.channel(name))
 
     return new CombinedChannel(channels)
+  }
+
+  /**
+   * Runs a publisher and removes the channels it created. A publisher only has to find
+   * connections, so a new channel, for example for a record nobody listens to, is not needed later.
+   */
+  [RUN_PUBLISHER](publisher: Publisher, data: unknown, context: HookContext) {
+    const previous = this.newChannels
+    const newChannels: string[] = []
+
+    this.newChannels = newChannels
+
+    try {
+      return publisher(data, context)
+    } finally {
+      this.newChannels = previous
+
+      for (const name of newChannels) {
+        if (this[CHANNELS][name]?.length === 0) {
+          delete this[CHANNELS][name]
+        }
+      }
+    }
   }
 
   publish(event: Event | Publisher, publisher?: Publisher): this {

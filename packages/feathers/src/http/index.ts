@@ -1,9 +1,11 @@
-import type { Application, HookContext, Params } from '../index.js'
-import type { Middleware } from './middleware.js'
+import type { Application, HookContext, Http, Params } from '../index.js'
+import type { NextFunction } from '../hooks/index.js'
+import type { HandlerContext, Middleware } from './middleware.js'
 import { BadRequest, MethodNotAllowed, NotFound } from '../errors.js'
 import { hooks, middleware } from '../hooks/index.js'
 import * as utils from './utils.js'
 import { BODY_METHODS, bodyParser, errorHandler, queryParser } from './middleware.js'
+import { encodeEvent, HEARTBEAT } from './event-stream.js'
 import { createContext, defaultServiceMethods, getServiceOptions } from '../index.js'
 
 export type HttpParams<Q> = Params<Q> & {
@@ -33,68 +35,145 @@ export const CORS_HEADERS = [
   utils.METHOD_HEADER
 ]
 
+// Responses with these status codes can not have a body
+const NULL_BODY_STATUS = [101, 204, 205, 304]
+
 function handleResponse(request: Request, context: HookContext) {
   const { status, headers: responseHeaders, body } = utils.getResponse(context)
-  const init = {
-    status,
-    headers: {
-      'access-control-allow-origin': request.headers.get('Origin') || '*',
-      ...(responseHeaders as Record<string, string>)
-    }
-  }
-
-  if (!body) {
-    return new Response(null, init)
-  }
-
-  return Response.json(body, init)
-}
-
-function handleAsyncIterable(request: Request, context: HookContext) {
-  const { readable, writable } = new TransformStream()
-  const writer = writable.getWriter()
-
-  const abortSignal = request.signal
-
-  abortSignal.addEventListener('abort', () => {
-    writer.close()
+  const headers = new Headers({
+    'access-control-allow-origin': request.headers.get('Origin') || '*',
+    vary: 'Origin'
   })
 
-  const handleStream = async () => {
-    try {
-      for await (const item of context.result) {
-        try {
-          await writer.write(new TextEncoder().encode(`data: ${JSON.stringify(item)}\n\n`))
-        } catch (error) {
-          // Handle invalid state errors gracefully
-          if ((error as { code?: string }).code === 'ERR_INVALID_STATE') {
-            break
-          }
-          throw error
-        }
-      }
-    } finally {
-      try {
-        await writer.close()
-      } catch (_error) {}
+  for (const [name, value] of Object.entries(responseHeaders as Http['headers'])) {
+    // The default `vary` header has to stay since the response depends on the origin
+    if (name.toLowerCase() !== 'vary') {
+      headers.delete(name)
+    }
+
+    for (const entry of Array.isArray(value) ? value : [value]) {
+      headers.append(name, entry)
     }
   }
 
-  handleStream()
+  if (!body || NULL_BODY_STATUS.includes(status)) {
+    return new Response(null, { status, headers })
+  }
+
+  return Response.json(body, { status, headers })
+}
+
+/**
+ * Removes the body from responses to `HEAD` requests, which otherwise are the same as for `GET`.
+ */
+async function headResponse(context: HandlerContext, next: NextFunction) {
+  await next()
+
+  if (context.request.method === 'HEAD' && context.result instanceof Response) {
+    const { status, statusText, headers, body } = context.result
+
+    body?.cancel().catch(() => {})
+    context.result = new Response(null, { status, statusText, headers })
+  }
+}
+
+export interface HandlerOptions {
+  /**
+   * How often to send a comment on event streams, in milliseconds. This keeps servers and proxies
+   * from closing idle connections. Set to `0` to disable. Default: `8000`
+   */
+  heartbeatInterval?: number
+}
+
+function handleAsyncIterable(request: Request, context: HookContext, heartbeatInterval: number) {
+  const iterator: AsyncIterator<unknown> = context.result[Symbol.asyncIterator]()
+  let heartbeat: ReturnType<typeof setInterval> | undefined
+  // Not awaited since a generator only returns once its pending `await` is settled
+  const stopIterator = () => {
+    clearInterval(heartbeat)
+    Promise.resolve(iterator.return?.()).catch(() => {})
+  }
+  const readable = new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (heartbeatInterval > 0) {
+        heartbeat = setInterval(() => {
+          // Skip clients that have not read the previous data yet
+          if (controller.desiredSize > 0) {
+            controller.enqueue(HEARTBEAT)
+          }
+        }, heartbeatInterval)
+      }
+
+      request.signal.addEventListener(
+        'abort',
+        () => {
+          stopIterator()
+          try {
+            controller.close()
+          } catch (_error) {
+            // The stream is already closed, cancelled or errored
+          }
+        },
+        { once: true }
+      )
+    },
+    async pull(controller) {
+      try {
+        const { done, value } = await iterator.next()
+
+        if (request.signal.aborted) {
+          return
+        }
+
+        if (done) {
+          clearInterval(heartbeat)
+          controller.close()
+        } else {
+          controller.enqueue(encodeEvent(value))
+        }
+      } catch (error) {
+        // Throwing errors the stream
+        stopIterator()
+        throw error
+      }
+    },
+    cancel: stopIterator
+  })
 
   return new Response(readable, {
     headers: {
       'access-control-allow-origin': request.headers.get('Origin') || '*',
+      vary: 'Origin',
       'content-type': 'text/event-stream',
       'cache-control': 'no-cache',
-      connection: 'keep-alive'
+      connection: 'keep-alive',
+      // Otherwise nginx holds events back until its buffer is full
+      'x-accel-buffering': 'no'
     }
   })
 }
 
+/**
+ * Decodes the URL parameters. Does not change the static `routeParams` from the service options.
+ */
+function decodeParams(params: { [key: string]: string } = {}, routeParams: { [key: string]: any } = {}) {
+  const result: { [key: string]: string } = {}
+
+  for (const [name, value] of Object.entries(params)) {
+    try {
+      result[name] = value === routeParams[name] ? value : decodeURIComponent(value)
+    } catch (_error) {
+      throw new BadRequest(`Invalid URL parameter '${name}'`)
+    }
+  }
+
+  return result
+}
+
 export function createHandler(
   app: Application,
-  mw: Middleware[] = [errorHandler(), queryParser(), bodyParser()]
+  mw: Middleware[] = [errorHandler(), queryParser(), bodyParser()],
+  { heartbeatInterval = 8000 }: HandlerOptions = {}
 ) {
   const handler = async (request: Request, ...rest: unknown[]) => {
     const [params = {}, data] = rest as [Params, Record<string, unknown> | null]
@@ -111,29 +190,26 @@ export function createHandler(
     }
 
     // lookup the route for the request
-    const { service, params: { __id = null, ...route } = {} } = lookup
+    const { service, params: lookupParams } = lookup
 
     if (request.method === 'OPTIONS') {
-      const methods = Object.keys(serviceToHttpMethod).reduce((result, name) => {
-        if (typeof (service as any)[name] === 'function') {
-          result.add(serviceToHttpMethod[name as keyof typeof serviceToHttpMethod])
-        }
-
-        return result
-      }, new Set<string>())
+      const { methods } = getServiceOptions(service)
+      const httpMethods = new Set(
+        methods.map((name) => serviceToHttpMethod[name as keyof typeof serviceToHttpMethod] || 'POST')
+      )
       // Handle CORS pre-flight request
       return new Response(null, {
         status: 204,
         headers: {
           'access-control-allow-origin': headers.origin || '*',
-          'access-control-allow-methods': [...methods, 'OPTIONS'].join(', '),
+          'access-control-allow-methods': [...httpMethods, 'OPTIONS'].join(', '),
           'access-control-allow-headers': CORS_HEADERS.join(', '),
-          'access-control-allow-credentials': 'true'
+          vary: 'Origin'
         }
       })
     }
 
-    const id = __id === null ? null : decodeURIComponent(__id)
+    const { __id: id = null, ...route } = decodeParams(lookupParams, getServiceOptions(service).routeParams)
     // If the request has a method override header, use it instead of the request method.
     const methodOverride = headers[utils.METHOD_HEADER]
     // Get the service method for the request.
@@ -172,11 +248,11 @@ export function createHandler(
     if (context.result instanceof Response) {
       return context.result
     } else if (context.result?.[Symbol.asyncIterator]) {
-      return handleAsyncIterable(request, context)
+      return handleAsyncIterable(request, context, heartbeatInterval)
     } else {
       return handleResponse(request, context)
     }
   }
 
-  return hooks(handler, middleware(mw).params('request', 'params', 'data'))
+  return hooks(handler, middleware([...mw, headResponse]).params('request', 'params', 'data'))
 }
