@@ -504,7 +504,7 @@ ObjectId resolvers do not need to be used when using the [AJV keyword](#ajv-keyw
 
 #### resolveObjectId
 
-`resolveObjectId` resolves a property as an object id. It can be used as a direct property resolver or called with the original value.
+`resolveObjectId` resolves a property as an object id. It can be used as a direct property resolver or called with the original value. `null` and `undefined` are not converted.
 
 ```ts
 import { resolveObjectId } from '@feathersjs/mongodb'
@@ -531,7 +531,7 @@ export const messageDataResolver = resolve<Message, HookContext>({
 
 #### resolveQueryObjectId
 
-`resolveQueryObjectId` allows to query for object ids. It supports conversion from a string to an object id as well as conversion for values from the [$in, $nin and $ne query syntax](./querying.md).
+`resolveQueryObjectId` allows to query for object ids. It supports conversion from a string to an object id as well as conversion for values from the [$in, $nin, $ne, $lt, $lte, $gt and $gte query syntax](./querying.md). `null` is not converted, so it can be used to find records without an id.
 
 ```ts
 import { resolveQueryObjectId } from '@feathersjs/mongodb'
