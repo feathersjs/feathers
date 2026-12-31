@@ -58,7 +58,7 @@ The following example allows to log in with Facebook in the [chat application fr
 import { Params } from '@feathersjs/feathers';
 import { AuthenticationService, JWTStrategy, AuthenticationRequest } from '@feathersjs/authentication';
 import { LocalStrategy } from '@feathersjs/authentication-local';
-import { expressOauth, OAuthStrategy, OAuthProfile } from '@feathersjs/authentication-oauth';
+import { oauth, OAuthStrategy, OAuthProfile } from '@feathersjs/authentication-oauth';
 import axios from 'axios';
 import { Application } from './declarations';
 
@@ -106,7 +106,7 @@ export default function(app: Application) {
   authentication.register('facebook', new FacebookStrategy());
 
   app.use('/authentication', authentication);
-  app.configure(expressOauth());
+  app.configure(oauth());
 }
 ```
 
@@ -120,7 +120,7 @@ In `src/authentication.js`:
 const axios = require('axios');
 const { AuthenticationService, JWTStrategy } = require('@feathersjs/authentication');
 const { LocalStrategy } = require('@feathersjs/authentication-local');
-const { expressOauth, OAuthStrategy } = require('@feathersjs/authentication-oauth');
+const { oauth, OAuthStrategy } = require('@feathersjs/authentication-oauth');
 
 class FacebookStrategy extends OAuthStrategy {
   async getProfile (authResult) {
@@ -161,7 +161,7 @@ module.exports = app => {
   authentication.register('facebook', new FacebookStrategy());
 
   app.use('/authentication', authentication);
-  app.configure(expressOauth());
+  app.configure(oauth());
 };
 ```
 
