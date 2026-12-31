@@ -2,7 +2,6 @@
   "name": "feathers-v6",
   "compatibility_date": "2026-01-27",
   "assets": {
-    "binding": "ASSETS",
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
