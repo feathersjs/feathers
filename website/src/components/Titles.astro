@@ -1,0 +1,18 @@
+---
+interface Props {
+  title?: string
+  superTitle?: string
+  subTitle?: string
+  description?: string
+  class?: string
+}
+
+const { title, superTitle, subTitle, description, class: className } = Astro.props
+---
+
+<div class:list={['flex flex-col items-center gap-4', className]}>
+  {superTitle && <p class="text-balance text-center text-base md:text-lg">{superTitle}</p>}
+  {title && <h2 class="text-balance text-center text-4xl md:text-5xl">{title}</h2>}
+  {subTitle && <p class="text-balance text-center text-base md:text-lg">{subTitle}</p>}
+  {description && <p class="text-balance text-center text-base md:text-lg">{description}</p>}
+</div>

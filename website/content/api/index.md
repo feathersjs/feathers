@@ -16,7 +16,8 @@ Feathers core functionality that works on the client and the server
 
 Expose a Feathers application as an API server
 
-- [HTTP](./http) - Web Standard HTTP handler for Node.js, Bun, and Cloudflare Workers
+- [HTTP](./http) - Web Standard HTTP handler for Bun, Cloudflare Workers, and Node.js
+- [Real-Time](./real-time) - Real-time events and streaming via Server-Sent Events (SSE)
 - [Channels](./channels) - Channels are used to send real-time events to clients
 
 ## Client
@@ -25,4 +26,4 @@ More details on how to use Feathers on the client
 
 - [Usage](./client) - Feathers client usage in Node, React Native and the browser (also with Webpack and Browserify)
 - [HTTP](./client/http) - Feathers HTTP client and direct HTTP API server usage
-- [SSE](./client/sse) - Real-time events via Server-Sent Events
+- [Real-Time](./client/sse) - Real-time events via Server-Sent Events

@@ -1,8 +1,6 @@
-# Nuxt dev/build outputs
-.nuxt
-.output
-.data
+# Astro build output
 dist
+.astro
 
 # Node modules
 node_modules

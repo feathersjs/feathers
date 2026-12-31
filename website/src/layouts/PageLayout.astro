@@ -1,0 +1,25 @@
+---
+import BaseLayout from './BaseLayout.astro'
+import FooterMain from '../components/FooterMain.astro'
+import TopNav from '../components/TopNav.astro'
+
+interface Props {
+  title?: string
+  description?: string
+  image?: string
+}
+
+const { title, description, image } = Astro.props
+---
+
+<BaseLayout title={title} description={description} image={image}>
+  <main class="relative min-h-full w-full bg-base-200">
+    <div class="absolute z-50 w-full text-primary-content">
+      <TopNav class="mx-auto max-w-[82rem]" />
+    </div>
+    <div class="relative pt-0">
+      <slot />
+    </div>
+    <FooterMain />
+  </main>
+</BaseLayout>

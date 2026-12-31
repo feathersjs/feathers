@@ -1,0 +1,56 @@
+---
+import carbon from '@iconify-json/carbon/icons.json'
+import feather from '@iconify-json/feather/icons.json'
+import heroicons from '@iconify-json/heroicons/icons.json'
+import heroiconsOutline from '@iconify-json/heroicons-outline/icons.json'
+import logos from '@iconify-json/logos/icons.json'
+import materialSymbols from '@iconify-json/material-symbols/icons.json'
+import mdi from '@iconify-json/mdi/icons.json'
+
+interface Props {
+  name: string
+  class?: string
+  size?: number | string
+  'aria-hidden'?: boolean | 'true' | 'false'
+}
+
+const sets: Record<string, any> = {
+  carbon,
+  feather,
+  heroicons,
+  'heroicons-outline': heroiconsOutline,
+  logos,
+  'material-symbols': materialSymbols,
+  mdi
+}
+
+const { name, class: className, size, ...rest } = Astro.props
+const [prefix, iconName] = name.split(':')
+const set = sets[prefix]
+const data = set?.icons?.[iconName] ?? set?.aliases?.[iconName]
+
+let icon = data
+if (icon?.parent) {
+  icon = set.icons[icon.parent]
+}
+
+if (!icon) {
+  throw new Error(`Unknown icon: ${name}`)
+}
+
+const width = icon.width ?? set.width ?? 24
+const height = icon.height ?? set.height ?? 24
+const left = icon.left ?? 0
+const top = icon.top ?? 0
+const viewBox = [left, top, width, height].join(' ')
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox={viewBox}
+  width={size ?? width}
+  height={size ?? height}
+  class={className}
+  aria-hidden={rest['aria-hidden'] ?? 'true'}
+  set:html={icon.body}
+/>

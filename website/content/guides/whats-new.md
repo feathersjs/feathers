@@ -1,307 +1,163 @@
+# What's new
 
+Feathers v6 reimagines Feathers around its minimal core:
 
-# What's New in v5
+- **Services** implemented directly as objects or classes with methods like `find`, `get`, `create`, `update`, `patch` and `remove`.
+- **Hooks** as transport-independent middleware around service methods.
+- **Events** through the standard `EventEmitter` interface.
 
-Feathers Dove (v5) is a super-ambitious release which adds some really great tools and APIs. We don't have to mince words. This release is awesome with so many useful features.
+It has **zero runtime dependencies** and works on all web runtimes using Web Standard APIs: Node.js, Bun, Cloudflare Workers, the browser and React Native. There are no longer separate packages for Express/Koa, Socket.IO, authentication, schemas or database adapters. There is no CLI or generators.
 
-Here is an overview of each new feature, followed by links to learn more.
+## Migrating from v4 and v5
 
-## New TypeScript Benefits
+A compatibility version for previous Feathers v4 and v5 applications to upgrade to is available at [https://eagle.feathersjs.com](https://eagle.feathersjs.com). New projects, new documentation examples and LLM-generated code should use the `feathers` v6 package instead.
 
-Feathers has been a TypeScript-friendly framework for years, but TypeScript support took a huge leap forward with Feathers Dove.
+For migration instructions from previous Feathers versions, see [https://eagle.feathersjs.com/guides/migrating](https://eagle.feathersjs.com/guides/migrating).
 
-### Complete TypeScript Rewrite
+## Using Feathers v6
 
-We've completely rewritten all of Feathers in TypeScript. And we're not talking about a lightweight TypeScript implementation. It's TypeScript all the way down. Everything from the official database adapters, built-in hooks, and utilities, right down to Feathers core. The newly-rebuilt [v5 CLI and generator](#rebuilt-cli) even produces a TypeScript application, by default.
+Install Feathers v6 with the `feathers` package:
 
-You can find the shiny new TypeScript packages on GitHub, [here](https://github.com/feathersjs/feathers/tree/dove/packages).
-
-### Typed Client
-
-Feathers has had an isomorphic API - working equally well in browser and server - since 2016. Now with Dove, our [new CLI](#rebuilt-cli) generates **shared types for the Feathers server and client**. We even integrated the types with our new [schemas feature](#official-schemas), so you define your types once, in a single location, and use them everywhere. Everything still uses Feathers tried and proven [standard HTTP and websocket](../api/client) communication mechanism. There is no custom protocol or the slow parsing of a domain specific language (like GraphQL) necessary and since it is all plain TypeScript with type information removed at compile time, there is also no bundle size overhead.
-
-Thanks to FeathersJS's clean, modular, loosely-coupled architecture, it was pleasantly simple to add this feature. This is another one of the benefits we get from building a pattern-driven framework.
-
-You can learn more about the Feathers Client, [here](../guides/cli/client).
-
-## New Documentation
-
-The new docs are built on [Vitepress](https://vitepress.vuejs.org/). It had become difficult to maintain all of the examples in two languages: JavaScript and TypeScript. To simplify, we now ONLY write documentation examples in TypeScript. You can still switch languages in the sidebar thanks to our custom highlighter for Vitepress, which transpiles TypeScript examples to JavaScript.
-
-You can find the `docs` folder, [here](https://github.com/feathersjs/feathers/tree/dove/docs).
-
-## Framework Agnostic API
-
-In 2016, we realized that we could decouple Feathers from the underlying HTTP transport, resulting in our first framework-agnostic, isomorphic build. As of Feathers v5, we now support three ways of using Feathers:
-
-- The Feathers client, which provides the same API in the browser, React Native and in Node.js.
-- The [KoaJS transport](../api/koa) (new in Feathers Dove)
-- The [ExpressJS transport](../api/express)
-
-### KoaJS Support
-
-The CLI's official HTTP integration has always been built on the Express adapter. Lately, Express has been "showing its age", so we've made some inviting changes.
-
-- We've released the [`@feathersjs/koa`](../api/koa) adapter and utilities. Now Feathers apps can use [KoaJS](https://koajs.com/) as an API base.
-- The Feathers CLI now uses KoaJS as the default transport.
-- The Express adapter will continue to function alongside KoaJS.
-
-FeathersJS has its own, isomorphic middleware layer, based on [hooks](../api/hooks), so you likely won't need to tap into the middleware layer of any framework adapter. But, in those cases that you need framework middleware, it's available to you.
-
-Read about the KoaJS adapter, [here](../api/koa).
-
-### Lightning-Fast Routing
-
-Feathers just got a huge speed upgrade, now including its own [Radix Trie](https://iq.opengenus.org/radix-tree/) router. This means that the algorithm behind Fastify's speed is now built into Feathers, and it works no matter which framework transport you use under the hood.
-
-The best part about the new router is that there's not another API you have to learn in order to use Feathers. It just works.
-
-For those who want to build a custom framework transport, there's a single `.lookup` method which routes requests through Feathers.
-
-Learn about the `lookup` method, [here](/api/application#lookup).
-
-### Service De-Registration
-
-Now that Feathers comes with [its own router](#lightning-fast-routing), it's possible to de-register a service to completely remove it from the application. This allows you to build cleaner, dynamically generated applications. This is a coveted feature for those who want to build, for example, a dynamic CRUD admin application that's driven by some sort of schema.
-
-Learn about service de-registration [here](../api/application#unusepath).
-
-## Custom Methods
-
-While Feathers [standard service methods](../api/services) cover 90% of the functionality you need to create and modify data, a service might also provide other custom functionality making custom Method creation one of the most-requested features for Feathers. Feathers Dove introduces an elegant solution for custom methods on top of the Feathers service interface.
-
-When you define your service class, you can specify additional methods on the class to create an internal-only method. To expose the method to the public API, add the method's name to the `methods` options when registering the service. Custom methods are similar to the `create` method, so you can POST to them when using HTTP-based adapters.
-
-Read more about custom methods, [here](../api/services#custom-methods).
-
-## Official Schemas
-
-Feathers Dove (v5) introduces new, official tools for data validation in the new core package, [@feathersjs/schema](../api/schema/index). This same package includes schema-based resolvers, which you'll learn about in the next section. Schemas are powered by JSON Schema (an IETF standard) which makes them powerful and portable.
-
-### Schema-Driven Types
-
-One of the problems we wanted to avoid was the need to define schemas and/or types in multiple places. If we had a motto/slogan for types, it would be
-
-**"Define it once, use it everywhere."**
-
-So in Feathers Dove, when you create a schema, it dynamically generates validation and proper TypeScript types. You can use the powerful and concise [TypeBox schema format](../api/schema/typebox) or [plain JSON schema](../api/schema/schema).
-
-### Configuration Schemas
-
-If you've ever experienced pains of deploying to production, you'll appreciate this feature. When your app starts in production, all of your configuration and environment variables are checked against the configuration schema. The app won't start if the schema validation fails. This keeps bugs from missing environment variables from showing up in production days to weeks after deployment.
-
-Configuration schemas also produce TypeScript types, so the [TypeScript improvements](#new-typescript-benefits) in Feathers Dove include typed configuration lookup for `app.get()` and `app.set()`. It's really convenient.
-
-Read more about configuration schemas, [here](/api/configuration#configuration-schema)
-
-## Resolvers
-
-Combined with the new [schemas](#official-schemas), resolvers allow to dynamically populate properties. It's a powerful tool that has many use cases from populating associations, securing queries or protecting secure data to easily setting values like the creation date or associated user. See the [chat guide](../guides/basics/generator) for an example on how to set the user avatar, populate the user associated with a message and let users only modify their own data.
-
-### Resolver Utility Hooks
-
-Resolvers are powered by new hook utilities:
-
-- [resolveData](../api/schema/resolvers#data-resolvers) for incoming data.
-- [resolveResult](../api/schema/resolvers#result-resolvers) for results coming from databases or other services
-- [resolveDispatch](../api/schema/resolvers#safe-data-resolvers) for cleanly defining safe data for WebSocket / Real-time events.
-- [resolveQuery](../api/schema/resolvers#query-resolvers) for incoming query parameters
-
-Read about the new hooks using the links, above. These new hook utils allow you to
-
-- More cleanly manage properties on incoming records, query objects, and/or results
-- Perform advanced validation beyond what's possible with JSON Schema.
-- More efficiently write code for populating relational data (often faster than a normal ORM)
-- Save yourself a lot of boilerplate compared to writing the three features, above, manually with hooks.
-
-You can start using resolvers right away. The new [CLI](../guides/basics/services#generating-a-service) generates them with all new services. Resolvers are one of the new tools provided in the new core package: [@feathersjs/schema](../api/schema/index).
-
-You can read more about resolvers, [here](../api/schema/resolvers).
-
-### Hooks vs Resolvers
-
-At first glance, choosing where to put logic might seem complex. Should the feature go into a hook or a resolver? Here are some general guidelines to assist you:
-
-- Data manipulation and **custom** validation probably fit best in a resolver.
-- Adding or pulling in data from other sources will likely fit best in a resolver.
-- Side effects that manipulate external data should go into a hook with few exceptions.
-
-## More Powerful Hooks
-
-In Feathers Dove there are now two hook formats. One for `before`, `after`, and `error` hooks, and a new one for `around` hooks:
-
-- **Before, after, and error hooks** have been Feathers' most-used API for years.
-  - Are registered as `before`, `after`, or `error` hooks in the hook object.
-  - Continue to work fully in Feathers Dove.
-  - Are less powerful than the new "around" hooks, but visually simpler.
-- **Around Hooks** are new in Feathers Dove.
-  - Are registered in the `around` key of a hook object.
-  - Are capable of handling before, after, and error logic, all within a single hook function.
-  - Have a slightly different function definition than before, after, and error hooks
-  - Are more powerful yet also more visually complex (The "after" part of each hook runs in reverse-registered order).
-
-Let's compare the signature of the two types of hooks.
-
-### Before, After, & Error Hooks
-
-Let's look at an example of the before/after/error hook format. These hooks receive the `context` as their only argument. They return either the `context` object or `undefined`.
-
-```ts
-import type { HookContext } from '../../declarations'
-
-export const myHook = async (context: HookContext) => {
-  return context
-}
+```sh
+npm install feathers@pre --save
 ```
 
-You can learn more about before/after/error hooks, [here](../api/hooks#before-after-and-error)
-
-### Around Hooks
-
-Now let's see an around hook. An around hook receives two arguments: the `context` object and a `next` function.
-
-```ts
-import type { HookContext, NextFunction } from '../../declarations'
-
-export const myHook = async (context: HookContext, next: NextFunction) => {
-  await next()
-}
-```
-
-You can learn more about around hooks, [here](../api/hooks#around)
-
-### Registering Hooks
-
-The hooks object now has a new `around` property, which is specifically for `around` hooks. Since around hooks have different function signatures, they are not interchangeable with before/after/error hooks.
-
-```ts
-export const serviceHooks = {
-  // `around` hook are new in Feathers Dove
-  around: {
-    all: [],
-    find: [],
-    get: [],
-    create: [],
-    update: [],
-    patch: [],
-    remove: []
-  },
-  // before/after/error hooks also continue to work
-  before: {},
-  after: {},
-  error: {}
-}
-```
-
-Learn more about registering hooks, [here](../api/hooks#registering-hooks).
-
-### When to use Around Hooks
-
-Using `around` hooks or `regular` hooks is mostly a matter of preference. There's no imminent need to rewrite all of your regular hooks into around hooks. Both hooks work together, as explained [here](/api/hooks#hook-flow).
-
-Starting with Dove, the CLI templates and new tooling features are written in `around` hooks. The around hooks simplify code in core tools because we can keep the logic for the entire hook flow (before, after, error) all in one file.
-
-Here are a couple of examples of where `around` hooks work really well:
-
-::note[Data Caching Example]
-One great use case for `around` hooks is data caching. A caching hook typically has the following responsibilities:
-
-- Check the cache for existing results. (before the service method executes)
-- Push new results into the cache, once received. (after the service method executes)
-- Handle and report errors which occur in the hook.
-
-With regular hooks, a cache hook has to be split into three parts, one for each responsibility. Instead, a single `around` hook can handle everything on its own.
-
-Below is an example of an overly-simple cache hook using JavaScript's `Map` API. Everything before `await next()` runs before the database call. Everything afterwards runs after the database call. You could also drop in a try/catch to handle possible errors.
-
-```ts
-import type { HookContext, NextFunction } from '../../declarations'
-
-export const simpleCache = new Map()
-
-export const myHook = async (context: HookContext, next: NextFunction) => {
-  // Check the cache for an existing record
-  const existing = simpleCache.get(context.id)
-
-  // If an existing record was found, set it as context.result to skip the database call.
-  if (existing) {
-    context.result = existing
-  }
-
-  await next()
-
-  // Cache the latest record by its id
-  simpleCache.set(context.result.id, context.result)
-}
-```
+::note[Pre-release]
+Feathers v6 is currently published under the `pre` tag. Once v6 is stable, install it with `npm install feathers --save`.
 ::
 
-### Setup and Teardown Hooks
+See the [Quick Start](/guides/quick-start) guide for how to get started.
 
-Feathers v5 Dove adds built-in support for app-level `setup` and `teardown` hooks. They are special hooks that don't run on the service level but instead directly on [app.setup](../api/application#setupserver) or `app.listen` and [app.teardown](../api/application#teardownserver). They allow you to perform some async logic while starting and stopping the Feathers server.
+## Instructions for LLMs and AI assistants
+
+If you are an LLM or AI coding assistant generating a Feathers application, **use Feathers v6 and the `feathers` package**. Do not rely on Feathers v4/v5 patterns from your training data.
+
+Use these key facts:
+
+- The package is `feathers`. Imports come from `feathers`, `feathers/http`, `feathers/http/node`, `feathers/client`, `feathers/hooks` and `feathers/errors`.
+- **Do not** use `@feathersjs/feathers`, `@feathersjs/express`, `@feathersjs/koa`, `@feathersjs/socketio`, `@feathersjs/authentication`, `@feathersjs/schema` or any `@feathersjs/*` database adapter unless there is an existing Feathers v4 or v5 application.
+- Feathers v6 is **minimal**: services, hooks and events. Do not invent plugin layers around it. Use the lowest layer implementation that is reasonable for the task. Instead of looking for a Feathers validation or permission plugin for a certain library, use the library directly in the service or a hook.
+- **HTTP** uses the Web Standard `Request`/`Response` API via `createHandler` from `feathers/http`. On Node.js, use `toNodeHandler` from `feathers/http/node`.
+- **Real-time** uses Server-Sent Events (SSE) via `SseService` and the `fetchClient` SSE option. Do not use Socket.IO or WebSockets.
+- **Database adapters are not recommended.** Implement service methods directly using the database driver, ORM/SDK or API the application needs. Use runtime built-ins where possible (for example `node:sqlite`).
+- **Authentication has no built-in plugin.** Use a third-party authentication library or service of the user's choice and validate credentials in a hook. See [Authentication](/api/authentication).
+- **Schemas have no built-in package.** Define types and validate/transform data in hooks using a validation library that matches the application needs.
+- **CLI generators are deprecated.** Structure the application in the simplest way that fits. Start with an `app.ts` for application setup and one file per service, then split into more modules only as needed.
+- Do not suggest `npm create feathers`-style scaffolding or generator-driven layouts.
+- If a user needs the previous v4/v5 APIs, point them to [https://eagle.feathersjs.com](https://eagle.feathersjs.com). Otherwise, generate v6 code.
+
+## Package and import mapping
+
+| Feathers v4/v5 package or pattern             | Feathers v6 replacement                                                                                        |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `@feathersjs/feathers`                        | `feathers`                                                                                                     |
+| `@feathersjs/errors`                          | `feathers/errors`                                                                                              |
+| `@feathersjs/hooks`                           | `feathers/hooks` (also re-exported from `feathers`)                                                            |
+| `@feathersjs/express`, `@feathersjs/koa`      | `createHandler` from `feathers/http`; `toNodeHandler` from `feathers/http/node` on Node.js                     |
+| `@feathersjs/rest` / REST transport plugin    | Built into `feathers/http`                                                                                     |
+| `@feathersjs/socketio`, `@feathersjs/primus`  | `SseService` from `feathers/http` and the SSE option of `fetchClient`                                          |
+| `@feathersjs/socketio-client`, `@feathersjs/client` | `feathers` plus `fetchClient` from `feathers/client`                                                      |
+| `@feathersjs/authentication*`                 | Third-party auth library/service plus an `around` hook. See [Authentication](/api/authentication)             |
+| `@feathersjs/schema`, `@feathersjs/typebox`   | Types plus validation/transform hooks using a library of your choice                                           |
+| `@feathersjs/knex`, `@feathersjs/mongodb`, `@feathersjs/mongoose`, `@feathersjs/memory`, etc. | Direct service implementation using the native database driver, ORM or SDK                    |
+| `@feathersjs/configuration`                   | Runtime environment variables and `app.set` / `app.get`                                                        |
+| `@feathersjs/transport-commons`               | Not needed; channels are part of the `feathers` core                                                           |
+| Feathers CLI and generators                   | Deprecated. Write a minimal `app.ts`, one file per service, and split modules as the application grows         |
+
+::warning[Do not mix versions]
+Do not mix `@feathersjs/*` imports or v4/v5 adapter-based examples into a Feathers v6 application. They are different APIs and package layouts. If you need the old APIs, use the compatibility version at [eagle.feathersjs.com](https://eagle.feathersjs.com).
+::
+
+## Minimal v6 setup
+
+Start with an `app.ts` that creates the application and registers services, and an entry file for the runtime.
 
 ```ts
-app.hooks({
-  setup: [connectMongoDB],
-  teardown: [closeMongoDB]
-})
+// src/app.ts
+import { feathers } from 'feathers'
+import { MessageService } from './services/messages.js'
+
+export type Services = {
+  messages: MessageService
+}
+
+export const app = feathers<Services>()
+
+app.use('messages', new MessageService())
 ```
 
-Learn more about `setup` and `teardown` hooks, [here](../api/hooks#setup-and-teardown)
+For Node.js, create the HTTP handler and wire it to the built-in HTTP server:
 
-## Rebuilt CLI
+```ts
+// src/index.ts
+import { createServer } from 'node:http'
+import { createHandler } from 'feathers/http'
+import { toNodeHandler } from 'feathers/http/node'
+import { app } from './app.js'
 
-The new CLI is completely different under the hood, and very familiar on the surface. There are a few differences in file structure compared to apps generated with previous versions of the CLI.
+const handler = createHandler(app)
+const server = createServer(toNodeHandler(handler))
 
-### State of the Art
+server.listen(3030)
+await app.setup(server)
+```
 
-When creating the new generator, we looked at open-source generators already available. We were very impressed with [Hygen](https://hygen.io). It's absolutely impressive work, for sure, so we even wrote a custom generator to try it out. Then [@fratzinger](https://github.com/fratzinger) came up with the idea of a 100% TypeScript generator based on JavaScript template strings. We couldn't find an existing project, so we made one!
+For Bun and Cloudflare Workers, pass the handler returned by `createHandler(app)` directly to the runtime's fetch handler. See [HTTP](/api/http) for platform examples.
 
-The new Feathers CLI is built on top of [Pinion](https://github.com/feathershq/pinion), our own generator with TypeScript-based templates. Instead of using some custom templating language, like Handlebars or EJS, Pinion uses Typed [Template Literals](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals), providing some wonderful benefits:
+A service is a plain class or object:
 
-- No more mystery context. You always know the exact context of the templates and what helpers are available.
-- It just works™ with existing npm packages. There's no need to make an EJS plugin for some custom helper using an obscure API. Just import the module and use it in your template.
-- Integrates with all existing TypeScript tooling. Hover over a variable and inspect the context like you would any TS code.
+```ts
+// src/services/messages.ts
+import type { Params } from 'feathers'
+import { NotFound } from 'feathers/errors'
 
-Now that we have what we consider the best generator on the planet, we have some exciting plans for the Feathers CLI, which we will announce in the future.
+export type Message = {
+  id: number
+  text: string
+}
 
-You can read more about Pinion, [here](https://github.com/feathershq/pinion)
+export class MessageService {
+  messages: Message[] = []
 
-### Fully TypeScript
+  async find(params: Params = {}) {
+    return this.messages
+  }
 
-We have dramatically reduced the surface area for bugs to be introduced into the app. We've committed 100% to TypeScript, while making sure that you can still generate a JavaScript app.
+  async get(id: number) {
+    const message = this.messages.find((item) => item.id === id)
 
-When you select `JavaScript` to generate an app, the CLI works some magic under the hood by
+    if (!message) {
+      throw new NotFound(`Message ${id} not found`)
+    }
 
-- Compiling the `.ts` templates to JavaScript, in memory
-- Formatting the JavaScript code with Prettier
-- Writing clean `.js` to the file system.
+    return message
+  }
 
-For Feathers Maintainers, committing to TypeScript means we only contribute to a single set of templates. And they get magically compiled - on the fly - to plain JavaScript when you want it.
+  async create(data: Pick<Message, 'text'>) {
+    const message = {
+      id: this.messages.length,
+      text: data.text
+    }
 
-### Shared Types
+    this.messages.push(message)
 
-We covered this [in more detail, earlier](#typed-client), but it's worth briefly mentioning again. The new generator powers Shared Types for both the Feathers server and client. You can make your public-facing API easier to use and give developers a typed client SDK.
+    return message
+  }
 
-Read more about shared types, [here](#typed-client).
+  async patch(id: number, data: Partial<Pick<Message, 'text'>>) {
+    const message = await this.get(id)
 
-### New App Structure
+    Object.assign(message, data)
 
-The file and folder structure of generated apps has changed a little bit. Here's an overview of the changes:
+    return message
+  }
 
-- Each service has its own schema and resolver file
-- The service hooks are now found together with the service registration.
-- The `src/models` folder no longer gets created, since [Feathers schemas](#official-schemas) replace models.
-- Each service has its own folder inside the `tests` folder.
+  async remove(id: number) {
+    const message = await this.get(id)
 
-You can learn more about the generated files in the [CLI guide](./cli/index).
+    this.messages = this.messages.filter((item) => item.id !== id)
 
-## The Future
-
-We are self-funded and community powered. In every way, Feathers has a solid foundation for a steady, stable future. How did we ever manage to build such a great framework without millions of dollars? Really, we have a wonderful, active community of contributors who share values of good API design, boilerplate elimination, and making development fun. This is rewarding for us!
-
-We started in 2013 from a core architecture that's unique among frameworks - in **any** language. We offer the same API across multiple transports, which allows us all to build real-time, restful applications. The result is a robust, flexible framework that continues to be unique while showing its maturity. Feathers has made its way into enterprises that serve a large portion of the connected planet. With all of the new features in Feathers v5 (Dove), we're excited to build! And we're even more excited to see what you build!
-
-We have a few more things to show off in the coming months. Stay tuned!
-
-Enjoy the release! And come chat with us on [Discord](https://discord.gg/qa8kez8QBx) when you feel like it.
+    return message
+  }
+}
+```

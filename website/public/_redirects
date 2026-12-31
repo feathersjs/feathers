@@ -18,3 +18,28 @@
 
 # Authentication subpages redirect to eagle.feathersjs.com
 /api/authentication/* https://eagle.feathersjs.com/api/authentication/:splat 301
+
+# Legacy client documentation
+/api/client/rest https://eagle.feathersjs.com/api/client/rest 301
+/api/client/socketio https://eagle.feathersjs.com/api/client/socketio 301
+
+# Help FAQ has been removed
+/help/faq https://eagle.feathersjs.com/help/faq 301
+
+# Blog
+/blog https://blog.feathersjs.com/ 301
+
+# Legacy guides redirect to eagle.feathersjs.com
+/guides/basics/starting /guides 301
+/guides/basics/real-time https://eagle.feathersjs.com/guides/ 301
+/guides/basics/authentication https://eagle.feathersjs.com/guides/basics/authentication 301
+/guides/basics/generator https://eagle.feathersjs.com/guides/basics/generator 301
+/guides/basics/hooks https://eagle.feathersjs.com/guides/basics/hooks 301
+/guides/basics/login https://eagle.feathersjs.com/guides/basics/login 301
+/guides/basics/schemas https://eagle.feathersjs.com/guides/basics/schemas 301
+/guides/basics/services https://eagle.feathersjs.com/guides/basics/services 301
+/guides/basics/testing https://eagle.feathersjs.com/guides/basics/testing 301
+/guides/frameworks https://eagle.feathersjs.com/guides/frameworks 301
+/guides/frontend/javascript https://eagle.feathersjs.com/guides/frontend/javascript 301
+/guides/migrating https://eagle.feathersjs.com/guides/migrating 301
+/guides/security https://eagle.feathersjs.com/guides/security 301

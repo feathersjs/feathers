@@ -1,0 +1,163 @@
+---
+interface Product {
+  title: string
+  description: string
+  longDescription: string
+  logo: string
+  link: string
+  meta: {
+    docLink: string
+    birdImage: string
+    planetImage: string
+  }
+}
+
+interface Props {
+  product: Product
+  birdClasses: string
+  planetClasses: string
+}
+
+const { product, birdClasses, planetClasses } = Astro.props
+---
+
+<div class="pb-32">
+  <div
+    class="relative mx-auto mt-28 flex max-w-6xl flex-col gap-10 text-left sm:mt-32 md:px-4 lg:flex-row lg:text-left"
+  >
+    <div class="flex flex-1 flex-col items-center gap-8 lg:items-start lg:gap-12">
+      <p class="text-balance text-center text-lg md:text-left lg:text-3xl">{product.description}</p>
+
+      <div>
+        <img src={product.logo} class="w-96" alt={`${product.title} logo`} />
+      </div>
+
+      <p class="text-center text-lg lg:text-left">{product.longDescription}</p>
+
+      <div class="flex w-full flex-col justify-center gap-4 sm:flex-row lg:justify-start">
+        {
+          product.link && (
+            <a href={product.link} class="btn btn-lg bg-primary-content text-neutral hover:bg-primary-content/80">
+              Get Started
+            </a>
+          )
+        }
+        {
+          product.meta.docLink && (
+            <a href={product.meta.docLink} class="btn btn-lg btn-neutral">
+              Documentation
+            </a>
+          )
+        }
+      </div>
+    </div>
+
+    <div class="relative flex flex-1">
+      <img src={product.meta.planetImage} class={planetClasses} alt="" />
+      <img
+        src="/img/rock-md.svg"
+        class="floating-rock-1 absolute left-72 top-50 w-36 opacity-0 transition-all duration-500 ease-in-out md:block md:opacity-100 lg:-top-1 lg:left-20"
+        alt=""
+      />
+      <img
+        src="/img/rock-lg.svg"
+        class="floating-rock-2 absolute -bottom-24 -right-28 hidden w-96.5 transition-all duration-500 ease-in-out lg:block"
+        alt=""
+      />
+      <img src={product.meta.birdImage} class={birdClasses} alt="" />
+    </div>
+  </div>
+</div>
+
+<style>
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-15px);
+    }
+  }
+
+  @keyframes float-rock-1 {
+    0%,
+    100% {
+      transform: translate(0, 0) rotate(0deg);
+    }
+    33% {
+      transform: translate(20px, -15px) rotate(24deg);
+    }
+    76% {
+      transform: translate(-28px, 15px) rotate(54deg);
+    }
+  }
+
+  @keyframes float-rock-2 {
+    0%,
+    100% {
+      transform: translate(0, 0) rotate(0deg);
+    }
+    30% {
+      transform: translate(-5px, -10px) rotate(-4deg);
+    }
+    70% {
+      transform: translate(8px, 8px) rotate(4deg);
+    }
+  }
+
+  .floating {
+    animation: float 6s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .floating-rock-1 {
+    animation: float-rock-1 18s ease-in-out infinite;
+    transform-origin: center;
+    will-change: transform;
+  }
+
+  .floating-rock-2 {
+    animation: float-rock-2 19s ease-in-out infinite;
+    transform-origin: center;
+    will-change: transform;
+  }
+
+  @keyframes float-shuttle {
+    0%,
+    100% {
+      transform: translate(0, 0) rotate(-1deg) scale(1);
+    }
+    25% {
+      transform: translate(-5px, -3px) rotate(0.5deg) scale(1.005);
+    }
+    50% {
+      transform: translate(3px, 2px) rotate(-0.5deg) scale(0.995);
+    }
+    75% {
+      transform: translate(-2px, 4px) rotate(0.3deg) scale(1.002);
+    }
+  }
+
+  .floating-shuttle {
+    animation: float-shuttle 20s ease-in-out infinite;
+    transform-origin: center;
+    will-change: transform;
+  }
+
+  @keyframes planet-wobble {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(-32deg);
+    }
+  }
+
+  .planet-wobble {
+    animation: planet-wobble 60s infinite;
+    transform-origin: center;
+    will-change: transform;
+  }
+</style>

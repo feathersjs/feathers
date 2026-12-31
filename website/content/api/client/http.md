@@ -145,7 +145,7 @@ Streaming uploads are only supported with the HTTP transport.
 
 ## Streaming Responses (SSE)
 
-When a service returns an [async generator or async iterable](../http#async-iterators-sse), the server sends the response as Server-Sent Events (SSE). The HTTP client automatically detects this and returns an async iterable that you can consume with `for await...of`:
+When a service returns an [async generator or async iterable](../services#async-iterators), the server sends the response as Server-Sent Events (SSE). The HTTP client automatically detects this and returns an async iterable that you can consume with `for await...of`:
 
 ```ts
 // Server - service returns an async generator

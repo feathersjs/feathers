@@ -2,6 +2,21 @@
   "title": "API",
   "items": [
     {
+      "title": "Guide",
+      "icon": "material-symbols:menu-book-outline",
+      "iconClasses": "text-success text-xl",
+      "children": [
+        {
+          "title": "Quick Start",
+          "path": "/guides"
+        },
+        {
+          "title": "What's new",
+          "path": "/guides/whats-new"
+        }
+      ]
+    },
+    {
       "title": "Core",
       "icon": "material-symbols:hub-outline",
       "iconClasses": "text-primary text-xl",
@@ -67,6 +82,10 @@
         {
           "title": "HTTP",
           "path": "/api/http"
+        },
+        {
+          "title": "Real-Time",
+          "path": "/api/real-time"
         }
       ]
     },
@@ -84,7 +103,7 @@
           "path": "/api/client/http"
         },
         {
-          "title": "Real-Time (SSE)",
+          "title": "Real-Time",
           "path": "/api/client/sse"
         }
       ]

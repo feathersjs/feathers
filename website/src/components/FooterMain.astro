@@ -1,0 +1,55 @@
+---
+import Icon from './Icon.astro'
+import Logo from './Logo.astro'
+import MoonSurface from './MoonSurface.astro'
+
+const year = new Date().getFullYear()
+---
+
+<footer data-pagefind-ignore>
+  <div class="relative">
+    <MoonSurface />
+    <div class="pointer-events-none absolute inset-x-0 top-28 flex justify-center sm:top-32">
+      <Logo class="pointer-events-auto text-primary-content" imgClass="h-16 sm:h-20" />
+    </div>
+  </div>
+
+  <div class="bg-[#251938]" data-theme="dark">
+    <div class="flex items-center justify-center gap-3 p-12">
+      <button
+        type="button"
+        class="btn btn-ghost btn-lg gap-3 text-lg font-normal text-neutral-content sm:text-xl"
+        data-search-open
+      >
+        <Icon name="heroicons:magnifying-glass" class="h-5 w-5" />
+        Search
+      </button>
+      <a
+        class="btn btn-ghost btn-circle btn-lg text-neutral-content"
+        href="https://discord.gg/qa8kez8QBx"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Discord"
+      >
+        <Icon name="mdi:discord" size="24" />
+      </a>
+      <a
+        class="btn btn-ghost btn-circle btn-lg text-neutral-content"
+        href="https://github.com/feathersjs/feathers"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GitHub"
+      >
+        <Icon name="mdi:github" size="24" />
+      </a>
+    </div>
+
+    <div class="mx-auto h-1 max-w-[87rem] bg-gradient-to-r from-primary/10 via-primary/20 to-primary/10"></div>
+
+    <div class="flex items-center justify-center py-3">
+      <p class="text-center text-sm text-neutral-content/30">
+        Copyright © 2012 - {year} Feathers Contributors
+      </p>
+    </div>
+  </div>
+</footer>
