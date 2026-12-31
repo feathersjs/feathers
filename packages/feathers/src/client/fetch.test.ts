@@ -212,6 +212,17 @@ describe('fetch REST connector', function () {
   clientTests(app, 'todos')
 })
 
+describe('FetchClient queries', () => {
+  it('rejects if the query can not be sent completely', async () => {
+    const service = fetchClient(fetch).service('todos')
+    const query = { id: { $in: Array.from({ length: 2001 }, (_, i) => i) } }
+
+    await expect(service.find({ query })).rejects.toMatchObject({ name: 'BadRequest' })
+    await expect(service.create({}, { query })).rejects.toMatchObject({ name: 'BadRequest' })
+    await expect(service.remove(null, { query })).rejects.toMatchObject({ name: 'BadRequest' })
+  })
+})
+
 describe('FetchClient.handleEventStream', () => {
   /**
    * Creates a mock Response with a ReadableStream that emits chunks
