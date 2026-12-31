@@ -382,7 +382,11 @@ export class KnexAdapter<
     }
 
     const data = omit(_data, this.id)
-    const oldData = await this._get(id, params)
+    // `$select` only applies to the result. All columns are needed here so that all of them get replaced
+    const oldData = await this._get(id, {
+      ...params,
+      query: omit(params?.query || {}, '$select')
+    })
     const newObject = Object.keys(oldData).reduce((result: any, key) => {
       if (key !== this.id) {
         // We don't want the id field to be changed

@@ -275,6 +275,10 @@ export default (test: AdapterMethodsTest, app: any, _errors: any, serviceName: s
         assert.strictEqual(data[idProp].toString(), doug[idProp].toString(), `${idProp} id property matches`)
         assert.strictEqual(data.name, 'Dougler', 'data.name matches')
         assert.ok(!data.age, 'data.age is falsy')
+
+        const updatedDoug = await service.get(doug[idProp])
+
+        assert.strictEqual(updatedDoug.age, 10, 'properties that are not selected were updated')
       })
 
       test('.update + id + query', async () => {
