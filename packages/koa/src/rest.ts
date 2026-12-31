@@ -38,9 +38,10 @@ const serviceMiddleware = (): Middleware => {
     ctx.hook = context
 
     const response = http.getResponse(context)
-    ctx.status = response.status
     ctx.set(response.headers)
     ctx.body = response.body
+    // Has to be set last because Koa changes the status to 204 when the body is `null`
+    ctx.status = response.status
 
     return next()
   }

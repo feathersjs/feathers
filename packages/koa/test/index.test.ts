@@ -324,3 +324,66 @@ describe('@feathersjs/koa QUERY method', () => {
     )
   })
 })
+
+describe('@feathersjs/koa context.http', () => {
+  let app: Application
+  const port = 8790
+  const request = (path: string) =>
+    axios.get(`http://localhost:${port}/${path}`, { maxRedirects: 0, validateStatus: () => true })
+
+  before(async () => {
+    app = koa(feathers())
+    app.use(errorHandler())
+    app.configure(rest())
+
+    const service = (result: any, http: any) => ({
+      async find(params: any) {
+        params.http = http
+        return result
+      }
+    })
+
+    app.use('redirect', service(null, { location: '/elsewhere' }))
+    app.use('accepted', service(null, { status: 202, headers: { 'X-Job': '12' } }))
+    app.use('accepted-body', service({ id: 12 }, { status: 202 }))
+    app.use('nothing', service(null, {}))
+    app.hooks({
+      around: {
+        all: [
+          async (context, next) => {
+            await next()
+            context.http = context.params.http
+          }
+        ]
+      }
+    })
+
+    await app.listen(port)
+  })
+
+  after(() => app.teardown())
+
+  it('redirects to http.location without a result', async () => {
+    const res = await request('redirect')
+
+    assert.equal(res.status, 303)
+    assert.equal(res.headers.location, '/elsewhere')
+  })
+
+  it('uses http.status with and without a result', async () => {
+    const empty = await request('accepted')
+    const withBody = await request('accepted-body')
+
+    assert.equal(empty.status, 202)
+    assert.equal(empty.headers['x-job'], '12')
+    assert.equal(empty.data, '')
+    assert.equal(withBody.status, 202)
+    assert.deepEqual(withBody.data, { id: 12 })
+  })
+
+  it('still returns 204 without a result by default', async () => {
+    const res = await request('nothing')
+
+    assert.equal(res.status, 204)
+  })
+})
