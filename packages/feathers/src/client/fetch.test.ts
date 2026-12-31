@@ -343,3 +343,141 @@ describe('FetchClient.handleEventStream', () => {
     expect(messages[0]).toEqual({ emoji: '🎉' })
   })
 })
+
+describe('FetchClient without a server', () => {
+  const getService = (handler: (url: string, init: RequestInit) => Response, name = 'test') =>
+    fetchClient((async (url: string, init: RequestInit) => handler(url, init)) as typeof fetch).service(name)
+  const readEvents = async (body: BodyInit, contentType = 'text/event-stream') => {
+    const service = getService(() => new Response(body, { headers: { 'content-type': contentType } }))
+    const events: unknown[] = []
+
+    for await (const event of await service.find({})) {
+      events.push(event)
+    }
+
+    return events
+  }
+
+  it('services can be awaited and stringified', async () => {
+    const methods: string[] = []
+    const service = getService((_url, init) => {
+      methods.push((init.headers as Record<string, string>)['X-Service-Method'])
+      return Response.json({})
+    })
+    const getAsync = async () => service
+
+    expect(await getAsync()).toBe(service)
+    JSON.stringify(service)
+    expect(methods).toEqual([])
+  })
+
+  it('params are optional', async () => {
+    const calls: string[] = []
+    const service = getService((url, init) => {
+      calls.push(`${init.method} ${url}`)
+      return Response.json({})
+    })
+
+    await service.find()
+    await service.get(1)
+    await service.create({})
+    await service.update(1, {})
+    await service.patch(1, {})
+    await service.remove(1)
+
+    expect(calls).toEqual([
+      'GET /test',
+      'GET /test/1',
+      'POST /test',
+      'PUT /test/1',
+      'PATCH /test/1',
+      'DELETE /test/1'
+    ])
+  })
+
+  it('replaces route placeholders by their entire name', () => {
+    const service = getService(() => null, 'users/:idx/posts/:id/:other')
+
+    expect(service.makeUrl({}, null, { id: '$&', idx: '2' })).toBe('/users/2/posts/$&/:other')
+  })
+
+  it('sends falsy bodies', async () => {
+    const bodies: unknown[] = []
+    const service = getService((_url, init) => {
+      bodies.push(init.body)
+      return Response.json({})
+    })
+
+    for (const body of [0, false, '', null]) {
+      await service.create(body as any)
+    }
+
+    expect(bodies).toEqual(['0', 'false', '""', null])
+  })
+
+  it('reads event streams with a charset', async () => {
+    expect(await readEvents('data: 1\n\n', 'text/event-stream; charset=utf-8')).toEqual([1])
+  })
+
+  it('reads event streams with other line endings, multiple data lines and comments', async () => {
+    const encoder = new TextEncoder()
+    const chunks = ['data: 1\r', '\n\r', '\ndata:2\n\n: comment\n\n', 'event: x\ndata: {"a":\ndata: 3}\n\n']
+    const body = new ReadableStream({
+      start(controller) {
+        chunks.forEach((chunk) => controller.enqueue(encoder.encode(chunk)))
+        controller.close()
+      }
+    })
+
+    expect(await readEvents(body)).toEqual([1, 2, { a: 3 }])
+  })
+
+  it('closes the connection when an event stream is no longer read', async () => {
+    let cancelled = false
+    const body = new ReadableStream({
+      start: (controller) => controller.enqueue(new TextEncoder().encode('data: 1\n\n')),
+      cancel: () => {
+        cancelled = true
+      }
+    })
+    const service = getService(() => new Response(body, { headers: { 'content-type': 'text/event-stream' } }))
+
+    for await (const event of await service.find({})) {
+      expect(event).toBe(1)
+      break
+    }
+
+    expect(cancelled).toBe(true)
+  })
+
+  it('reads events independent of how they are split into chunks', async () => {
+    const text =
+      ': comment\r\n\r\ndata: {"a":"é"}\r\n\r\nevent: x\ndata:1\n\ndata: [1,\ndata: 2]\r\rdata: 3\n\n'
+    const bytes = new TextEncoder().encode(text)
+
+    for (let size = 1; size <= bytes.length; size++) {
+      const body = new ReadableStream({
+        start(controller) {
+          for (let i = 0; i < bytes.length; i += size) {
+            controller.enqueue(bytes.slice(i, i + size))
+          }
+          controller.close()
+        }
+      })
+
+      expect(await readEvents(body)).toEqual([{ a: 'é' }, 1, [1, 2], 3])
+    }
+  })
+
+  it('sends an empty object for custom methods without data', async () => {
+    let body: unknown
+    const service = getService(async (_url: any, init: RequestInit) => {
+      body = init.body
+
+      return Response.json({})
+    })
+
+    await (service as any).customMethod()
+    expect(body).toBe('{}')
+  })
+})
