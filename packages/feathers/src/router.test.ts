@@ -35,6 +35,20 @@ describe('routing', () => {
       assert.strictEqual(app.lookup({}), null)
     })
 
+    it('can look up ids of services registered with leading and trailing slashes', () => {
+      const slashApp = feathers().use('/slashes/', {
+        async get(id: string | number) {
+          return { id }
+        }
+      })
+
+      for (const path of ['slashes', '/slashes/']) {
+        assert.ok(slashApp.lookup(path), `finds ${path}`)
+      }
+
+      assert.strictEqual(slashApp.lookup('/slashes/1234')?.params.__id, '1234')
+    })
+
     it('can look up and strips slashes', () => {
       const result = app.lookup('my/service')
 

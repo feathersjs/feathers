@@ -44,6 +44,7 @@ await app.setup()
 | `path` | (required) | The SSE service path registered on the server |
 | `reconnectionDelay` | `1000` | Initial delay (ms) before reconnecting |
 | `reconnectionDelayMax` | `5000` | Maximum delay (ms) between reconnection attempts |
+| `heartbeatTimeout` | `30000` | Reconnect if the server sent heartbeats but then nothing for this long (ms). Set to `0` to disable. Has to be longer than the `heartbeatInterval` of the server |
 | `params` | `{}` | Default params to pass when establishing the SSE connection (e.g. query parameters) |
 
 ## Events
@@ -65,7 +66,7 @@ app.service('sse').on('connected', (controller: AbortController) => {
 
 ### disconnected
 
-Emitted when the SSE connection is lost. The callback receives the error that caused the disconnection.
+Emitted when the SSE connection is lost or closed by the server. The callback receives the error that caused the disconnection.
 
 ```ts
 app.service('sse').on('disconnected', (error: Error) => {
@@ -131,3 +132,5 @@ await app.setup()
 // Later, to disconnect:
 controller.abort()
 ```
+
+Calling `app.teardown()` closes the connection as well and also cancels a pending reconnection attempt.
