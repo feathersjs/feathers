@@ -33,7 +33,7 @@ The `createHandler` returns a function with the signature `(request: Request) =>
 
 ## With SSE
 
-To use real-time functionality with Server-Sent Events in Bun, register the [SSE service](./http#sse-service) and set up [channels](./channels):
+To use real-time functionality with Server-Sent Events in Bun, register the [SSE service](./real-time#sse-service) and set up [channels](./channels):
 
 ```ts
 import { feathers } from 'feathers'

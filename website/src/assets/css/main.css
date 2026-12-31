@@ -156,6 +156,16 @@ body {
   overflow-x: hidden;
 }
 
+[data-table-of-contents],
+.dropdown-content {
+  scrollbar-width: none;
+}
+
+[data-table-of-contents]::-webkit-scrollbar,
+.dropdown-content::-webkit-scrollbar {
+  display: none;
+}
+
 .prose :is(h1, h2, h3, h4, h5, h6) {
   scroll-margin-top: 5rem;
 }

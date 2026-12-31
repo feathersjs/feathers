@@ -195,6 +195,25 @@ When calling [app.setup](application#setupserver) all registered services `setup
 
 `service.teardown(app, path) -> Promise` is a special method that shuts down the service, passing an instance of the Feathers application and the path it has been registered on. If a service implements a `teardown` method, it will be called during [app.teardown()](application#teardownserver) or when unregistering the service via [app.unuse](./application#unusepath).
 
+## Async Iterators
+
+Service methods can return an async iterator or generator to stream results incrementally instead of returning a single value.
+
+```ts
+class StreamService {
+  async find() {
+    return (async function* () {
+      for (let i = 0; i < 10; i++) {
+        yield { count: i }
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+      }
+    })()
+  }
+}
+```
+
+Each yielded value is emitted as it becomes available. How the stream is delivered to the client depends on the transport.
+
 ## Custom Methods
 
 A custom method is any other service method you want to expose publicly. A custom method **must have** the signature of `(data, params)` with the same semantics as standard service methods (`data` is the payload, `params` is the service [params](#params)). They can be used with [hooks](./hooks) and must be `async` or return a Promise.

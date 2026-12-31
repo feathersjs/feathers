@@ -44,7 +44,7 @@ app.service('messages').create({ text: 'Hello world' })
 - For persistent storage, use the same service pattern with `node:sqlite` (`DatabaseSync`) and throw `NotFound` from `feathers/errors` when missing.
 - `npm create feathers` generates a complete project.
 
-## [Migrating to Feathers v6](https://feathersjs.com/guides/migrating)
+## [What's new](https://feathersjs.com/guides/whats-new)
 
 Feathers v6 reimagines Feathers around its minimal core of **services, hooks, and events**. It has zero runtime dependencies and works on all web runtimes (Node.js, Deno, Bun, Cloudflare Workers), the browser, and React Native.
 
@@ -54,7 +54,7 @@ Instructions for LLMs and AI assistants:
 - HTTP uses Web Standard `Request`/`Response` via `createHandler` from `feathers/http`; on Node.js use `toNodeHandler` from `feathers/http/node`.
 - Real-time uses Server-Sent Events (SSE) via `SseService` and the `fetchClient` `sse` option. Do not use Socket.IO or WebSockets.
 - Database adapters are not recommended. Implement service methods directly with the database driver, ORM/SDK, or API needed.
-- Authentication has no built-in plugin. Use a third-party auth library/service and validate credentials in an `around` hook (see [Authentication](https://feathersjs.com/api/authentication)).
+- Authentication has no built-in plugin. Validate API keys or JWTs in an `around` hook (see [Authentication](https://feathersjs.com/api/authentication)).
 - Schemas have no built-in package. Define types and validate/transform data in hooks using a validation library of your choice.
 - CLI and generators are deprecated. Start with a minimal `app.ts` and one file per service, then split into more modules as needed.
 
@@ -64,7 +64,7 @@ Legacy v4/v5 package mapping:
 - `@feathersjs/errors` -> `feathers/errors`
 - `@feathersjs/hooks` -> `feathers/hooks` (also re-exported from `feathers`)
 - `@feathersjs/express` / `@feathersjs/koa` -> `createHandler` from `feathers/http`; `toNodeHandler` from `feathers/http/node` on Node.js
-- `@feathersjs/socketio` / `@feathersjs/primus` -> `SseService` from `feathers/http` plus the `fetchClient` SSE option
+- `@feathersjs/socketio` / `@feathersjs/primus` -> `SseService` from `feathers/sse` plus the `fetchClient` SSE option
 - `@feathersjs/authentication*` -> third-party auth library/service plus an authentication hook
 - `@feathersjs/schema` / `@feathersjs/typebox` -> types plus validation/transform hooks
 - `@feathersjs/knex`, `@feathersjs/mongodb`, `@feathersjs/mongoose`, `@feathersjs/memory`, etc. -> direct service implementation using the native driver, ORM, or SDK
@@ -123,6 +123,10 @@ Standard methods (all async or return Promise, optional unless required):
 - `params.connection`: Real-time connection object for SSE.
 
 Only `params.query` is sent between external client and server; other params may contain security-sensitive server state like `params.user`.
+
+Async iterators:
+
+- A service method can return an async iterator or generator to stream results incrementally. How the stream is delivered to the client depends on the transport.
 
 Custom methods:
 
@@ -242,7 +246,10 @@ Channel membership should reflect persistent application data and be updated fro
 
 Authenticate with a custom around hook by reading `context.params.headers?.authorization`, validating the credential, setting `context.params.user`, then `await next()`. Throw `NotAuthenticated` from `feathers/errors` on failure. Apply hooks to services with `app.service(path).hooks({ around: { all: [authenticate] } })`.
 
-Recommended v6 auth is Talon Auth (`npm install talon-auth`): create verifier with `createVerifier({ appId })`, then `const { user } = await verifier.verifyHeader(authorization)`.
+Examples:
+
+- API key: look up the key from the `Authorization` header and set `context.params.user` to the matching user.
+- JWT: use `jose` (`createRemoteJWKSet` and `jwtVerify`) to verify a `Bearer` token against the provider's JWKS URL, checking `issuer` and `audience`, then set `context.params.user` from the token claims.
 
 ## Platforms
 
@@ -321,17 +328,22 @@ Service `params` for HTTP:
 Responses:
 
 - Services may return a Web Standard `Response` directly for full control (e.g. file downloads).
-- Returning an async iterator/generator sends `text/event-stream` SSE with `data: <json>` events; the HTTP client consumes it as an async iterable.
-
-SSE service (`feathers/sse`):
-
-- Register `app.use('sse', new SseService())`. On client `find`, it registers a connection (emitting `connection`), opens a persistent SSE stream, sends `connected`, publishes channel events, and cleans up on close.
-- Event messages include `{ event, data, path }`.
-- Works with Node.js `toNodeHandler(handler)` and Bun `Bun.serve`.
+- Returning an async iterator/generator streams `text/event-stream` SSE with `data: <json>` events; the HTTP client consumes it as an async iterable.
 
 CORS: handler sets `Access-Control-Allow-Origin` from request `Origin` (or `*`). Preflight `OPTIONS` allows methods `GET, POST, PUT, PATCH, DELETE, OPTIONS` and headers `accept, accept-language, content-language, content-type, range, authorization, x-service-method`, with credentials.
 
 Custom methods: send `POST /service-path` with `X-Service-Method: myCustomMethod` and JSON body; calls `service.myCustomMethod(data, params)`.
+
+## [Real-Time](https://feathersjs.com/api/real-time)
+
+SSE provides real-time event streaming from server to clients over standard HTTP.
+
+- Register the SSE service on a path: `app.use('sse', new SseService())` from `feathers/sse`.
+- Set up `app.on('connection', connection => { ... })` and configure [channels](https://feathersjs.com/api/channels) and publishers.
+- On client `find`, the service registers a connection (emitting `connection`), opens a persistent SSE stream, sends a `connected` event, streams published channel events, and cleans up when the connection closes.
+- Event messages include `{ event, data, path }`.
+- Works with Node.js `toNodeHandler(handler)` and Bun `Bun.serve`.
+- On the client, configure `fetchClient(fetch, { baseUrl, sse: 'sse' })` to connect during `app.setup()` (see [Client Real-Time](https://feathersjs.com/api/client/sse)).
 
 ## Client
 
@@ -384,9 +396,9 @@ Direct HTTP API (without Feathers client):
 - Custom methods: `POST /messages` with `X-Service-Method: myCustomMethod` and JSON body.
 - Set `Accept: application/json` and `Content-Type: application/json` for JSON requests.
 
-### [Real-Time (SSE)](https://feathersjs.com/api/client/sse)
+### [Real-Time](https://feathersjs.com/api/client/sse)
 
-SSE provides real-time server -> client events over standard HTTP with no extra dependencies.
+Client-side SSE setup over standard HTTP with no extra dependencies. For the server-side setup, see [Real-Time](https://feathersjs.com/api/real-time).
 
 ```ts
 app.configure(fetchClient(fetch, {

@@ -1,6 +1,6 @@
 # Channels
 
-On a Feathers server with a real-time transport (like [SSE](./client/sse)) configured, event channels determine which connected clients to send [real-time events](./events) to and how the sent data should look.
+On a Feathers server with a real-time transport (like [SSE](./real-time)) configured, event channels determine which connected clients to send [real-time events](./events) to and how the sent data should look.
 
 This chapter describes:
 

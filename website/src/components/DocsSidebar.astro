@@ -14,15 +14,18 @@ const menu = docsMenu
   data-pagefind-ignore
 >
   <div class="relative z-10">
-    <div class="absolute right-2 top-4 z-20 flex justify-end lg:hidden">
-      <label for="docs-drawer" class="btn btn-square btn-ghost" aria-label="Close sidebar">
-        <Icon name="feather:x" size="24" />
-      </label>
-    </div>
-
     <div class="flex flex-col pb-12 pl-2">
-      <div class="px-2 pb-4 pt-2">
-        <DocsSearchTrigger />
+      <div class="flex items-center gap-2 px-2 pb-4 pt-2">
+        <div class="min-w-0 grow">
+          <DocsSearchTrigger />
+        </div>
+        <label
+          for="docs-drawer"
+          class="btn btn-square btn-ghost shrink-0 lg:hidden"
+          aria-label="Close sidebar"
+        >
+          <Icon name="feather:x" size="24" />
+        </label>
       </div>
 
       {

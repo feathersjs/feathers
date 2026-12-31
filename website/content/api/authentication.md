@@ -2,7 +2,11 @@
 
 ## Custom Authentication Hook
 
-You can write a simple custom hook that authenticates requests. The following example checks for an API key in the `Authorization` header and adds the user information to the service call `params`:
+You can write a custom hook that authenticates requests and adds the user information to the service call `params`.
+
+### API Key
+
+The following example checks for an API key in the `Authorization` header:
 
 ```ts
 import type { HookContext, NextFunction } from 'feathers'
@@ -31,35 +35,47 @@ app.service('messages').hooks({
 })
 ```
 
-## Talon Auth
+### JWT
 
-The recommended authentication mechanism for Feathers v6 is [Talon Auth](https://talon.codes), a passwordless authentication service using email-based login codes and OAuth providers. It provides a drop-in `<talon-login>` web component for the frontend and a token verifier for the backend that works offline with no external requests.
+The following example uses [jose](https://github.com/panva/jose) to verify a JWT from the `Authorization` header against a JSON Web Key Set (JWKS):
 
-Install Talon Auth via:
-
+```sh
+npm install jose
 ```
-npm install talon-auth
-```
-
-The following hook verifies a Talon access token from the `Authorization` header and adds the authenticated user to `params`:
 
 ```ts
 import type { HookContext, NextFunction } from 'feathers'
 import { NotAuthenticated } from 'feathers/errors'
-import { createVerifier } from 'talon-auth'
+import { createRemoteJWKSet, jwtVerify } from 'jose'
 
-const verifier = createVerifier({ appId: '<your-app-id>' })
+const JWKS = createRemoteJWKSet(new URL('https://your-auth-provider/.well-known/jwks.json'))
 
 export async function authenticate(context: HookContext, next: NextFunction) {
   const authorization = context.params.headers?.authorization
 
-  if (!authorization) {
+  if (!authorization?.startsWith('Bearer ')) {
     throw new NotAuthenticated('Not authenticated')
   }
 
-  const { user } = await verifier.verifyHeader(authorization)
+  const token = authorization.slice('Bearer '.length)
 
-  context.params.user = user
+  try {
+    const { payload } = await jwtVerify(token, JWKS, {
+      issuer: 'https://your-auth-provider/',
+      audience: 'https://your-api.example.com'
+    })
+
+    if (!payload.sub) {
+      throw new NotAuthenticated('Invalid token')
+    }
+
+    context.params.user = {
+      id: payload.sub,
+      email: payload.email
+    }
+  } catch {
+    throw new NotAuthenticated('Invalid or expired token')
+  }
 
   await next()
 }
@@ -71,4 +87,4 @@ app.service('messages').hooks({
 })
 ```
 
-You can get your `appId` by creating an application in the [Talon Dashboard](https://talon.codes/dashboard). For frontend integration, see the [Talon Auth documentation](https://talon.codes).
+Replace the JWKS URL, `issuer`, and `audience` with the values for your authentication provider.

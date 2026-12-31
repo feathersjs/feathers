@@ -1,6 +1,8 @@
-# Real-Time (SSE)
+# Real-Time
 
 Feathers uses [Server-Sent Events (SSE)](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) for real-time communication between the server and client. SSE is built on top of standard HTTP, requires no additional dependencies, and works across all JavaScript runtimes.
+
+For the server-side setup, see the [Real-Time](../real-time) transport documentation.
 
 When the `sse` option is set on the [fetch client](../client), the client will automatically establish an SSE connection during [app.setup()](../application#setupserver) to receive real-time events from the server via [channels](../channels).
 
