@@ -9,7 +9,7 @@ Hooks are commonly used to handle things like permissions, validation, logging, 
 The recommended way to register hooks is using **classes and decorators**. The `@hooks` decorator can be applied to a class (to run hooks around all methods) or to individual methods:
 
 ```ts
-import { feathers, hooks, middleware, type HookContext, type NextFunction } from 'feathers'
+import { feathers, hooks, type HookContext, type NextFunction } from 'feathers'
 
 @hooks([
   async (context: HookContext, next: NextFunction) => {
@@ -19,17 +19,15 @@ import { feathers, hooks, middleware, type HookContext, type NextFunction } from
   }
 ])
 class MessageService {
-  @hooks(
-    middleware([
-      async (context: HookContext, next: NextFunction) => {
-        context.data = {
-          ...context.data,
-          createdAt: Date.now()
-        }
-        await next()
+  @hooks([
+    async (context: HookContext, next: NextFunction) => {
+      context.data = {
+        ...context.data,
+        createdAt: Date.now()
       }
-    ]).params('data', 'params')
-  )
+      await next()
+    }
+  ])
   async create(data: any, params: Params) {
     return data
   }
@@ -52,7 +50,7 @@ Hooks can also be registered using the [.hooks() method](#registering-hooks-with
 
 ### Class decorator
 
-`@hooks(middleware[])` on a class registers around hooks that run for **every method** on that service. Class hooks are inherited, so hooks on a parent class will also run for subclass methods.
+`@hooks([...])` on a class registers around hooks that run for **every method** on that service. Class hooks are inherited, so hooks on a parent class will also run for subclass methods.
 
 ```ts
 import { hooks, type HookContext, type NextFunction } from 'feathers'
@@ -76,29 +74,26 @@ class MyService {
 
 ### Method decorator
 
-`@hooks(manager)` on a method registers hooks for that specific method. Use `middleware([...]).params(...)` to configure which arguments are mapped to context properties:
+`@hooks([...])` on a method registers around hooks for that specific method:
 
 ```ts
-import { hooks, middleware, type HookContext, type NextFunction } from 'feathers'
+import { hooks, type HookContext, type NextFunction } from 'feathers'
 
 class MessageService {
-  @hooks(
-    middleware([
-      async (context: HookContext, next: NextFunction) => {
-        // context.id and context.params are available
-        // because .params('id', 'params') maps the method arguments
-        console.log(`Getting message ${context.id}`)
-        await next()
-      }
-    ]).params('id', 'params')
-  )
+  @hooks([
+    async (context: HookContext, next: NextFunction) => {
+      // context.id and context.params are available for standard service methods
+      console.log(`Getting message ${context.id}`)
+      await next()
+    }
+  ])
   async get(id: Id, params: Params) {
     return { id }
   }
 }
 ```
 
-The `.params()` call tells the hook system how to map the method's arguments to named properties on the hook context. For standard service methods (`find`, `get`, `create`, `update`, `patch`, `remove`), the parameter mapping is set up automatically by Feathers when the service is registered.
+For standard service methods (`find`, `get`, `create`, `update`, `patch`, `remove`), the hook context properties like `context.id`, `context.data` and `context.params` are populated automatically by Feathers when the service is registered.
 
 ### Inheritance
 
@@ -221,15 +216,13 @@ When `context.result` is set in an `around` hook before calling `await next()` o
 
 ```ts
 class UserService {
-  @hooks(
-    middleware([
-      async (context: HookContext, next: NextFunction) => {
-        // Skip the database call and return the authenticated user instead
-        context.result = context.params.user
-        await next()
-      }
-    ]).params('id', 'params')
-  )
+  @hooks([
+    async (context: HookContext, next: NextFunction) => {
+      // Skip the database call and return the authenticated user instead
+      context.result = context.params.user
+      await next()
+    }
+  ])
   async get(id: Id, params: Params) {
     return this.db.findById(id)
   }
@@ -320,30 +313,28 @@ You can wrap the incoming stream with a transform stream for processing:
 import { TransformStream } from 'node:stream/web'
 
 class UploadService {
-  @hooks(
-    middleware([
-      async (context: HookContext, next: NextFunction) => {
-        const originalStream = context.data as ReadableStream
+  @hooks([
+    async (context: HookContext, next: NextFunction) => {
+      const originalStream = context.data as ReadableStream
 
-        // Create a transform that tracks bytes
-        let totalBytes = 0
-        const countingTransform = new TransformStream({
-          transform(chunk, controller) {
-            totalBytes += chunk.length
-            controller.enqueue(chunk)
-          }
-        })
+      // Create a transform that tracks bytes
+      let totalBytes = 0
+      const countingTransform = new TransformStream({
+        transform(chunk, controller) {
+          totalBytes += chunk.length
+          controller.enqueue(chunk)
+        }
+      })
 
-        // Replace with transformed stream
-        context.data = originalStream.pipeThrough(countingTransform)
+      // Replace with transformed stream
+      context.data = originalStream.pipeThrough(countingTransform)
 
-        await next()
+      await next()
 
-        // After service completes, totalBytes is available
-        context.result.size = totalBytes
-      }
-    ]).params('data', 'params')
-  )
+      // After service completes, totalBytes is available
+      context.result.size = totalBytes
+    }
+  ])
   async create(stream: ReadableStream, params: Params) {
     // Process the stream
   }

@@ -41,10 +41,10 @@ for (const link of flat) {
 ---
 
 <div
-  class:list={['flex flex-col overflow-y-auto max-h-[calc(100vh-5rem)]', className]}
+  class:list={['flex flex-col overflow-y-auto max-h-screen', className]}
   data-table-of-contents
 >
-  <ul class="menu md:menu-sm xl:menu-md w-full">
+  <ul class="menu md:menu-sm xl:menu-md w-full gap-1">
     <li class="text-base-content">
       <a
         href="#"
@@ -61,7 +61,7 @@ for (const link of flat) {
     <li>
       <a
         href="#"
-        class="mt-6 flex flex-row items-center justify-between hover:bg-accent/25"
+        class="mt-6 flex flex-row items-center justify-between hover:bg-neutral/10"
         data-toc-bottom
       >
         scroll to bottom

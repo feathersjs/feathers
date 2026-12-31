@@ -2,6 +2,17 @@
   "title": "API",
   "items": [
     {
+      "title": "Guide",
+      "icon": "material-symbols:menu-book-outline",
+      "iconClasses": "text-success text-xl",
+      "children": [
+        {
+          "title": "Quick Start",
+          "path": "/guides/basics/starting"
+        }
+      ]
+    },
+    {
       "title": "Core",
       "icon": "material-symbols:hub-outline",
       "iconClasses": "text-primary text-xl",
@@ -44,10 +55,6 @@
         {
           "title": "Node.js",
           "path": "/api/nodejs"
-        },
-        {
-          "title": "Deno",
-          "path": "/api/deno"
         },
         {
           "title": "Bun",

@@ -19,6 +19,5 @@ const docs = (base: string) =>
 export const collections = {
   guides: docs('./content/guides'),
   api: docs('./content/api'),
-  help: docs('./content/help'),
-  pages: docs('./content/pages')
+  help: docs('./content/help')
 }

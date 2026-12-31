@@ -15,13 +15,13 @@ interface Props {
 const { links } = Astro.props
 ---
 
-<ul class="menu w-full" data-pagefind-ignore>
+<ul class="menu w-full gap-1" data-pagefind-ignore>
   {
     links.map((link) => (
-      <li>
+      <li class="w-full">
         <a
           href={`#${link.slug}`}
-          class="block rounded px-2 py-1 text-base-content hover:bg-accent/10"
+          class="block w-full rounded-lg px-2 py-1 hover:bg-neutral/10"
           data-toc-link={link.slug}
         >
           {link.text}

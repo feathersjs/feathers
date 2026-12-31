@@ -25,3 +25,7 @@
 
 # Blog
 /blog https://blog.feathersjs.com/ 301
+
+# Deno support has been removed
+/api/deno /api/http 301
+/api/deno/* /api/http 301

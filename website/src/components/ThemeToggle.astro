@@ -4,7 +4,7 @@ import Icon from './Icon.astro'
 
 <button
   type="button"
-  class="btn btn-ghost btn-circle theme-toggle"
+  class="btn btn-ghost btn-circle theme-toggle text-current"
   aria-label="Toggle theme"
   data-theme-toggle
 >
@@ -12,16 +12,16 @@ import Icon from './Icon.astro'
   <Icon name="heroicons:sun" size="24" class="theme-icon theme-icon-sun" />
 </button>
 
-<style>
+<style is:global>
   .theme-icon-sun {
     display: none;
   }
 
-  :global(html[data-theme='feathers-dark']) .theme-icon-sun {
+  html[data-theme='feathers-dark'] .theme-icon-sun {
     display: block;
   }
 
-  :global(html[data-theme='feathers-dark']) .theme-icon-moon {
+  html[data-theme='feathers-dark'] .theme-icon-moon {
     display: none;
   }
 </style>

@@ -1,14 +1,15 @@
 ---
 interface Props {
   class?: string
+  imgClass?: string
 }
-const { class: className } = Astro.props
+const { class: className, imgClass = 'h-12' } = Astro.props
 ---
 
 <div class:list={['logo-container', className]}>
   <a href="/">
-    <img src="/img/logo-feathers-dark.svg" alt="FeathersJS" class="h-12 logo-dark" />
-    <img src="/img/logo-feathers-white.svg" alt="FeathersJS" class="h-12 logo-light" />
+    <img src="/img/logo-feathers-dark.svg" alt="FeathersJS" class:list={[imgClass, 'logo-dark']} />
+    <img src="/img/logo-feathers-white.svg" alt="FeathersJS" class:list={[imgClass, 'logo-light']} />
   </a>
 </div>
 

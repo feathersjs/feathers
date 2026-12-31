@@ -191,6 +191,13 @@ body {
   position: relative;
 }
 
+/* Table of contents active section highlight */
+[data-table-of-contents] a.menu-active,
+[data-table-of-contents] a.menu-active:hover {
+  background-color: var(--color-neutral);
+  color: var(--color-neutral-content);
+}
+
 .code-copy-button {
   position: absolute;
   top: 0.5rem;
@@ -199,7 +206,11 @@ body {
 }
 
 
-/* Code block styling - use dark background regardless of theme */
+/* Code block styling - use a branded dark background regardless of theme */
 .prose pre {
-  background-color: oklch(15% 0.01 285) !important;
+  background-color: oklch(18.5% 0.12 290) !important;
+}
+
+html[data-theme='feathers-dark'] .prose pre {
+  background-color: oklch(13.5% 0.07 290) !important;
 }

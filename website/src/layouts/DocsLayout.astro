@@ -70,8 +70,8 @@ const { title, description, headings, tocTitle = title } = Astro.props
               </article>
             </div>
 
-            <div id="right-sidebar" class="col-span-1 md:pr-6">
-              <div class="hidden md:sticky md:top-16 md:block">
+            <div id="right-sidebar" class="col-span-1">
+              <div class="hidden md:sticky md:top-0 md:block">
                 <TableOfContents headings={headings} title={tocTitle} class="overflow-hidden" />
               </div>
             </div>
