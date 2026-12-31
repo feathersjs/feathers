@@ -253,8 +253,8 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
   }
 
   async _get(id: Id, params: P = {} as P) {
-    if (id === null || typeof id === 'undefined') {
-      throw new BadRequest("id for 'get' can not be null of undefined")
+    if (id === null || typeof id === 'undefined' || id === '') {
+      throw new BadRequest('id for .get is required')
     }
 
     return this.request(
@@ -286,8 +286,8 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
   }
 
   async _update(id: NullableId, data: D, params: P = {} as P) {
-    if (typeof id === 'undefined') {
-      throw new Error("id for 'update' can not be undefined, only 'null' when updating multiple entries")
+    if (typeof id === 'undefined' || id === '') {
+      throw new BadRequest('id for .update is required')
     }
 
     return this.request(
@@ -305,8 +305,8 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
   }
 
   async _patch(id: NullableId, data: D, params: P = {} as P) {
-    if (typeof id === 'undefined') {
-      throw new Error("id for 'patch' can not be undefined, only 'null' when updating multiple entries")
+    if (typeof id === 'undefined' || id === '') {
+      throw new BadRequest('id for .patch is required')
     }
 
     return this.request(
@@ -324,8 +324,8 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
   }
 
   async _remove(id: NullableId, params: P = {} as P) {
-    if (typeof id === 'undefined') {
-      throw new Error("id for 'remove' can not be undefined, only 'null' when removing multiple entries")
+    if (typeof id === 'undefined' || id === '') {
+      throw new BadRequest('id for .remove is required')
     }
 
     return this.request(

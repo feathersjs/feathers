@@ -231,12 +231,14 @@ export function createHandler(
       utils.argumentsFor[method as keyof typeof utils.argumentsFor] || utils.argumentsFor.default
 
     // Create the params object
+    const query = utils.getQuery(request.method, params.query, data)
     const serviceParams: HttpParams<any> = {
       provider: 'rest',
       request,
       headers,
       route,
-      ...params
+      ...params,
+      ...(query !== params.query ? { query } : {})
     }
 
     // Create the hook context.

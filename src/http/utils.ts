@@ -37,11 +37,18 @@ export function getServiceMethod(_httpMethod: string, id: unknown, headerOverrid
     return mappedMethod
   }
 
-  if (httpMethod === 'get' || httpMethod === 'head') {
+  if (httpMethod === 'get' || httpMethod === 'head' || httpMethod === 'query') {
     return id === null ? 'find' : 'get'
   }
 
   throw new MethodNotAllowed(`Method ${_httpMethod} not allowed`)
+}
+
+export function getQuery(httpMethod: string, urlQuery: any, body: any) {
+  const isQuery = httpMethod.toLowerCase() === 'query'
+  const hasObjectBody = body !== null && typeof body === 'object' && !Array.isArray(body)
+
+  return isQuery && hasObjectBody ? { ...urlQuery, ...body } : urlQuery
 }
 
 export const argumentsFor = {
