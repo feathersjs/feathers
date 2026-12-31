@@ -9,7 +9,8 @@ Hooks are commonly used to handle things like permissions, validation, logging, 
 The recommended way to register hooks is using **classes and decorators**. The `@hooks` decorator can be applied to a class (to run hooks around all methods) or to individual methods:
 
 ```ts
-import { feathers, hooks, type HookContext, type NextFunction } from 'feathers'
+import { feathers, type HookContext, type NextFunction } from 'feathers'
+import { hooks } from 'feathers/hooks'
 
 @hooks([
   async (context: HookContext, next: NextFunction) => {
@@ -53,7 +54,8 @@ Hooks can also be registered using the [.hooks() method](#registering-hooks-with
 `@hooks([...])` on a class registers around hooks that run for **every method** on that service. Class hooks are inherited, so hooks on a parent class will also run for subclass methods.
 
 ```ts
-import { hooks, type HookContext, type NextFunction } from 'feathers'
+import type { HookContext, NextFunction } from 'feathers'
+import { hooks } from 'feathers/hooks'
 
 @hooks([
   async (context: HookContext, next: NextFunction) => {
@@ -77,7 +79,8 @@ class MyService {
 `@hooks([...])` on a method registers around hooks for that specific method:
 
 ```ts
-import { hooks, type HookContext, type NextFunction } from 'feathers'
+import type { HookContext, NextFunction } from 'feathers'
+import { hooks } from 'feathers/hooks'
 
 class MessageService {
   @hooks([

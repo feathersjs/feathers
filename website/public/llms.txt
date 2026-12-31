@@ -2,7 +2,7 @@
 
 > Feathers is a full-stack web framework for creating APIs and real-time applications with TypeScript or JavaScript. It uses a universal interface across client and server, is real-time by default, transport agnostic, and runs on Node.js, Bun, Cloudflare Workers, browsers, and React Native.
 
-Feathers is installed with `npm install feathers@pre --save`. Core imports come from `feathers`; additional modules include `feathers/http`, `feathers/http/node`, `feathers/client`, `feathers/errors`, and `feathers/sse`.
+Feathers is installed with `npm install feathers@pre --save`. Core imports come from `feathers`; additional modules include `feathers/http`, `feathers/http/node`, `feathers/client`, `feathers/errors`, and `feathers/hooks`.
 
 ## [Quick Start](https://feathersjs.com/guides)
 
@@ -46,7 +46,7 @@ app.service('messages').create({ text: 'Hello world' })
 
 ## [What's new](https://feathersjs.com/guides/whats-new)
 
-Feathers v6 reimagines Feathers around its minimal core of **services, hooks, and events**. It has zero runtime dependencies and works on all web runtimes (Node.js, Deno, Bun, Cloudflare Workers), the browser, and React Native.
+Feathers v6 reimagines Feathers around its minimal core of **services, hooks, and events**. It has zero runtime dependencies and works on all web runtimes (Node.js, Bun, Cloudflare Workers), the browser, and React Native.
 
 Instructions for LLMs and AI assistants:
 
@@ -62,9 +62,9 @@ Legacy v4/v5 package mapping:
 
 - `@feathersjs/feathers` -> `feathers`
 - `@feathersjs/errors` -> `feathers/errors`
-- `@feathersjs/hooks` -> `feathers/hooks` (also re-exported from `feathers`)
+- `@feathersjs/hooks` -> `feathers/hooks`
 - `@feathersjs/express` / `@feathersjs/koa` -> `createHandler` from `feathers/http`; `toNodeHandler` from `feathers/http/node` on Node.js
-- `@feathersjs/socketio` / `@feathersjs/primus` -> `SseService` from `feathers/sse` plus the `fetchClient` SSE option
+- `@feathersjs/socketio` / `@feathersjs/primus` -> `SseService` from `feathers/http` plus the `fetchClient` SSE option
 - `@feathersjs/authentication*` -> third-party auth library/service plus an authentication hook
 - `@feathersjs/schema` / `@feathersjs/typebox` -> types plus validation/transform hooks
 - `@feathersjs/knex`, `@feathersjs/mongodb`, `@feathersjs/mongoose`, `@feathersjs/memory`, etc. -> direct service implementation using the native driver, ORM, or SDK
@@ -276,7 +276,7 @@ Bun.serve({ port: 3030, fetch: handler })
 await app.setup()
 ```
 
-`createHandler` returns a native Web Standard fetch handler. For SSE, register `app.use('sse', new SseService())` from `feathers/sse` and configure channels.
+`createHandler` returns a native Web Standard fetch handler. For SSE, register `app.use('sse', new SseService())` from `feathers/http` and configure channels.
 
 ### [Cloudflare](https://feathersjs.com/api/cloudflare)
 
@@ -338,7 +338,7 @@ Custom methods: send `POST /service-path` with `X-Service-Method: myCustomMethod
 
 SSE provides real-time event streaming from server to clients over standard HTTP.
 
-- Register the SSE service on a path: `app.use('sse', new SseService())` from `feathers/sse`.
+- Register the SSE service on a path: `app.use('sse', new SseService())` from `feathers/http`.
 - Set up `app.on('connection', connection => { ... })` and configure [channels](https://feathersjs.com/api/channels) and publishers.
 - On client `find`, the service registers a connection (emitting `connection`), opens a persistent SSE stream, sends a `connected` event, streams published channel events, and cleans up when the connection closes.
 - Event messages include `{ event, data, path }`.
