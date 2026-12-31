@@ -60,7 +60,7 @@ export default function feathersExpress<S = any, C = any>(
   }
 
   const app = expressApp as any as Application<S, C>
-  const { use: expressUse, listen: expressListen } = expressApp as any
+  const { use: expressUse, listen: expressListen, lazyrouter } = expressApp as any
   const { use: feathersUse, teardown: feathersTeardown } = feathersApp
 
   Object.assign(app, {
@@ -153,10 +153,25 @@ export default function feathersExpress<S = any, C = any>(
   }
 
   app.configure(routing() as any)
-  app.use((req, _res, next) => {
-    req.feathers = { ...req.feathers, provider: 'rest' }
-    return next()
-  })
+
+  const initializeParams = () =>
+    app.use((req, _res, next) => {
+      req.feathers = { ...req.feathers, provider: 'rest' }
+      return next()
+    })
+
+  if (lazyrouter) {
+    // Express 4 reads settings like `query parser` only once, when the first middleware or route
+    // creates the router. Wait for that so that the settings can still be changed until then.
+    Object.assign(app, {
+      lazyrouter() {
+        Object.assign(app, { lazyrouter })
+        initializeParams()
+      }
+    })
+  } else {
+    initializeParams()
+  }
 
   return app
 }

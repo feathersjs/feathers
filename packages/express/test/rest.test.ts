@@ -330,6 +330,52 @@ describe('@feathersjs/express/rest provider', () => {
       server.close()
     })
 
+    it('uses a custom query parser set after initialization (#3369)', async () => {
+      const app = expressify(feathers())
+
+      app.set('query parser', (str: string) => ({ parsed: str }))
+      app.configure(rest()).use('/service', {
+        async get(_id: Id, { query, provider }: Params) {
+          return { query, provider }
+        }
+      })
+
+      const server = await app.listen(4778)
+
+      try {
+        const res = await axios.get<any>('http://localhost:4778/service/bla?some=param')
+
+        assert.deepStrictEqual(res.data, { query: { parsed: 'some=param' }, provider: 'rest' })
+      } finally {
+        server.close()
+      }
+    })
+
+    it('sets the provider after middleware of an existing Express app', async () => {
+      const expressApp = express.original()
+
+      expressApp.use((req: Request, _res: Response, next: NextFunction) => {
+        req.feathers = { test: 'Happy' }
+        next()
+      })
+
+      const app = expressify(feathers(), expressApp)
+
+      expressApp.get('/', (req: Request, res: Response) => {
+        res.json(req.feathers)
+      })
+
+      const server = await app.listen(4778)
+
+      try {
+        const res = await axios.get<any>('http://localhost:4778')
+
+        assert.deepStrictEqual(res.data, { test: 'Happy', provider: 'rest' })
+      } finally {
+        server.close()
+      }
+    })
+
     it('Lets you configure your own middleware before the handler (#40)', async () => {
       const data = {
         description: 'Do dishes!',
