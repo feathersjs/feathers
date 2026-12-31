@@ -4,6 +4,11 @@ export interface SseClientOptions {
   path: string
   reconnectionDelay?: number
   reconnectionDelayMax?: number
+  /**
+   * Reconnect if the server sent heartbeats but then nothing for this many milliseconds, for
+   * example after the network changed. Set to `0` to disable. Default: `30000`
+   */
+  heartbeatTimeout?: number
   params?: Params
 }
 
@@ -26,15 +31,18 @@ export function sseClient(options: SseClientOptions) {
       path,
       reconnectionDelay = 1000,
       reconnectionDelayMax = 5000,
+      heartbeatTimeout = 30000,
       params: defaultParams = {}
     } = options
     const sseService = client.service(path)
 
     let attempt = 0
     let timeout: number | null = null
+    let currentConnection: AbortController | null = null
+    let isActive = false
 
     const reconnect = (params: Params) => {
-      if (timeout !== null) {
+      if (timeout !== null || !isActive) {
         return
       }
 
@@ -53,7 +61,11 @@ export function sseClient(options: SseClientOptions) {
 
     const connect = (params: Params) => {
       const abortController = new AbortController()
+
+      currentConnection = abortController
+
       const sseParams = {
+        heartbeatTimeout,
         ...params,
         connection: {
           ...params.connection,
@@ -66,9 +78,9 @@ export function sseClient(options: SseClientOptions) {
         .find(sseParams)
         .then(async (stream) => {
           try {
-            attempt = 0
-
             for await (const payload of stream) {
+              attempt = 0
+
               if (abortController.signal.aborted) {
                 break
               }
@@ -82,6 +94,11 @@ export function sseClient(options: SseClientOptions) {
               } catch (error) {
                 sseService.emit('error', error)
               }
+            }
+
+            // The server ended the stream, e.g. because it is restarting
+            if (!abortController.signal.aborted) {
+              throw new Error('The server closed the SSE connection')
             }
           } catch (error: unknown) {
             if ((error as Error).name !== 'AbortError') {
@@ -104,7 +121,17 @@ export function sseClient(options: SseClientOptions) {
       setup: [
         async (_context: HookContext, next: NextFunction) => {
           await next()
+          isActive = true
           connect(defaultParams)
+        }
+      ],
+      teardown: [
+        async (_context: HookContext, next: NextFunction) => {
+          isActive = false
+          clearTimeout(timeout)
+          timeout = null
+          currentConnection?.abort()
+          await next()
         }
       ]
     })

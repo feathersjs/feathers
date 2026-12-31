@@ -2,7 +2,7 @@
 
 # HTTP
 
-The `feathers/http` module provides a Web Standard HTTP handler that works across all JavaScript runtimes: Node.js, Deno, Bun, and Cloudflare Workers.
+The `feathers/http` module provides a Web Standard HTTP handler that works across all JavaScript runtimes: Node.js, Bun, and Cloudflare Workers.
 
 ## createHandler
 
@@ -23,7 +23,7 @@ app.use('messages', {
 const handler = createHandler(app)
 ```
 
-The handler has the signature `(request: Request) => Promise<Response>` which is the Web Standard used by Deno, Bun, and Cloudflare Workers.
+The handler has the signature `(request: Request) => Promise<Response>` which is the Web Standard used by Bun and Cloudflare Workers.
 
 ### Options
 
@@ -33,23 +33,6 @@ The handler has the signature `(request: Request) => Promise<Response>` which is
   - `heartbeatInterval` - How often to send a comment on event streams, in milliseconds. This keeps servers and proxies from closing idle connections. Set to `0` to disable. Defaults to `8000`
 
 ## Runtime Usage
-
-### Deno
-
-```ts
-import { feathers } from 'feathers'
-import { createHandler } from 'feathers/http'
-
-const app = feathers()
-// ... configure your app
-
-const handler = createHandler(app)
-
-Deno.serve({ port: 3030 }, handler)
-
-// Call app.setup to initialize all services
-await app.setup()
-```
 
 ### Bun
 
@@ -368,8 +351,7 @@ Register the `SseService` on a path in your application:
 
 ```ts
 import { feathers } from 'feathers'
-import { createHandler } from 'feathers/http'
-import { SseService } from 'feathers/sse'
+import { createHandler, SseService } from 'feathers/http'
 
 const app = feathers()
 
@@ -423,9 +405,8 @@ process.on('SIGTERM', async () => {
 ```ts
 import { createServer } from 'node:http'
 import { feathers } from 'feathers'
-import { createHandler } from 'feathers/http'
+import { createHandler, SseService } from 'feathers/http'
 import { toNodeHandler } from 'feathers/http/node'
-import { SseService } from 'feathers/sse'
 
 const app = feathers()
 

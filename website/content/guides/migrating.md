@@ -238,7 +238,7 @@ The automatic environment variable substitution in `@feathersjs/configuration` w
 
 ### Debugging
 
-The `debug` module has been removed as a direct dependency. This reduces the the client bundle size and allows to support other platforms (like Deno). The original `debug` functionality can now be initialized as follows:
+The `debug` module has been removed as a direct dependency. This reduces the the client bundle size and allows to support other platforms. The original `debug` functionality can now be initialized as follows:
 
 ```ts
 import { feathers } from '@feathersjs/feathers'

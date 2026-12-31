@@ -1,18 +1,45 @@
 import { Params, Id, Query, NullableId } from '../declarations.js'
-import { BadRequest, Unavailable, convert, errors } from '../errors.js'
-import { _, stripSlashes } from '../commons.js'
+import { BadRequest, Timeout, Unavailable, convert, errors } from '../errors.js'
+import { pick, stripSlashes } from '../commons/index.js'
 import { protectedProperties } from '../service.js'
 
-function toError(error: Error & { code: string }, status?: number) {
+// Properties JavaScript looks up on its own, e.g. when awaiting or stringifying a service
+const nonRemoteProperties = ['then', 'toJSON']
+
+function toError(
+  error: Error & { code: string; address?: string; port?: number; config?: unknown },
+  status?: number
+) {
   if (error.code === 'ECONNREFUSED') {
-    return new Unavailable(error.message, _.pick(error, 'address', 'port', 'config'))
+    return new Unavailable(error.message, pick(error, 'address', 'port', 'config'))
   }
 
   return convert(error, status)
 }
 
+function withTimeout<T>(promise: Promise<T>, timeout: number): Promise<T> {
+  if (!(timeout > 0)) {
+    return promise
+  }
+
+  let timer: ReturnType<typeof setTimeout>
+  const timedOut = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () => reject(new Timeout(`Received nothing from the event stream for ${timeout} ms`)),
+      timeout
+    )
+  })
+
+  return Promise.race([promise, timedOut]).finally(() => clearTimeout(timer))
+}
+
 export interface FetchClientParams extends Params {
   connection?: any
+  /**
+   * Fail event streams that send heartbeats if nothing has been received for this many
+   * milliseconds. Streams without heartbeats never time out since they can be idle.
+   */
+  heartbeatTimeout?: number
 }
 
 interface FetchClientSettings {
@@ -44,9 +71,9 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     let url = this.base
 
     if (route) {
-      Object.keys(route).forEach((key) => {
-        url = url.replace(`:${key}`, route[key])
-      })
+      url = url.replace(/\/:([^/]+)/g, (placeholder, key) =>
+        Object.prototype.hasOwnProperty.call(route, key) ? `/${route[key]}` : placeholder
+      )
     }
 
     if (typeof id !== 'undefined' && id !== null) {
@@ -75,7 +102,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
       ...params.headers
     }
 
-    if (options.body) {
+    if (options.body !== undefined && options.body !== null) {
       // Pass through FormData directly (browser sets Content-Type with boundary)
       if (options.body instanceof FormData) {
         fetchOptions.body = options.body
@@ -106,8 +133,8 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
       return null
     }
 
-    if (response.headers.get('content-type') === 'text/event-stream') {
-      return this.handleEventStream(response)
+    if (response.headers.get('content-type')?.startsWith('text/event-stream')) {
+      return this.handleEventStream(response, params.heartbeatTimeout)
     }
 
     return response.json()
@@ -121,43 +148,72 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
         headers: {
           'X-Service-Method': method
         },
-        body
+        // The server does not accept custom method calls without a body
+        body: body === undefined ? {} : body
       },
       params
     )
   }
 
-  async *handleEventStream(res: Response) {
+  async *handleEventStream(res: Response, heartbeatTimeout = 0) {
     const reader = res.body.getReader()
     const decoder = new TextDecoder()
-    let buffer = ''
+    // The parts of the last line that is still incomplete
+    let pending: string[] = []
+    let data: string[] = []
+    let endsWithCR = false
+    let hasHeartbeat = false
 
-    while (true) {
-      const { value, done } = await reader.read()
+    try {
+      while (true) {
+        const { value, done } = await withTimeout(reader.read(), hasHeartbeat ? heartbeatTimeout : 0)
 
-      if (done) {
-        break
-      }
+        if (done) {
+          break
+        }
 
-      if (value) {
-        buffer += decoder.decode(value, { stream: true })
+        const text = decoder.decode(value, { stream: true })
 
-        // SSE events are separated by \n\n
-        const events = buffer.split('\n\n')
-        // Keep the last potentially incomplete event in the buffer
-        buffer = events.pop() || ''
+        if (text === '') {
+          continue
+        }
 
-        for (const event of events) {
-          if (!event.trim()) continue
+        // Lines can end with \r\n, \n or \r and \r\n can be split between two chunks
+        const lines = (endsWithCR && text[0] === '\n' ? text.substring(1) : text).split(/\r\n|\n|\r/)
 
-          const lines = event.split('\n')
-          const dataLine = lines.find((line) => line.startsWith('data: '))
+        endsWithCR = text.endsWith('\r')
 
-          if (dataLine) {
-            yield JSON.parse(dataLine.substring('data: '.length))
+        const incomplete = lines.pop()
+
+        for (let line of lines) {
+          if (pending.length > 0) {
+            line = pending.join('') + line
+            pending = []
+          }
+
+          if (line.startsWith('data:')) {
+            data.push(line.substring(line[5] === ' ' ? 6 : 5))
+          } else if (line.startsWith(':')) {
+            hasHeartbeat = true
+          } else if (line === '' && data.length > 0) {
+            // An empty line ends the event
+            const event = data.join('\n')
+
+            data = []
+
+            if (event) {
+              yield JSON.parse(event)
+            }
           }
         }
+
+        if (incomplete) {
+          pending.push(incomplete)
+        }
       }
+    } finally {
+      // Close the connection when the consumer stops early
+      reader.cancel().catch(() => {})
     }
   }
 
@@ -181,7 +237,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     throw error
   }
 
-  _find(params?: P) {
+  _find(params: P = {} as P) {
     return this.request(
       {
         url: this.makeUrl(params.query, null, params.route),
@@ -192,11 +248,11 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     )
   }
 
-  find(params?: P) {
+  async find(params?: P) {
     return this._find(params)
   }
 
-  async _get(id: Id, params?: P) {
+  async _get(id: Id, params: P = {} as P) {
     if (id === null || typeof id === 'undefined') {
       throw new BadRequest("id for 'get' can not be null of undefined")
     }
@@ -214,7 +270,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     return this._get(id, params)
   }
 
-  _create(data: D, params?: P) {
+  _create(data: D, params: P = {} as P) {
     return this.request(
       {
         url: this.makeUrl(params.query, null, params.route),
@@ -225,11 +281,11 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     )
   }
 
-  create(data: D, params?: P) {
+  async create(data: D, params?: P) {
     return this._create(data, params)
   }
 
-  async _update(id: NullableId, data: D, params?: P) {
+  async _update(id: NullableId, data: D, params: P = {} as P) {
     if (typeof id === 'undefined') {
       throw new Error("id for 'update' can not be undefined, only 'null' when updating multiple entries")
     }
@@ -248,7 +304,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     return this._update(id, data, params)
   }
 
-  async _patch(id: NullableId, data: D, params?: P) {
+  async _patch(id: NullableId, data: D, params: P = {} as P) {
     if (typeof id === 'undefined') {
       throw new Error("id for 'patch' can not be undefined, only 'null' when updating multiple entries")
     }
@@ -267,7 +323,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
     return this._patch(id, data, params)
   }
 
-  async _remove(id: NullableId, params?: P) {
+  async _remove(id: NullableId, params: P = {} as P) {
     if (typeof id === 'undefined') {
       throw new Error("id for 'remove' can not be undefined, only 'null' when removing multiple entries")
     }
@@ -307,7 +363,8 @@ export class ProxiedFetchClient<
           typeof prop === 'string' &&
           !prop.startsWith('_') &&
           !prop.startsWith('Symbol(') &&
-          !protectedProperties.includes(prop)
+          !protectedProperties.includes(prop) &&
+          !nonRemoteProperties.includes(prop)
         ) {
           return function (data: any, params?: P) {
             return target.callCustomMethod(prop, data, params)

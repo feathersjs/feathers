@@ -24,9 +24,8 @@ Let's update our `app.mjs` to add real-time support:
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import { feathers } from 'feathers'
-import { createHandler } from 'feathers/http'
+import { createHandler, SseService } from 'feathers/http'
 import { toNodeHandler } from 'feathers/http/node'
-import { SseService } from 'feathers/sse'
 import { NotFound } from 'feathers/errors'
 
 const db = new DatabaseSync('messages.db')

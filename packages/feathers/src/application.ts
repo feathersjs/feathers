@@ -1,7 +1,7 @@
 import { EventEmitter } from './event-emitter.js'
 import { HOOKS, hooks, middleware } from './hooks/index.js'
 
-import { stripSlashes } from './commons.js'
+import { stripSlashes } from './commons/index.js'
 import { createDebug } from './debug.js'
 
 import version from './version.js'
@@ -318,8 +318,8 @@ export class Feathers<Services, Settings>
     // Add channel publishing functionality to the service
     channelServiceMixin(this as any)(protoService, location, serviceOptions)
 
-    this.routes.insert(path, routerParams)
-    this.routes.insert(`${path}/:__id`, routerParams)
+    this.routes.insert(location, routerParams)
+    this.routes.insert(`${location}/:__id`, routerParams)
     this.services[location] = protoService
 
     // If we ran setup already, set this service up explicitly, this will not `await`
