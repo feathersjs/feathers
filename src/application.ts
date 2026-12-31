@@ -156,9 +156,6 @@ export class Feathers<Services, Settings>
     return this
   }
 
-  // Services and settings are plain objects, so entries are written with `setOwn`
-  // and read with `hasOwn`. Names like `__proto__` or `toString` are then stored
-  // as keys instead of hitting the `__proto__` setter or Object.prototype members.
   get<L extends keyof Settings & string>(name: L): Settings[L] {
     return hasOwn(this.settings as object, name) ? this.settings[name] : undefined
   }

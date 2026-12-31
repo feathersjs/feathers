@@ -3,14 +3,10 @@ export function isObject(value: unknown): value is Record<string, any> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-// Checks for an own (not inherited) property, also on objects that shadow
-// or lack `hasOwnProperty`
 export function hasOwn(target: object, key: PropertyKey) {
   return Object.prototype.hasOwnProperty.call(target, key)
 }
 
-// Sets an own, enumerable property. Unlike assignment, this stores keys like
-// `__proto__` as a plain key instead of changing the object's prototype
 export function setOwn<T extends object>(target: T, key: PropertyKey, value: unknown): T {
   return Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true })
 }
