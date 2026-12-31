@@ -1,4 +1,4 @@
-import { Ajv } from '@feathersjs/schema'
+import { Ajv, resolve } from '@feathersjs/schema'
 import assert from 'assert'
 import { ObjectId } from 'mongodb'
 import { keywordObjectId, resolveObjectId, resolveQueryObjectId } from '../src'
@@ -24,6 +24,45 @@ describe('ObjectId resolvers', () => {
 
     assert.ok(oids.$in && oids.$in[0] instanceof ObjectId)
     assert.ok(oids.$ne instanceof ObjectId)
+  })
+
+  it('resolveObjectId keeps null and undefined', async () => {
+    assert.strictEqual(await resolveObjectId(null), null)
+    assert.strictEqual(await resolveObjectId(undefined), undefined)
+  })
+
+  it('resolveObjectId does not add a missing property', async () => {
+    const resolver = resolve<{ text: string; userId?: ObjectId }, any>({ userId: resolveObjectId })
+
+    assert.deepStrictEqual(await resolver.resolve({ text: 'Hi' }, {}), { text: 'Hi' })
+  })
+
+  it('resolveQueryObjectId keeps null and undefined', async () => {
+    assert.strictEqual(await resolveQueryObjectId(null), null)
+    assert.strictEqual(await resolveQueryObjectId(undefined), undefined)
+  })
+
+  it('resolveQueryObjectId keeps null in operators', async () => {
+    const id = '5f9e3c1b9b9b9b9b9b9b9b9b'
+
+    assert.deepStrictEqual(await resolveQueryObjectId({ $ne: null }), { $ne: null })
+    assert.deepStrictEqual(await resolveQueryObjectId({ $in: [id, null], $nin: [null] }), {
+      $in: [new ObjectId(id), null],
+      $nin: [null]
+    })
+  })
+
+  it('resolveQueryObjectId converts comparison operators and keeps other ones', async () => {
+    const id = '5f9e3c1b9b9b9b9b9b9b9b9b'
+    const oid = new ObjectId(id)
+
+    assert.deepStrictEqual(await resolveQueryObjectId({ $gt: id, $gte: id, $lt: id, $lte: id }), {
+      $gt: oid,
+      $gte: oid,
+      $lt: oid,
+      $lte: oid
+    })
+    assert.deepStrictEqual(await resolveQueryObjectId({ $exists: false } as any), { $exists: false })
   })
 
   it('resolveQueryObjectId with falsey value', async () => {
