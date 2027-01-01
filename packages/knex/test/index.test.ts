@@ -544,6 +544,256 @@ describe('Feathers Knex Service', () => {
       assert.deepStrictEqual(updated, { id: daves[1].id, age: 33 })
     })
 
+    describe('create with multiple records', () => {
+      const columns = Array.from({ length: 150 }, (_, index) => `column${index}`)
+      const options = { Model: db, name: 'batches', multi: true }
+      const batches = new KnexService(options)
+      const itPostgres = TYPE === 'postgres' ? it : it.skip
+      // Returns the number of queries that `callback` runs
+      const countQueries = async (callback: () => Promise<any>) => {
+        let count = 0
+        const onQuery = () => count++
+
+        db.on('query', onQuery)
+
+        try {
+          await callback()
+        } finally {
+          db.removeListener('query', onQuery)
+        }
+
+        return count
+      }
+
+      before(async () => {
+        await db.schema.dropTableIfExists('batches')
+        await db.schema.createTable('batches', (table) => {
+          table.increments('id')
+          table.string('name').unique()
+          table.integer('age').defaultTo(18)
+          table.json('meta')
+          columns.forEach((column) => table.integer(column))
+        })
+      })
+
+      afterEach(() => db('batches').delete())
+
+      after(() => db.schema.dropTable('batches'))
+
+      it('returns all records in order', async () => {
+        const data = Array.from({ length: 20 }, (_, index) => ({ name: `Person ${index}`, age: index }))
+        let result: any[]
+        const count = await countQueries(async () => {
+          result = await batches.create(data)
+        })
+
+        assert.deepStrictEqual(
+          result.map(({ name, age }) => ({ name, age })),
+          data
+        )
+
+        for (const person of result) {
+          assert.deepStrictEqual(await batches.get(person.id), person)
+        }
+
+        if (TYPE === 'postgres') {
+          assert.strictEqual(count, 2)
+        }
+      })
+
+      itPostgres('returns all records in order when they are selected in another order', async () => {
+        const data = [3, 1, 2].map((id) => ({ id, name: `Person ${id}` }))
+
+        await db.transaction(async (trx) => {
+          // Makes PostgreSQL read the records sorted by id
+          await trx.raw('SET LOCAL enable_seqscan = off')
+          await trx.raw('SET LOCAL enable_bitmapscan = off')
+
+          const params = { transaction: { trx }, query: { $select: ['name'] } } as any
+
+          assert.deepStrictEqual(await batches.create(data, params), data)
+        })
+      })
+
+      itPostgres('creates more values than fit into one query', async () => {
+        const data = Array.from({ length: 500 }, (_, index) =>
+          Object.fromEntries(columns.map((column) => [column, index]))
+        )
+        const result: any[] = await batches.create(data)
+
+        assert.deepStrictEqual(
+          result.map(({ column0 }) => column0),
+          data.map(({ column0 }) => column0)
+        )
+      })
+
+      itPostgres('creates raw values that do not fit into one query together', async () => {
+        const values = Array.from({ length: 40000 }, () => 1)
+        const raw = db.raw(`array_length(ARRAY[${values.map(() => '?::int')}], 1)`, values)
+
+        for (const age of [raw, db.select(raw), (query: any) => query.select(raw)]) {
+          const result: any[] = await batches.create([{ age }, { age }])
+
+          assert.deepStrictEqual(
+            result.map(({ age }) => age),
+            [40000, 40000]
+          )
+        }
+      })
+
+      itPostgres('rejects records with more different properties than values in a query', async () => {
+        const data = ['a', 'b'].map((prefix) =>
+          Object.fromEntries(Array.from({ length: 33000 }, (_, index) => [`${prefix}${index}`, 1]))
+        )
+
+        await assert.rejects(() => batches.create(data), { name: 'Unprocessable' })
+      })
+
+      it('creates records from arrays with holes and nested arrays', async () => {
+        const data = [{ name: 'A' }, { name: 'B' }, { name: 'C' }]
+
+        delete data[1]
+
+        const result: any[] = await batches.create(data)
+
+        assert.deepStrictEqual(
+          result.map((person) => person?.name),
+          ['A', undefined, 'C']
+        )
+
+        const nested: any[] = await batches.create([[{ name: 'D' }], [{ name: 'E' }]])
+
+        assert.deepStrictEqual(
+          nested.map(([{ name }]) => name),
+          ['D', 'E']
+        )
+      })
+
+      it('creates records with objects, default values and different properties', async () => {
+        const result: any[] = await batches.create([
+          { name: 'A', meta: { tags: ['a'] } },
+          { age: 2, meta: { tags: [] } },
+          {},
+          { name: 'D', age: null }
+        ])
+
+        assert.deepStrictEqual(
+          result.map(({ name, age, meta }) => [
+            name,
+            age,
+            typeof meta === 'string' ? JSON.parse(meta) : meta
+          ]),
+          [
+            ['A', 18, { tags: ['a'] }],
+            [null, 2, { tags: [] }],
+            [null, 18, null],
+            ['D', null, null]
+          ]
+        )
+
+        const empty: any[] = await batches.create([{}, {}])
+
+        assert.deepStrictEqual(
+          empty.map(({ age }) => age),
+          [18, 18]
+        )
+      })
+
+      it('throws the same error as for a single record', async () => {
+        await batches.create({ name: 'Taken' })
+
+        const error = await batches.create({ name: 'Taken' }).catch((error) => error)
+
+        assert.ok(error.className)
+        await assert.rejects(() => batches.create([{ name: 'New' }, { name: 'Taken' }]), {
+          name: error.name,
+          code: error.code
+        })
+
+        if (TYPE === 'postgres') {
+          assert.strictEqual((await db('batches')).length, 1)
+        }
+      })
+
+      it('throws an error if a new record can not be found by its id', async () => {
+        const byName = new KnexService({ ...options, id: 'name' })
+        const byAge = new KnexService({ ...options, id: 'age' })
+
+        await assert.rejects(() => byName.create([{ age: 1 }, { age: 2 }]), { name: 'BadRequest' })
+        // The ages are not unique, so they match two records
+        await assert.rejects(() => byAge.create([{ age: 1 }, { age: 3 }]), { name: 'NotFound' })
+        await assert.rejects(() => byAge.create([{ age: 4 }, { age: 4 }]), { name: 'NotFound' })
+      })
+
+      it('uses params.knex for every record', async () => {
+        const knex = batches.createQuery().select(db.raw('1 as extra'))
+        const result: any[] = await batches.create([{ name: 'A' }, { name: 'B' }], { knex } as any)
+
+        assert.deepStrictEqual(
+          result.map(({ name, extra }) => [name, extra]),
+          [
+            ['A', 1],
+            ['B', 1]
+          ]
+        )
+      })
+
+      it('uses overridden methods for every record', async () => {
+        const calls: string[] = []
+
+        class CreateService extends KnexService {
+          async _create(data: any, params?: any): Promise<any> {
+            calls.push(Array.isArray(data) ? 'all' : data.name)
+            return super._create(data, params)
+          }
+        }
+
+        class GetService extends KnexService {
+          async _get(id: any, params?: any): Promise<any> {
+            return { ...(await super._get(id, params)), fromGet: true }
+          }
+        }
+
+        class FindOrGetService extends KnexService {
+          async _findOrGet(id: any, params?: any): Promise<any> {
+            return (await super._findOrGet(id, params)).map(({ name }: any) => ({ name }))
+          }
+        }
+
+        class QueryService extends KnexService {
+          createQuery(params?: any) {
+            return super.createQuery(params).select(db.raw('count(*) over () as total'))
+          }
+        }
+
+        await new CreateService(options).create([{ name: 'A' }, { name: 'B' }])
+        assert.deepStrictEqual(calls, ['all', 'A', 'B'])
+
+        const fromGet: any[] = await new GetService(options).create([{ name: 'C' }, { name: 'D' }])
+        assert.deepStrictEqual(
+          fromGet.map((person) => [person.name, person.fromGet]),
+          [
+            ['C', true],
+            ['D', true]
+          ]
+        )
+
+        assert.deepStrictEqual(await new FindOrGetService(options).create([{ name: 'G' }, { name: 'H' }]), [
+          { name: 'G' },
+          { name: 'H' }
+        ])
+
+        const fromQuery: any[] = await new QueryService(options).create([{ name: 'E' }, { name: 'F' }])
+        assert.deepStrictEqual(
+          fromQuery.map(({ name, total }) => [name, Number(total)]),
+          [
+            ['E', 1],
+            ['F', 1]
+          ]
+        )
+      })
+    })
+
     it('get rejects a null id instead of returning a queried record', async () => {
       await assert.rejects(
         () => peopleService.get(null as any, { query: { name: 'Dave' } }),
