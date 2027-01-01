@@ -324,6 +324,19 @@ describe('routing', () => {
       assert.deepStrictEqual(r.lookup('constructor'), { params: {}, data: 'two' })
     })
 
+    it('handles placeholder names inherited from Object.prototype', () => {
+      const r = new Router<string>()
+
+      r.insert('/:__proto__', 'one')
+
+      const result = r.lookup('/value')
+
+      assert.strictEqual(result?.data, 'one')
+      assert.strictEqual(Object.hasOwn(result!.params, '__proto__'), true)
+      assert.strictEqual(result!.params.__proto__, 'value')
+      assert.strictEqual(Object.getPrototypeOf(result!.params), Object.prototype)
+    })
+
     it('re-initialize a service with children. (#3432)', () => {
       const r = new Router<string>()
 

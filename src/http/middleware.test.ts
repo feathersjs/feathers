@@ -147,6 +147,16 @@ describe('http/middleware', () => {
       expect((await getHandler(middleware())('/messages', json('{'))).status).toBe(400)
     })
 
+    it('limits the actual body size even when content-length is smaller', async () => {
+      const response = await getHandler(middleware())(
+        '/messages',
+        json('{"a":"' + 'x'.repeat(100) + '"}', { 'content-length': '2' })
+      )
+
+      expect(response.status).toBe(413)
+      expect((await response.json()).name).toBe('PayloadTooLarge')
+    })
+
     it('does not limit streamed bodies', async () => {
       const response = await getHandler(middleware())(
         '/messages',
@@ -215,10 +225,64 @@ describe('http/middleware', () => {
 
           expect(allowed.headers.get('access-control-allow-origin')).toBe('https://a.com')
           expect(denied.headers.get('access-control-allow-origin')).toBe(null)
+          expect(denied.headers.get('access-control-allow-methods')).toBe(null)
+          expect(denied.headers.get('access-control-allow-headers')).toBe(null)
+          expect(denied.headers.get('access-control-allow-credentials')).toBe(null)
           expect(denied.headers.get('vary')).toBe('Origin')
           expect(denied.status).toBe(allowed.status)
         }
       }
+    })
+
+    it('adds Origin to vary unless it is an exact token', async () => {
+      const app = feathers()
+
+      app.use('messages', {
+        async find() {
+          return new Response('ok', { headers: { vary: 'Origin-Header', 'x-test': 'yes' } })
+        }
+      })
+
+      const request = createHandler(app, [cors({ origin: 'https://a.com' })]) as (
+        request: Request
+      ) => Promise<Response>
+      const response = await request(
+        new Request('http://localhost/messages', { headers: { origin: 'https://a.com' } })
+      )
+
+      expect(response.headers.get('vary')).toBe('Origin-Header, Origin')
+      expect(response.headers.get('access-control-allow-origin')).toBe('https://a.com')
+    })
+
+    it('removes a credentials header unless credentials are enabled', async () => {
+      const app = feathers()
+
+      app.use('messages', {
+        async find() {
+          return new Response('ok', { headers: { 'access-control-allow-credentials': 'true' } })
+        }
+      })
+
+      const request = createHandler(app, [cors({ origin: 'https://a.com' })]) as (
+        request: Request
+      ) => Promise<Response>
+      const response = await request(
+        new Request('http://localhost/messages', { headers: { origin: 'https://a.com' } })
+      )
+
+      expect(response.headers.get('access-control-allow-origin')).toBe('https://a.com')
+      expect(response.headers.get('access-control-allow-credentials')).toBe(null)
+    })
+
+    it('removes all CORS headers from denied preflight requests', async () => {
+      const request = withCors({ origin: 'https://a.com' })
+      const response = await request('/custom', preflight('https://b.com'))
+
+      expect(response.status).toBe(204)
+      expect(response.headers.get('access-control-allow-origin')).toBe(null)
+      expect(response.headers.get('access-control-allow-methods')).toBe(null)
+      expect(response.headers.get('access-control-allow-headers')).toBe(null)
+      expect(response.headers.get('vary')).toBe('Origin')
     })
 
     it('supports credentials, additional headers and maxAge', async () => {

@@ -93,6 +93,26 @@ describe('fetch REST connector', function () {
     await expect(() => service.get('notacceptable', {})).rejects.toBeInstanceOf(NotAcceptable)
   })
 
+  it('converts error responses without prototype pollution', async () => {
+    const client = fetchClient(
+      (async () =>
+        new Response('{"name":"BadRequest","message":"Invalid","__proto__":{"polluted":true}}', {
+          status: 400,
+          headers: { 'content-type': 'application/json' }
+        })) as typeof fetch
+    )
+
+    const error = await client
+      .service('test')
+      .find({})
+      .catch((err: any) => err)
+
+    expect(error).toBeInstanceOf(Error)
+    expect(error.message).toBe('Invalid')
+    expect(error.polluted).toBeUndefined()
+    expect(Object.getPrototypeOf(error).polluted).toBeUndefined()
+  })
+
   it('returns null for 204 responses', async () => {
     const response = await service.get('nocontent', {})
     expect(response).toBeNull()

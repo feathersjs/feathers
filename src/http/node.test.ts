@@ -44,6 +44,48 @@ describe('http/node', () => {
     expect(await (await fetch(`http://localhost:${port}`)).text()).toBe('ok')
   })
 
+  it('rejects host headers that would change the request path', async () => {
+    const port = await listen(async (request) => new Response(request.url))
+
+    for (const host of [
+      'localhost/evil',
+      'localhost?x=1',
+      'localhost#fragment',
+      'user@localhost',
+      'localhost\\evil'
+    ]) {
+      const response = await sendRaw(port, `GET /foo HTTP/1.1\r\nHost: ${host}\r\nConnection: close\r\n\r\n`)
+
+      expect(response).toMatch(/^HTTP\/1.1 400/)
+    }
+
+    const valid = await sendRaw(
+      port,
+      'GET /foo HTTP/1.1\r\nHost: example.com:3000\r\nConnection: close\r\n\r\n'
+    )
+
+    expect(valid).toContain('http://example.com:3000/foo')
+  })
+
+  it('forwards request bodies for query style methods', async () => {
+    const app = feathers()
+
+    app.use('messages', {
+      async find(params: any) {
+        return params.query
+      }
+    })
+
+    const port = await listen(createHandler(app) as (request: Request) => Promise<Response>)
+    const result = await sendRaw(
+      port,
+      'QUERY /messages?keep=yes HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 9\r\nConnection: close\r\n\r\n{"a":"1"}'
+    )
+
+    expect(result).toMatch(/^HTTP\/1.1 200/)
+    expect(result).toContain('{"keep":"yes","a":"1"}')
+  })
+
   it('supports requests that contain the entire URL', async () => {
     const port = await listen(async (request) => new Response(request.url))
     const result = await sendRaw(

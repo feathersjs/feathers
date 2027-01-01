@@ -242,7 +242,7 @@ export class FetchClient<T = any, D = Partial<T>, P extends Params = FetchClient
       {
         url: this.makeUrl(params.query, null, params.route),
         method: 'GET',
-        headers: Object.assign({}, params.headers)
+        headers: { ...params.headers }
       },
       params
     )

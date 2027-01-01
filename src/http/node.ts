@@ -6,6 +6,29 @@ import { BadRequest, FeathersError, GeneralError } from '../errors.js'
 
 const debug = createDebug('@feathersjs/feathers/http/node')
 
+const INVALID_HOST = /[\s\u0000-\u001f\u007f/\\?#@]/
+const HTTP2_FORBIDDEN_HEADERS = new Set([
+  'connection',
+  'keep-alive',
+  'proxy-connection',
+  'transfer-encoding',
+  'upgrade'
+])
+
+function getHost(req: IncomingMessage): string {
+  const host = req.headers[':authority'] || req.headers.host
+
+  if (host === undefined || host === '') {
+    return 'localhost'
+  }
+
+  if (typeof host !== 'string' || INVALID_HOST.test(host)) {
+    throw new TypeError('Invalid host header')
+  }
+
+  return host
+}
+
 /**
  * Converts a Node.js IncomingMessage to a Web Standard Request.
  */
@@ -24,11 +47,33 @@ function toRequest(req: IncomingMessage, signal: AbortSignal): Request {
   }
 
   const protocol = (req.socket as TLSSocket).encrypted ? 'https' : 'http'
-  const host = req.headers[':authority'] || req.headers.host || 'localhost'
+  const target = req.url || '/'
   // Proxies can send the entire URL instead of only the path
-  const url = /^https?:\/\//i.test(req.url) ? req.url : `${protocol}://${host}${req.url}`
+  const isAbsoluteUrl = /^https?:\/\//i.test(target)
+  let url: string
+
+  if (isAbsoluteUrl) {
+    const parsed = new URL(target)
+
+    if (parsed.username || parsed.password) {
+      throw new TypeError('Invalid request URL')
+    }
+
+    url = target
+  } else {
+    if (!target.startsWith('/')) {
+      throw new TypeError('Invalid request target')
+    }
+
+    url = `${protocol}://${getHost(req)}${target}`
+  }
+
   const method = req.method || 'GET'
-  const hasBody = ['POST', 'PUT', 'PATCH'].includes(method)
+  const hasBody =
+    !['GET', 'HEAD'].includes(method.toUpperCase()) &&
+    (req.httpVersionMajor > 1 ||
+      req.headers['content-length'] !== undefined ||
+      req.headers['transfer-encoding'] !== undefined)
 
   if (!hasBody) {
     return new Request(url, { method, headers, signal })
@@ -48,10 +93,11 @@ function toRequest(req: IncomingMessage, signal: AbortSignal): Request {
  */
 async function writeResponse(response: Response, res: ServerResponse): Promise<void> {
   res.statusCode = response.status
+  const isHttp2 = res.req.httpVersionMajor > 1
 
   response.headers.forEach((value, key) => {
-    // Multiple cookies can not be combined into a single header and HTTP/2 has no `connection` header
-    if (key !== 'set-cookie' && !(key === 'connection' && res.req.httpVersionMajor > 1)) {
+    // Multiple cookies can not be combined into a single header and HTTP/2 has connection-specific headers
+    if (key !== 'set-cookie' && !(isHttp2 && HTTP2_FORBIDDEN_HEADERS.has(key))) {
       res.setHeader(key, value)
     }
   })

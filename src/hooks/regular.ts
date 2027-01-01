@@ -1,3 +1,4 @@
+import { assignOwn } from '../commons/index.js'
 import { compose } from './compose.js'
 import { HookContext } from './base.js'
 
@@ -14,7 +15,7 @@ export const runHook = (hook: RegularMiddleware, context: any, type?: string) =>
   return Promise.resolve(hook.call(context.self, context)).then((res: any) => {
     if (type) context.type = typeBefore
     if (res && res !== context) {
-      Object.assign(context, res)
+      assignOwn(context, res)
     }
   })
 }

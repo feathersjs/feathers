@@ -88,6 +88,10 @@ describe('@feathersjs/transport-commons HTTP helpers', () => {
     assert.strictEqual(http.getServiceMethod('PoST', null, 'customMethod'), 'customMethod')
     assert.strictEqual(http.getServiceMethod('delete', null), 'remove')
     assert.throws(() => http.getServiceMethod('nonsense', null))
+
+    for (const method of ['constructor', '__proto__', 'hasOwnProperty', 'valueOf']) {
+      assert.throws(() => http.getServiceMethod(method, null), { name: 'MethodNotAllowed' })
+    }
   })
 
   it('maps the QUERY method to find and get', () => {

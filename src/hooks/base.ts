@@ -1,3 +1,4 @@
+import { assignOwn, setOwn } from '../commons/index.js'
 import { AsyncMiddleware } from './compose.js'
 import { copyProperties } from './utils.js'
 
@@ -13,7 +14,7 @@ export class BaseHookContext<C = any> {
   [key: string]: any
 
   constructor(data: HookContextData = {}) {
-    Object.assign(this, data)
+    assignOwn(this, data)
   }
 
   toJSON() {
@@ -27,7 +28,7 @@ export class BaseHookContext<C = any> {
 
     return keys.reduce(
       (result, key) => {
-        result[key] = this[key]
+        setOwn(result, key, this[key])
 
         return result
       },
@@ -133,7 +134,7 @@ export class HookManager {
     const previous = this._parent?.getDefaults(self, args, context)
 
     if (previous && defaults) {
-      return Object.assign({}, previous, defaults)
+      return assignOwn({}, previous, defaults)
     }
 
     return previous || defaults
@@ -186,7 +187,11 @@ export class HookManager {
     if (defaults) {
       for (const name of Object.keys(defaults)) {
         if (ctx[name] === undefined) {
-          ctx[name] = defaults[name]
+          if (name === '__proto__') {
+            setOwn(ctx, name, defaults[name])
+          } else {
+            ctx[name] = defaults[name]
+          }
         }
       }
     }
