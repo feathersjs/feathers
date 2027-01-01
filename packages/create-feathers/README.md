@@ -20,4 +20,4 @@ Refer to the [Feathers guides](https://feathersjs.com/guides/) for more details.
 
 Copyright (c) 2026 [Feathers contributors](https://github.com/feathersjs/feathers/graphs/contributors)
 
-Licensed under the [MIT license](LICENSE).
+Licensed under the [MIT license](../../LICENSE).

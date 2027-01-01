@@ -19,4 +19,4 @@ Refer to the [Feathers CLI guide](https://feathersjs.com/guides/cli/) for more d
 
 Copyright (c) 2026 [Feathers contributors](https://github.com/feathersjs/feathers/graphs/contributors)
 
-Licensed under the [MIT license](LICENSE).
+Licensed under the [MIT license](../../LICENSE).
