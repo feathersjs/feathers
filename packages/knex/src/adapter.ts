@@ -49,6 +49,13 @@ export const supportsReturning = (client: Knex.Client) => {
 
   return Boolean(returning) || RETURNING_CLIENTS.includes(client.driverName)
 }
+
+// The highest number of values PostgreSQL allows in a single query
+const MAX_POSTGRES_VALUES = 65535
+
+// Returns whether `value` is a raw value or a subquery, which can add any number of values to a query
+const isRaw = (value: any) => typeof (value?.toSQL ?? value) === 'function'
+
 const hasOwn = (obj: object, key: string) => Object.prototype.hasOwnProperty.call(obj, key)
 const SELECT_COLUMN_REGEX = /^(?:\*|[A-Za-z0-9_$-]+)(?:\.(?:\*|[A-Za-z0-9_$-]+))*$/
 
@@ -304,12 +311,38 @@ export class KnexAdapter<
     params: ServiceParams = {} as ServiceParams
   ): Promise<Result | Result[]> {
     const data = _data as any
+    const { client } = this.db(params)
 
     if (Array.isArray(data)) {
-      return Promise.all(data.map((current) => this._create(current, params)))
+      const canInsertMany =
+        client.driverName === 'pg' &&
+        data.length > 1 &&
+        // An overridden `_create` has to run for every record
+        this._create === KnexAdapter.prototype._create &&
+        // `every` skips the holes of an array, `Array.from` turns them into `undefined`
+        Array.from(data).every(
+          (current) =>
+            isPlainObject(current) && Object.keys(current).length > 0 && !Object.values(current).some(isRaw)
+        )
+
+      if (!canInsertMany) {
+        return Promise.all(data.map((current) => this._create(current, params)))
+      }
+
+      const columns = new Set(data.flatMap((current) => Object.keys(current)))
+      // At least 1, the records can have more different properties than that
+      const size = Math.max(1, Math.floor(MAX_POSTGRES_VALUES / columns.size))
+      const batches: any[][] = []
+
+      for (let start = 0; start < data.length; start += size) {
+        batches.push(data.slice(start, start + size))
+      }
+
+      const results = await Promise.all(batches.map((batch) => this._insertMany(batch, params)))
+
+      return results.flat()
     }
 
-    const { client } = this.db(params)
     const returning = supportsReturning(client) ? [this.id] : []
     const rows: any = await this.db(params)
       .insert(data, returning, { includeTriggerModifications: true })
@@ -324,6 +357,30 @@ export class KnexAdapter<
       ...params,
       query: pick(params?.query || {}, '$select')
     })
+  }
+
+  async _insertMany(data: any[], params: ServiceParams): Promise<Result[]> {
+    const rows: any[] = await this.db(params).insert(data, [this.id]).catch(errorHandler)
+    const ids = rows.map((row) => row[this.id])
+    const getParams = {
+      ...params,
+      query: pick(params?.query || {}, '$select')
+    }
+    const { name, id: idField } = this.getOptions(params)
+    const { _get, _findOrGet, createQuery } = KnexAdapter.prototype
+    const isCustomized =
+      params.knex || this._get !== _get || this._findOrGet !== _findOrGet || this.createQuery !== createQuery
+    const items: any[] = isCustomized
+      ? []
+      : await this.createQuery(getParams).whereIn(`${name}.${idField}`, ids).catch(errorHandler)
+    const itemsById = new Map(items.map((item) => [`${item[idField]}`, item]))
+
+    // Without exactly one item for every id, get them one by one like for a single record
+    if (itemsById.size !== ids.length || items.length !== ids.length) {
+      return Promise.all(ids.map((id) => this._get(id, getParams)))
+    }
+
+    return ids.map((id) => itemsById.get(`${id}`))
   }
 
   async _patch(id: null, data: PatchData | Partial<Result>, params?: ServiceParams): Promise<Result[]>

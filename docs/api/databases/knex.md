@@ -73,6 +73,10 @@ The [common API options](./common.md#options) are:
 
 There are additionally several legacy options in the [common API options](./common.md#options)
 
+### Creating multiple records
+
+With PostgreSQL, `create` with an array inserts all records with a single query (or several, if there are more than 65535 values). If one of them can not be inserted, none of the records in that query are. Arrays that contain an empty record or a raw value are inserted one record at a time.
+
 ### RETURNING clause support
 
 `create` uses the `RETURNING` clause to retrieve the id of a newly created record for PostgreSQL, OracleDB, MSSQL and SQLite. For databases that support it but are not in this list, it can be enabled with the `returning` option of the [Knex configuration](https://knexjs.org/guide/#configuration-options). This is for example required for Firebird via [`knex-firebird-dialect`](https://www.npmjs.com/package/knex-firebird-dialect):
