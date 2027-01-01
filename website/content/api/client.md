@@ -47,7 +47,7 @@ Feathers also exports the `ClientServices` and `PublicServiceMethods` utility ty
 
 `ClientServices<ST, X>` takes two type parameters:
 
-- `ST`: A map of service paths to server service types, like the `Services` (`ServiceTypes`) type used on the server application
+- `ST`: A map of service paths to server service types, like the exported `Services` type used on the server application
 - `X`: The client side `params` type. For the HTTP client this is usually `FetchClientParams` from `feathers/client`
 
 ```ts
@@ -57,7 +57,7 @@ import {
   type ClientServices,
   type FetchClientParams
 } from 'feathers/client'
-import type { Services } from '../server/src/app'
+import type { Services } from '../server/src/app.js'
 
 type ClientServiceTypes = ClientServices<Services, FetchClientParams>
 

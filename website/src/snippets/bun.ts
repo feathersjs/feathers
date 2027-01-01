@@ -7,7 +7,11 @@ class MessageService {
   }
 }
 
-const app = feathers<{ messages: MessageService }>()
+export type Services = {
+  messages: MessageService
+}
+
+const app = feathers<Services>()
 
 app.use('messages', new MessageService())
 

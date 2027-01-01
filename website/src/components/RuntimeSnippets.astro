@@ -1,5 +1,6 @@
 ---
 import bunSnippet from '../snippets/bun.ts?raw'
+import clientSnippet from '../snippets/client.ts?raw'
 import cloudflareSnippet from '../snippets/cloudflare.ts?raw'
 import nodejsSnippet from '../snippets/nodejs.ts?raw'
 import CodeTabs from './CodeTabs.astro'
@@ -17,6 +18,12 @@ const snippets: Record<string, string> = {
   cloudflare: cloudflareSnippet
 }
 
+const clientTabs = [{ id: 'client', icon: 'mdi:monitor', title: 'Client' }]
+
+const clientSnippets: Record<string, string> = {
+  client: clientSnippet
+}
+
 interface Props {
   class?: string
 }
@@ -27,4 +34,14 @@ const { class: className } = Astro.props
 <div class:list={['mx-auto max-w-4xl', className]}>
   <SectionHeader label="Run Anywhere" title="One Codebase, Any Runtime" />
   <CodeTabs tabs={tabs} snippets={snippets} defaultTab="nodejs" />
+
+  <div class="mt-24">
+    <SectionHeader label="Client" title="Universal and type-safe on the Client" />
+    <CodeTabs
+      tabs={clientTabs}
+      snippets={clientSnippets}
+      defaultTab="client"
+      showTabs={false}
+    />
+  </div>
 </div>

@@ -1,6 +1,6 @@
 # Feathers
 
-> Feathers is a full-stack web framework for creating APIs and real-time applications with TypeScript or JavaScript. It uses a universal interface across client and server, is real-time by default, transport agnostic, and runs on Node.js (24+), Bun, Cloudflare Workers, browsers, and React Native.
+> Feathers is a full-stack web framework for creating APIs and real-time applications with TypeScript or JavaScript. It uses a universal interface across client and server, is real-time by default, transport agnostic, and runs on Node.js (24+), Bun, Cloudflare Workers, browsers, and React Native. Feathers has zero runtime dependencies and a small, consistent API, which reduces the context needed to build applications for both humans and AI assistants.
 
 Feathers is installed with `npm install feathers@pre --save`. Core imports come from `feathers`; additional modules include `feathers/http`, `feathers/http/node`, `feathers/client`, `feathers/errors`, and `feathers/hooks`.
 
@@ -380,12 +380,12 @@ await app.service('messages').create({ text: 'Hello' })
 
 Works in Node.js, Bun, React Native, and browsers with modern module loaders (Webpack, Parcel, Vite, etc.).
 
-Client types: `ClientServices<ST, X>` and `PublicServiceMethods<S, X>` from `feathers/client` infer typed client service methods from server service types. `ST` is a map of service paths to server service types (like the server `ServiceTypes`); `X` is the client params type, usually `FetchClientParams` from `feathers/client`.
+Client types: `ClientServices<ST, X>` and `PublicServiceMethods<S, X>` from `feathers/client` infer typed client service methods from server service types. `ST` is an exported map of service paths to server service types (like `Services` / `ServiceTypes`); `X` is the client params type, usually `FetchClientParams` from `feathers/client`.
 
 - `ClientServices` includes standard public methods only (`find`, `get`, `create`, `update`, `patch`, `remove`), preserving argument, `query`, and return types from the server service; trailing `params` arguments remain optional.
 - `X` adds client-specific params such as `headers`, `connection`, and `heartbeatTimeout`; the server method's query type is preserved.
 - `PublicServiceMethods<ServerService, X>` is the lower-level type for a single service and includes all Promise-returning methods (including custom methods).
-- Usage: `type ClientServiceTypes = ClientServices<Services, FetchClientParams>` then `const app = feathers<ClientServiceTypes>()`.
+- Usage: `import type { Services } from '../server/src/app.js'` then `type ClientServiceTypes = ClientServices<Services, FetchClientParams>` and `const app = feathers<ClientServiceTypes>()`.
 
 ### [HTTP Client](https://feathersjs.com/api/client/http)
 

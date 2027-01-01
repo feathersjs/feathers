@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { feathers } from 'feathers'
-import { createHandler, toNodeHandler } from 'feathers/http'
+import { createHandler } from 'feathers/http'
+import { toNodeHandler } from 'feathers/http/node'
 
 class MessageService {
   async find() {
@@ -8,7 +9,11 @@ class MessageService {
   }
 }
 
-const app = feathers<{ messages: MessageService }>()
+export type Services = {
+  messages: MessageService
+}
+
+const app = feathers<Services>()
 
 app.use('messages', new MessageService())
 
