@@ -85,7 +85,7 @@
     "release:minor": "release-it minor",
     "release:patch": "release-it patch",
     "release:premajor": "release-it premajor --preRelease=pre --plugins.@release-it/conventional-changelog.ignoreRecommendedBump",
-    "release:prerelease": "release-it prerelease --preRelease=pre --plugins.@release-it/conventional-changelog.ignoreRecommendedBump",
+    "release:prerelease": "release-it --preRelease=pre",
     "prettier": "npx prettier \"{src,fixtures}/**/*.ts\" --write",
     "eslint": "eslint \"{src,fixtures}/**/*.ts\" --fix",
     "lint": "npm run prettier && npm run eslint",
