@@ -82,7 +82,8 @@ export function getStatusCode(context: HookContext, body: any, location: string 
     return statusCodes.seeOther
   }
 
-  if (!body) {
+  // `false` and `0` are valid results, a 204 would drop them from the response
+  if (body === undefined || body === null || body === '') {
     return statusCodes.noContent
   }
 
