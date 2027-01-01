@@ -19,7 +19,7 @@
     "vue": "^3.5.48"
   },
   "devDependencies": {
-    "@feathersjs/generators": "^5.0.57",
+    "@feathersjs/generators": "^5.1.0",
     "@iconify-json/carbon": "^1.2.30",
     "@types/node": "^26.6.12",
     "@unocss/preset-typography": "^66.15.0",
