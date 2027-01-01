@@ -3,6 +3,30 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.0.0-pre.12](https://github.com/feathersjs/feathers/compare/v6.0.0-pre.11...v6.0.0-pre.12) (2027-01-01)
+
+### Bug Fixes
+
+* Benchmarks and performance improvements ([#3802](https://github.com/feathersjs/feathers/issues/3802)) ([a38ae4b](https://github.com/feathersjs/feathers/commit/a38ae4b325b55d901c5635669e1965dccc8fcbf8))
+* **client:** Reconnect SSE after the server ends the stream and fix client service issues (v6) ([#3767](https://github.com/feathersjs/feathers/issues/3767)) ([6ecbfa9](https://github.com/feathersjs/feathers/commit/6ecbfa9391f544ffe70615cf083830f23cfd7e4c))
+* **client:** Stringify dates in queries as ISO strings (v6) ([#3718](https://github.com/feathersjs/feathers/issues/3718)) ([6e35bb2](https://github.com/feathersjs/feathers/commit/6e35bb2c752ce6cdc95e5d62b249eee1d230e8c1))
+* **create-feathers:** Call app.setup in Deno and Bun apps ([#3719](https://github.com/feathersjs/feathers/issues/3719)) ([0d96127](https://github.com/feathersjs/feathers/commit/0d96127b5a7c7fa87106e6fdc270e289afba8fd4))
+* **create-feathers:** Improve app scaffold ([#3675](https://github.com/feathersjs/feathers/issues/3675)) ([258a185](https://github.com/feathersjs/feathers/commit/258a1852c01bf1d6a26d824633812fcba82238e6))
+* **feathers:** Keep sibling routes and handle inherited names in router and query parser ([#3768](https://github.com/feathersjs/feathers/issues/3768)) ([fd9c88b](https://github.com/feathersjs/feathers/commit/fd9c88bfab4f9673fab813ea27ae29b1254c2fb6))
+* **feathers:** Register service routes without extra slashes ([#3778](https://github.com/feathersjs/feathers/issues/3778)) ([9e7b33f](https://github.com/feathersjs/feathers/commit/9e7b33fb78aeff196ebefa75210492b526d05d9f))
+* **feathers:** skip prototype-polluting keys in _.merge ([#3689](https://github.com/feathersjs/feathers/issues/3689)) ([836ce6d](https://github.com/feathersjs/feathers/commit/836ce6d614564081a3e1911c7d092dd647500ddb))
+* **feathers:** Use context.dispatch for real-time events (v6) ([#3772](https://github.com/feathersjs/feathers/issues/3772)) ([883c29f](https://github.com/feathersjs/feathers/commit/883c29f782e3df868483526f4339554331579a31))
+* **hooks:** Allow synchronous functions to return null or undefined ([#3717](https://github.com/feathersjs/feathers/issues/3717)) ([4b9ae51](https://github.com/feathersjs/feathers/commit/4b9ae5132344b589419771890a39a8f6851986a0))
+* **http:** Do not allow standard methods via method override header ([#3715](https://github.com/feathersjs/feathers/issues/3715)) ([5a9a100](https://github.com/feathersjs/feathers/commit/5a9a1007f9c21848ab86753ebb3be89e2eadc4a6))
+* **http:** Initialize context.http for HTTP service calls ([#3716](https://github.com/feathersjs/feathers/issues/3716)) ([76c4251](https://github.com/feathersjs/feathers/commit/76c42515534300dab39085f37bd4150aff00c1f8))
+* Move to top level single package ([#3800](https://github.com/feathersjs/feathers/issues/3800)) ([03e359d](https://github.com/feathersjs/feathers/commit/03e359d211f876bd712b64ba0e57cc4cb1115d20))
+* Update all dependencies ([#3704](https://github.com/feathersjs/feathers/issues/3704)) ([ee493da](https://github.com/feathersjs/feathers/commit/ee493da1a9f5c55d22c1aea4fbb05a807e717ebe))
+
+### Features
+
+* Backports dove fixes and features to v6 ([#3801](https://github.com/feathersjs/feathers/issues/3801)) ([58cfda2](https://github.com/feathersjs/feathers/commit/58cfda20c5bbaebd22b7dd6663a4c0f8a0f775ba))
+* **http:** Production readiness for the HTTP handler, Node adapter and SSE (v6) ([#3765](https://github.com/feathersjs/feathers/issues/3765)) ([b377692](https://github.com/feathersjs/feathers/commit/b37769252bdb1811141f4d42580c8d46e8a35df6))
+
 # [6.0.0-pre.11](https://github.com/feathersjs/feathers/compare/v6.0.0-pre.10...v6.0.0-pre.11) (2026-03-19)
 
 ### Bug Fixes
