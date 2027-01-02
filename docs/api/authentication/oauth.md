@@ -355,10 +355,10 @@ When authenticating with a client-held provider token ([flow #2](#flow)), overri
 Normally, any OAuth provider set up in the [configuration](#configuration) will be initialized with the default [OAuthStrategy](#oauthstrategy). The flow for a specific provider can be customized by extending `OAuthStrategy` class and registering it under that name on the [AuthenticationService](./service.md):
 
 ```ts
-import { Application } from '@feathersjs/feathers'
+import { Application, Params } from '@feathersjs/feathers'
 import { AuthenticationService, JWTStrategy } from '@feathersjs/authentication'
-import type { OAuthProfile } from '@feathersjs/authentication'
 import { OAuthStrategy } from '@feathersjs/authentication-oauth'
+import type { OAuthProfile } from '@feathersjs/authentication-oauth'
 
 declare module './declarations' {
   interface ServiceTypes {
@@ -367,13 +367,13 @@ declare module './declarations' {
 }
 
 class MyGithubStrategy extends OAuthStrategy {
-  async getEntityData(profile: OAuthProfile) {
+  async getEntityData(profile: OAuthProfile, existing: any, params: Params) {
     // Include the `email` from the GitHub profile when creating
     // or updating a user that logged in with GitHub.
     // Profile data is only trustworthy after a real provider flow
     // (redirect callback or verified token login). Prefer create-time
     // or authenticated linking if email is a recovery channel.
-    const baseData = await super.getEntityData(profile)
+    const baseData = await super.getEntityData(profile, existing, params)
 
     return {
       ...baseData,

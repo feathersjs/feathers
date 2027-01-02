@@ -319,7 +319,8 @@ describe('feathers/hooks function', () => {
     const fn = hooks(hello, middleware([modifyArgs]).params('name'))
 
     const customContext = fn.createContext()
-    const resultContext = await fn('Daffl', {}, customContext)
+    const self = {}
+    const resultContext = await fn.call(self, 'Daffl', {}, customContext)
 
     assert.strictEqual(resultContext, customContext)
     assert.deepEqual(
@@ -327,7 +328,8 @@ describe('feathers/hooks function', () => {
       fn.createContext({
         arguments: ['Changed', {}, 'no'],
         name: 'Changed',
-        result: 'Hello Changed'
+        result: 'Hello Changed',
+        self
       })
     )
   })
@@ -348,7 +350,8 @@ describe('feathers/hooks function', () => {
     )
 
     const customContext = fn.createContext({ message })
-    const resultContext: HookContext = await fn('Dave', {}, customContext)
+    const self = {}
+    const resultContext: HookContext = await fn.call(self, 'Dave', {}, customContext)
 
     assert.strictEqual(resultContext, customContext)
     assert.deepEqual(
@@ -357,7 +360,8 @@ describe('feathers/hooks function', () => {
         arguments: ['Changed', {}],
         message: 'Custom message',
         name: 'Changed',
-        result: 'Hello Changed'
+        result: 'Hello Changed',
+        self
       })
     )
   })

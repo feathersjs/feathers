@@ -354,6 +354,43 @@ describe('Feathers Memory Service', () => {
       assert.strictEqual(Object.getPrototypeOf(service.store), null)
     })
 
+    it('does not overwrite a record with an explicit id when generating ids', async () => {
+      const service = new MemoryService<Person>({ multi: true })
+      const explicit = await service.create({ id: 1, name: 'Explicit', age: 1 })
+      const first = await service.create({ name: 'First', age: 2 })
+      const second = await service.create({ name: 'Second', age: 3 })
+
+      assert.deepStrictEqual(await service.get(explicit.id), explicit)
+      assert.notStrictEqual(first.id, explicit.id)
+      assert.notStrictEqual(second.id, explicit.id)
+      assert.strictEqual((await service.find({ paginate: false })).length, 3)
+    })
+
+    it('does not overwrite seeded records when generating ids', async () => {
+      const service = new MemoryService<Person>({
+        multi: true,
+        store: {
+          0: { id: 0, name: 'Seeded', age: 1 },
+          1: { id: 1, name: 'Also seeded', age: 2 }
+        }
+      })
+      const created = await service.create({ name: 'Created', age: 3 })
+
+      assert.strictEqual(created.id, 2)
+      assert.strictEqual((await service.find({ paginate: false })).length, 3)
+    })
+
+    it('keeps a falsy explicit id', async () => {
+      const service = new MemoryService<Person>({ multi: true, startId: 5 })
+      const zero = await service.create({ id: 0, name: 'Zero', age: 1 })
+      const empty = await service.create({ id: '', name: 'Empty', age: 2 } as any)
+
+      assert.strictEqual(zero.id, 0)
+      assert.strictEqual(empty.id, '' as any)
+      assert.deepStrictEqual(await service.get(0), zero)
+      assert.deepStrictEqual(await service.get('' as any), empty)
+    })
+
     it('rejects $and and $or that are not arrays', async () => {
       const service = new MemoryService<Person>({ multi: true })
       await service.create({ name: 'Dave', age: 32 })

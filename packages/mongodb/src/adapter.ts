@@ -13,7 +13,7 @@ import {
   FindOneAndDeleteOptions
 } from 'mongodb'
 import { BadRequest, MethodNotAllowed, NotFound } from '@feathersjs/errors'
-import { _ } from '@feathersjs/commons'
+import { omit } from '@feathersjs/commons'
 import type {
   AdapterParams,
   AdapterServiceOptions,
@@ -225,7 +225,7 @@ export class MongoDbAdapter<
     if (this.id === '_id') {
       // Default Mongo IDs cannot be updated. The Mongo library handles
       // this automatically.
-      return _.omit(data, this.id)
+      return omit(data, this.id)
     } else if (id !== null) {
       // If not using the default Mongo _id field set the ID to its
       // previous value. This prevents orphaned documents.
@@ -388,14 +388,26 @@ export class MongoDbAdapter<
 
     if (Array.isArray(data)) {
       const created = await model.insertMany(data.map(setId), params.mongodb).catch(errorHandler)
-      return this._find({
+      const insertedIds = Object.values(created.insertedIds)
+      const result = await this._find({
         ...params,
         paginate: false,
         query: {
-          _id: { $in: Object.values(created.insertedIds) },
+          _id: { $in: insertedIds },
           $select: params.query?.$select
         }
       })
+
+      // A pipeline can set its own order
+      if (params.pipeline) {
+        return result
+      }
+
+      // `$in` does not return the records in the order of the ids
+      const positions = new Map(insertedIds.map((_id, index) => [`${_id}`, index]))
+      const getPosition = (item: any) => positions.get(`${item._id}`) ?? insertedIds.length
+
+      return result.sort((a, b) => getPosition(a) - getPosition(b))
     }
 
     const created = await model.insertOne(setId(data), params.mongodb).catch(errorHandler)
