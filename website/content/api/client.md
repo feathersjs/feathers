@@ -92,12 +92,29 @@ await messageService.find({
 
 The inference works based on the method signatures of the server service type:
 
-- Standard public service methods (`find`, `get`, `create`, `update`, `patch` and `remove`) are included. Other methods and non-Promise properties are omitted.
+- The standard public service methods (`find`, `get`, `create`, `update`, `patch` and `remove`) are included, plus any custom methods listed in the service's `customMethods` property. Other methods and non-Promise properties are omitted.
+- Custom methods use the `(data, params)` signature. Their data, query, and return types are inferred from the server method.
 - The `query` type for `params` is retained from the server method's `Params<Query>` type. All other client parameters come from `X`, so client specific options like `headers` or `heartbeatTimeout` are available as well.
 - Trailing `params` arguments remain optional.
 - Return types are inferred from the server service methods (for example `Promise<Paginated<Message>>`).
 
-`PublicServiceMethods<S, X>` is the lower level type used to infer all Promise-returning methods for a single service type. `X` also defaults to `FetchClientParams`:
+To include custom methods in client-side inference, declare them in the server service's `customMethods` property with `as const` (see [Custom Methods](./services#custom-methods)):
+
+```ts
+import type { Params } from 'feathers'
+
+class MessageService {
+  readonly customMethods = ['markRead'] as const
+
+  async markRead(data: { id: number }, params: Params): Promise<Message> {
+    // ...
+  }
+}
+```
+
+On the client, `app.service('messages').markRead({ id: 1 })` is then inferred as returning `Promise<Message>`.
+
+`PublicServiceMethods<S, X>` is the lower level type used to infer all Promise-returning methods for a single service type, including custom methods. `X` also defaults to `FetchClientParams`:
 
 ```ts
 import type { PublicServiceMethods } from 'feathers/client'

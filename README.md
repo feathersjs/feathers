@@ -136,7 +136,7 @@ The LLM may ask the user to confirm these choices.
 - Database adapters are not recommended. Implement service methods directly using the database driver, ORM/SDK or API the application needs. Use runtime built-ins where possible (for example `node:sqlite`).
 - Authentication has no built-in plugin. Ask whether the application is an API or a user-facing application: use API key authentication for APIs, or Better Auth for user-facing applications, validating credentials in an `around` hook. See [Authentication](https://feathersjs.com/api/authentication).
 - Schemas have no built-in package. Define types and validate/transform data in hooks using Zod by default, or another Standard Schema-compatible validation library if the user prefers.
-- Client service types must be inferred from the server. Export a `Services` map from the server app and type the client app with `ClientServices<Services>` from `feathers/client` (`FetchClientParams` is the default params type); do not duplicate server service types on the client.
+- Client service types must be inferred from the server. Export a `Services` map from the server app and type the client app with `ClientServices<Services>` from `feathers/client` (`FetchClientParams` is the default params type); do not duplicate server service types on the client. Declare custom methods with `readonly customMethods = [...] as const` on the server service so they are exposed and included in client types.
 - CLI generators are deprecated. Structure the application in the simplest way that fits: start with an `app.ts` for application setup and one file per service, then split into more modules only as needed. Do not suggest `npm create feathers`-style scaffolding or generator-driven layouts.
 - If a user needs the previous v4/v5 APIs, point them to https://eagle.feathersjs.com. Otherwise, generate v6 code.
 - If an API is unclear, inspect the installed `feathers` type definitions or the documentation instead of guessing from v4/v5 examples.
@@ -177,7 +177,7 @@ See the instructions above for the key rules for LLM-generated code. For migrati
 const app = feathers<ServiceTypes, Configuration>()
 ```
 
-- `app.use(path, service, options?) -> app`: Register a service. `path` is URL-friendly, may contain `/`, may be `/`, and may contain placeholders like `:userId/messages` (populated in `params.route`). `options.methods` = externally allowed methods (defaults to all standard methods when `undefined`; when set, list **all** allowed methods including standard ones). `options.events` = public custom events emitted by the service. `options.serviceEvents` = full event list sent to clients, replacing the default standard events instead of adding to them. `options.routeParams` = static route params to merge into `params.route`. Registering a Feathers app as `service` mounts it as a sub-app under `path`.
+- `app.use(path, service, options?) -> app`: Register a service. `path` is URL-friendly, may contain `/`, may be `/`, and may contain placeholders like `:userId/messages` (populated in `params.route`). `options.methods` = externally allowed methods (defaults to all implemented standard methods plus the service's `customMethods` property; when set, list **all** allowed methods including standard ones and takes precedence over `customMethods`). `options.events` = public custom events emitted by the service. `options.serviceEvents` = full event list sent to clients, replacing the default standard events instead of adding to them. `options.routeParams` = static route params to merge into `params.route`. Registering a Feathers app as `service` mounts it as a sub-app under `path`.
 - `app.unuse(path) -> Promise<service>`: Unregister service and call its `teardown`.
 - `app.service(path) -> service`: Get the wrapped service (adds events and Feathers methods). On the server, use the original registered path; use `lookup` for placeholder routes. Do not use `app.services[path]` directly.
 - `app.lookup(path) -> { service, params } | null`: Resolve route placeholders server-side; pass `lookup.params` as `params.route`. Case-insensitive routes: `app.routes.caseSensitive = false`.
@@ -196,7 +196,7 @@ const app = feathers<ServiceTypes, Configuration>()
 
 Services are objects or class instances implementing service methods. Always use the service returned by `app.service(path)`.
 
-Standard methods (all async or return Promise; methods are optional and unimplemented methods throw `NotImplemented`, but a service must implement at least one standard method to be registered; all methods listed in `options.methods` must exist):
+Standard methods (all async or return Promise; methods are optional and unimplemented methods throw `NotImplemented`, but a service must implement at least one standard method to be registered; all methods listed in `customMethods` or `options.methods` must exist):
 
 - `find(params)`: List resources; `params.query` filters data. May return an object instead of array.
 - `get(id, params)`: Retrieve one resource.
@@ -224,7 +224,7 @@ Async iterators:
 Custom methods:
 
 - Signature `(data, params)`, async/Promise; can be used with hooks.
-- Must pass all public methods in `app.use` `options.methods`; this applies only to external access. All methods remain available internally.
+- Declare custom methods with a `readonly customMethods = [...] as const` property on the service. They are added to the standard service methods for external access and inferred as client methods from the server's exported `Services` type. To control the complete externally available method list (e.g. disable standard methods), pass all methods in `app.use` `options.methods`, which takes precedence over `customMethods`. This applies only to external access; all methods remain available internally.
 - Exposed via HTTP `POST` with `X-Service-Method: methodName`; standard service methods cannot be called this way (use their HTTP method).
 - Implement `patch` for partial updates/`PATCH`; implement `update` for full replacement.
 
@@ -434,7 +434,7 @@ Responses:
 
 CORS: the default handler sets `Access-Control-Allow-Origin` to the request `Origin` (or `*`) and `Vary: Origin`. Preflight `OPTIONS` requests return `204` with `Access-Control-Allow-Methods` containing the target service's allowed methods plus `OPTIONS`, and `Access-Control-Allow-Headers: accept, accept-language, content-language, content-type, range, authorization, x-service-method`. Credentials are not allowed by default; use the `cors()` middleware to configure allowed origins and credentials.
 
-Custom methods: send `POST /service-path` with `X-Service-Method: myCustomMethod` and a JSON body; calls `service.myCustomMethod(data, params)`. The custom method must be listed in `options.methods`; standard service methods cannot be called through `X-Service-Method`. Use `{}` when a custom method call has no data.
+Custom methods: send `POST /service-path` with `X-Service-Method: myCustomMethod` and a JSON body; calls `service.myCustomMethod(data, params)`. The custom method must be listed in the service's `customMethods` property or `options.methods`; standard service methods cannot be called through `X-Service-Method`. Use `{}` when a custom method call has no data.
 
 ## [Real-Time](https://feathersjs.com/api/real-time)
 
@@ -475,7 +475,8 @@ Works in Node.js, Bun, React Native, and browsers with modern module loaders (We
 
 Client types: `ClientServices<ST, X>` and `PublicServiceMethods<S, X>` from `feathers/client` infer typed client service methods from server service types. `ST` is an exported map of service paths to server service types (like `Services` / `ServiceTypes`); `X` is the client params type and defaults to `FetchClientParams` from `feathers/client`.
 
-- `ClientServices` includes standard public methods only (`find`, `get`, `create`, `update`, `patch`, `remove`), preserving argument, `query`, and return types from the server service; trailing `params` arguments remain optional, and other methods and non-Promise properties are omitted.
+- `ClientServices` includes the standard public methods (`find`, `get`, `create`, `update`, `patch`, `remove`) and any custom methods listed in each service's `customMethods` property (with `as const`). Argument, `query`, and return types are preserved; trailing `params` arguments remain optional, and non-Promise properties and unlisted methods are omitted.
+- Custom methods listed in `customMethods` are included using their `(data, params)` signature, so data, query, and return types are inferred on the client.
 - `X` adds client-specific params such as `headers`, `connection`, and `heartbeatTimeout`; the server method's query type is preserved.
 - `PublicServiceMethods<ServerService, X>` is the lower-level type for a single service and includes all Promise-returning methods (including custom methods). `X` also defaults to `FetchClientParams`.
 - Usage: `import type { Services } from '../server/src/app.js'` then `type ClientServiceTypes = ClientServices<Services>` and `const app = feathers<ClientServiceTypes>()`.
@@ -490,7 +491,7 @@ Client types: `ClientServices<ST, X>` and `PublicServiceMethods<S, X>` from `fea
 - Streaming responses: async generators/iterators from server are detected and returned as an async iterable; consume with `for await (const chunk of response)`. Useful for LLM tokens, progress updates, live feeds. The client buffers and correctly parses SSE events split across network chunks. For streams that send server heartbeats, pass `params.heartbeatTimeout` (ms) to fail with `Timeout` if nothing arrives for that long; streams without heartbeats never time out.
 - Route placeholders: call service path with placeholders and pass `params.route` values, e.g. `app.service('users/:userId/messages').find({ route: { userId: 2 } })`.
 - Responses with status `204` return `null`. Non-2xx responses reject with a matching Feathers error (or `Error`) including `error.response`; connection failures can reject with `Unavailable`.
-- Custom methods: the default `ProxiedFetchClient` exposes service custom methods as callable functions and sends them via `POST` with `X-Service-Method` (the method must still be allowed by the server's `options.methods`).
+- Custom methods: the default `ProxiedFetchClient` exposes service custom methods as callable functions and sends them via `POST` with `X-Service-Method` (the method must still be allowed by the server's `customMethods` property or `options.methods`).
 
 Direct HTTP API (without Feathers client):
 
@@ -507,7 +508,7 @@ Direct HTTP API (without Feathers client):
 - `PUT/PATCH/DELETE /messages?...` with no ID calls the method with `id = null` and `params.query` for bulk operations; the service must implement the multi-record behavior.
 - Auth: `Authorization: Bearer <token>` (validated by your authentication hook).
 - Create accepts a JSON object or array.
-- Custom methods: `POST /messages` with `X-Service-Method: myCustomMethod` and JSON body; the method must be listed in `options.methods` and standard methods cannot be called this way.
+- Custom methods: `POST /messages` with `X-Service-Method: myCustomMethod` and JSON body; the method must be listed in the service's `customMethods` property or `options.methods` and standard methods cannot be called this way.
 - Set `Accept: application/json` and `Content-Type: application/json` for JSON requests.
 
 ### [Real-Time](https://feathersjs.com/api/client/sse)

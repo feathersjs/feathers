@@ -52,7 +52,7 @@ Always use the service returned by `app.service(path)` not the service object or
 ::
 
 ::tip
-Methods are optional and if a method is not implemented Feathers will automatically throw a `NotImplemented` error. At least one standard service method must be implemented to be considered a service. If you used `methods` option when registering the service via [app.use](./application#usepath-service--options), all methods listed must be available.
+Methods are optional and if a method is not implemented Feathers will automatically throw a `NotImplemented` error. At least one standard service method must be implemented to be considered a service. All methods listed in the `customMethods` property or the `methods` option of [app.use](./application#usepath-service--options) must be available.
 ::
 
 Service methods must use [async/await](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function) or return a [Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise) and can have the following parameters:
@@ -218,7 +218,7 @@ Each yielded value is emitted as it becomes available. How the stream is deliver
 
 A custom method is any other service method you want to expose publicly. A custom method **must have** the signature of `(data, params)` with the same semantics as standard service methods (`data` is the payload, `params` is the service [params](#params)). They can be used with [hooks](./hooks) and must be `async` or return a Promise.
 
-In order to register a public custom method, the names of _all methods_ have to be passed as the `methods` option when registering the service with [app.use()](./application#usepath-service--options)
+To expose custom methods, declare their names as a `readonly customMethods` property with `as const` on the service. They are added to the standard service methods for runtime registration and included in [client-side type inference](./client#client-types).
 
 ```ts
 import { feathers } from 'feathers'
@@ -229,6 +229,8 @@ type CustomData = {
 }
 
 class MyService {
+  readonly customMethods = ['myCustomMethod'] as const
+
   async get(id: Id, params: Params) {
     return {
       id,
@@ -247,16 +249,15 @@ type ServiceTypes = {
 
 const app = feathers<ServiceTypes>()
 
-app.use('my-service', new MyService(), {
-  // Pass all methods you want to expose
-  methods: ['get', 'myCustomMethod']
-})
+app.use('my-service', new MyService())
 ```
+
+Standard service methods are exposed by default in addition to the methods listed in `customMethods`. To control the complete list of externally available methods (for example to disable a standard method), pass the complete list as the `methods` option when registering the service with [app.use()](./application#usepath-service--options). When both are set, `options.methods` takes precedence.
 
 See the [HTTP API](./client/http#custom-methods) section on how to use those custom methods via HTTP.
 
 ::warning[Important]
-When passing the `methods` option **all methods** you want to expose, including standard service methods, must be listed. This allows to completely disable standard service method you might not want to expose. The `methods` option only applies to external access (e.g. via HTTP). All methods continue to be available internally on the server.
+The `customMethods` property and `methods` option only control external access (e.g. via HTTP). All methods continue to be available internally on the server.
 ::
 
 ## Feathers functionality

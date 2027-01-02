@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 import { describe, it } from 'vitest'
 import assert from 'assert'
-import { feathers, Feathers, getServiceOptions, Id, version } from '../src/index.js'
+import { feathers, Feathers, getServiceOptions, Id, Params, version } from '../src/index.js'
 
 describe('Feathers application', () => {
   it('initializes', () => {
@@ -190,6 +190,61 @@ describe('Feathers application', () => {
 
       feathers().use('dummy', dummyService, {
         methods: []
+      })
+    })
+
+    it('adds customMethods on the service instance to the default methods', async () => {
+      class CustomService {
+        readonly customMethods = ['customMethod'] as const
+
+        async get(id: Id) {
+          return { id }
+        }
+
+        async customMethod(data: any, params: Params) {
+          return { data, params }
+        }
+
+        async notExposed(data: any) {
+          return data
+        }
+      }
+
+      const app = feathers<{ custom: CustomService }>().use('custom', new CustomService())
+      const service = app.service('custom')
+
+      assert.deepStrictEqual(getServiceOptions(service).methods, ['get', 'customMethod'])
+      assert.deepStrictEqual(await service.get('test'), { id: 'test' })
+      assert.deepStrictEqual(await service.customMethod({ message: 'hi' }), {
+        data: { message: 'hi' },
+        params: {}
+      })
+    })
+
+    it('gives options.methods precedence over customMethods', async () => {
+      class CustomService {
+        readonly customMethods = ['customMethod'] as const
+
+        async get(id: Id) {
+          return { id }
+        }
+
+        async create(data: any) {
+          return data
+        }
+
+        async customMethod(data: any) {
+          return data
+        }
+      }
+
+      const app = feathers<{ custom: CustomService }>().use('custom', new CustomService(), {
+        methods: ['create']
+      })
+
+      assert.deepStrictEqual(getServiceOptions(app.service('custom')).methods, ['create'])
+      assert.deepStrictEqual(await app.service('custom').create({ message: 'hi' }), {
+        message: 'hi'
       })
     })
 
