@@ -8,6 +8,8 @@ Feathers v6 focuses back on Feathers strengths around its minimal core:
 
 It has **zero runtime dependencies** and works on all web runtimes using Web Standard APIs: Node.js, Bun, Cloudflare Workers, the browser and React Native. There are no longer separate packages for Express/Koa, Socket.IO, authentication, schemas or database adapters. There is no CLI or generators.
 
+<img style="margin: 2em; border-radius: 1rem;" src="/img/migrating.svg" alt="Bird meeting">
+
 ## Migrating from v4 and v5
 
 A compatibility version for previous Feathers v4 and v5 applications to upgrade to is available at [https://eagle.feathersjs.com](https://eagle.feathersjs.com). New projects, new documentation examples and LLM-generated code should use the `feathers` v6 package instead.

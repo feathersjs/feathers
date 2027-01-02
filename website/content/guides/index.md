@@ -2,6 +2,8 @@
 
 Let's learn Feathers! In this guide we'll build a message API from scratch using Node.js and its built-in SQLite database. You'll see how Feathers makes it easy to create a real-time API with just a few lines of code.
 
+<img style="margin: 2em; border-radius: 1rem;" src="/img/spacewalk-ready.svg" alt="Getting started">
+
 Feathers works with all [currently active NodeJS releases](https://github.com/nodejs/Release#release-schedule). This guide uses features from the most current stable NodeJS release which you can get from the [NodeJS website](https://nodejs.org/en/).
 
 After installation, the `node` and `npm` commands should be available on the terminal:
