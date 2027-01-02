@@ -24,10 +24,12 @@ import { fetchClient } from 'feathers/client'
 
 const app = feathers()
 
-app.configure(fetchClient(fetch, {
-  baseUrl: 'http://api.my-feathers-server.com',
-  sse: 'sse'
-}))
+app.configure(
+  fetchClient(fetch, {
+    baseUrl: 'http://api.my-feathers-server.com',
+    sse: 'sse'
+  })
+)
 
 await app.setup()
 
@@ -48,25 +50,23 @@ Feathers also exports the `ClientServices` and `PublicServiceMethods` utility ty
 `ClientServices<ST, X>` takes two type parameters:
 
 - `ST`: A map of service paths to server service types, like the exported `Services` type used on the server application
-- `X`: The client side `params` type. For the HTTP client this is usually `FetchClientParams` from `feathers/client`
+- `X`: The client side `params` type. Defaults to `FetchClientParams` from `feathers/client`, which is used by the HTTP client
 
 ```ts
 import { feathers } from 'feathers'
-import {
-  fetchClient,
-  type ClientServices,
-  type FetchClientParams
-} from 'feathers/client'
+import { fetchClient, type ClientServices } from 'feathers/client'
 import type { Services } from '../server/src/app.js'
 
-type ClientServiceTypes = ClientServices<Services, FetchClientParams>
+type ClientServiceTypes = ClientServices<Services>
 
 const app = feathers<ClientServiceTypes>()
 
-app.configure(fetchClient(fetch, {
-  baseUrl: 'http://api.my-feathers-server.com',
-  sse: 'sse'
-}))
+app.configure(
+  fetchClient(fetch, {
+    baseUrl: 'http://api.my-feathers-server.com',
+    sse: 'sse'
+  })
+)
 
 const messageService = app.service('messages')
 
@@ -97,13 +97,13 @@ The inference works based on the method signatures of the server service type:
 - Trailing `params` arguments remain optional.
 - Return types are inferred from the server service methods (for example `Promise<Paginated<Message>>`).
 
-`PublicServiceMethods<S, X>` is the lower level type used to infer all Promise-returning methods for a single service type:
+`PublicServiceMethods<S, X>` is the lower level type used to infer all Promise-returning methods for a single service type. `X` also defaults to `FetchClientParams`:
 
 ```ts
-import type { PublicServiceMethods, FetchClientParams } from 'feathers/client'
+import type { PublicServiceMethods } from 'feathers/client'
 import type { MessageService } from '../server/src/services/messages'
 
-type MessageClientService = PublicServiceMethods<MessageService, FetchClientParams>
+type MessageClientService = PublicServiceMethods<MessageService>
 ```
 
 ## React Native
@@ -122,10 +122,12 @@ import { fetchClient } from 'feathers/client'
 
 const app = feathers()
 
-app.configure(fetchClient(fetch, {
-  baseUrl: 'http://api.my-feathers-server.com',
-  sse: 'sse'
-}))
+app.configure(
+  fetchClient(fetch, {
+    baseUrl: 'http://api.my-feathers-server.com',
+    sse: 'sse'
+  })
+)
 
 await app.setup()
 

@@ -5,12 +5,17 @@ import ThemeToggle from './ThemeToggle.astro'
 
 interface Props {
   class?: string
+  fullWidthLogo?: boolean
 }
-const { class: className } = Astro.props
+const { class: className, fullWidthLogo = false } = Astro.props
+const mobileLogoClass = ['sm:hidden mt-3', fullWidthLogo ? 'w-8/12 px-4 mb-6' : 'max-w-8/12 pl-4']
 ---
 
 <div class:list={['relative flex flex-col', className]} data-pagefind-ignore>
-  <Logo class="sm:hidden mt-3 max-w-8/12 pl-4" />
+  <Logo
+    class={mobileLogoClass.join(' ')}
+    imgClass={fullWidthLogo ? 'w-full h-auto' : undefined}
+  />
 
   <div class="navbar pt-0 sm:pt-3">
     <div class="navbar-start">
@@ -18,7 +23,7 @@ const { class: className } = Astro.props
     </div>
 
     <div class="navbar-center">
-      <div class="flex flex-row items-center gap-6 rounded-box bg-base-100/10 p-3 sm:px-12">
+      <div class="flex flex-row items-center gap-6 rounded-box bg-base-100/10 px-5 py-3 sm:px-14 sm:py-4">
         <a href="/api" class="font-medium">Docs</a>
         <a href="/help">Help</a>
       </div>

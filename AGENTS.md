@@ -7,6 +7,11 @@
 - Core areas include services, hooks, events/channels, routing, query parsing, HTTP (`createHandler` / `toNodeHandler`), SSE, and the fetch client.
 - Feathers v6 does not include database adapters, authentication, schema packages, or CLI generators. Changes in the v5 (`dove`) branch for those packages are not directly applicable.
 
+## Documentation
+
+- `README.md` is the same as `llms.txt` (copied to `website/public/llms.txt` during the website build) and should always be kept up to date with the details and usage documented in `website/content/`.
+- When changing documentation in `website/content/`, check for corresponding sections in `README.md` and update them to match.
+
 ## Code changes
 
 - Keep changes small and consistent with the surrounding code structure, naming, and style.

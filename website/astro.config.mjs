@@ -1,3 +1,4 @@
+import { copyFileSync } from 'node:fs'
 import { defineConfig } from 'astro/config'
 import { unified } from '@astrojs/markdown-remark'
 import tailwindcss from '@tailwindcss/vite'
@@ -9,6 +10,15 @@ import { remarkMdcContainers, remarkNormalizeCodeLang } from './plugins/remark-m
 import { rehypeImageCaptions } from './plugins/rehype-image-captions.mjs'
 import { remarkResolveLinks } from './plugins/remark-resolve-links.mjs'
 
+const copyLlmsTxt = {
+  name: 'copy-llms-txt',
+  hooks: {
+    'astro:build:start': () => {
+      copyFileSync(new URL('../README.md', import.meta.url), new URL('./public/llms.txt', import.meta.url))
+    }
+  }
+}
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://feathersjs.com',
@@ -19,7 +29,7 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()]
   },
-  integrations: [sitemap()],
+  integrations: [sitemap(), copyLlmsTxt],
   markdown: {
     processor: unified({
       remarkPlugins: [remarkNormalizeCodeLang, remarkResolveLinks, remarkMdcContainers],

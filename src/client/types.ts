@@ -1,3 +1,5 @@
+import type { FetchClientParams } from './fetch.js'
+
 // Utility type to pick only the `query` property from Params if it exists
 type QueryParams<T> = T extends { query?: infer Q } ? { query?: Q } : never
 
@@ -16,7 +18,7 @@ type MethodParams<T, X> = T extends (...args: any[]) => any
 type MethodReturnType<T> = T extends (...args: any[]) => infer R ? R : any
 
 // Define a type that represents the methods and their inferred types
-export type PublicServiceMethods<S, X> = {
+export type PublicServiceMethods<S, X = FetchClientParams> = {
   [K in keyof S]: S[K] extends (...args: any[]) => Promise<any>
     ? (...args: MethodParams<S[K], X>) => MethodReturnType<S[K]>
     : never
@@ -34,6 +36,6 @@ type ConditionalPublicMethods<T, Keys> = Pick<T, NonNeverKeys<ConditionalPick<T,
 
 type DefaultMethodNames = 'create' | 'find' | 'get' | 'update' | 'remove' | 'patch'
 
-export type ClientServices<ST, X> = {
+export type ClientServices<ST, X = FetchClientParams> = {
   [K in keyof ST]: ConditionalPublicMethods<PublicServiceMethods<ST[K], X>, DefaultMethodNames>
 }
