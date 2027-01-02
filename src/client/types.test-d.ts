@@ -1,6 +1,6 @@
 import { describe, it, expectTypeOf } from 'vitest'
 import { feathers, type Id, type Paginated, type Params } from '../index.js'
-import { fetchClient, type FetchClientParams } from './index.js'
+import { fetchClient } from './index.js'
 import type { ClientServices, PublicServiceMethods } from './types.js'
 
 interface Message {
@@ -63,7 +63,7 @@ type Services = {
   other: OtherService
 }
 
-type ClientServiceTypes = ClientServices<Services, FetchClientParams>
+type ClientServiceTypes = ClientServices<Services>
 type MessageClientService = ClientServiceTypes['messages']
 
 describe('ClientServices', () => {
@@ -123,7 +123,7 @@ describe('ClientServices', () => {
 
 describe('PublicServiceMethods', () => {
   it('infers all Promise-returning methods for a single service', () => {
-    type Methods = PublicServiceMethods<MessageService, FetchClientParams>
+    type Methods = PublicServiceMethods<MessageService>
 
     expectTypeOf<Methods['create']>().returns.toEqualTypeOf<Promise<Message>>()
     expectTypeOf<Methods['customMethod']>().returns.toEqualTypeOf<Promise<{ value: string }>>()

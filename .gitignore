@@ -1,4 +1,5 @@
 .DS_Store
+Thumbs.db
 
 # Logs
 logs
@@ -29,14 +30,25 @@ node_modules
 
 # Users Environment Variables
 .lock-wscript
+.env
+.env.*
+!.env.example
 
 # IDEs
 .idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
 
 # Distributables
 dist/
 .nyc_output/
 .cache
+.wrangler
+*.tgz
 
 # TypeScript compiled files
 lib
@@ -48,3 +60,5 @@ docs/.vitepress/cache
 website/node_modules
 website/.nuxt
 website/.output
+website/.astro
+website/public/llms.txt

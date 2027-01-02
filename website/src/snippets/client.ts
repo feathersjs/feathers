@@ -1,8 +1,8 @@
 import { feathers } from 'feathers'
-import { fetchClient, type ClientServices, type FetchClientParams } from 'feathers/client'
+import { fetchClient, type ClientServices } from 'feathers/client'
 import type { Services } from '../server/src/app.js'
 
-type ClientServiceTypes = ClientServices<Services, FetchClientParams>
+type ClientServiceTypes = ClientServices<Services>
 
 const app = feathers<ClientServiceTypes>()
 
