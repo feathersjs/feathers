@@ -722,12 +722,21 @@ describe('@feathersjs/express/rest provider', () => {
     let server: Server
     let app: express.Application
 
+    class EchoService extends Service {
+      async echo(data: any) {
+        return data.value
+      }
+    }
+
     before(async () => {
       app = expressify(feathers())
         .use(express.json())
         .configure(rest())
         .use('/todo', new Service(), {
           methods: ['find', 'customMethod']
+        })
+        .use('/echo', new EchoService(), {
+          methods: ['find', 'echo']
         })
         .use(errorHandler)
 
@@ -749,6 +758,19 @@ describe('@feathersjs/express/rest provider', () => {
         method: 'customMethod',
         provider: 'rest'
       })
+    })
+
+    it('sends false and 0 results with a 200', async () => {
+      for (const value of [false, 0]) {
+        const res = await axios.post<any>(
+          'http://localhost:4781/echo',
+          { value },
+          { headers: { 'X-Service-Method': 'echo' } }
+        )
+
+        assert.strictEqual(res.status, 200)
+        assert.strictEqual(res.data, value)
+      }
     })
 
     it('throws MethodNotImplement for .setup, non option and default methods', async () => {

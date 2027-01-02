@@ -48,6 +48,19 @@ describe('@feathersjs/transport-commons HTTP helpers', () => {
     assert.strictEqual(http.getResponse({ result: true } as HookContext).status, http.statusCodes.success)
   })
 
+  it('getResponse only uses 204 when there is no result', () => {
+    for (const result of [undefined, null, '']) {
+      assert.strictEqual(http.getResponse({ result } as HookContext).status, http.statusCodes.noContent)
+    }
+
+    for (const result of [false, 0]) {
+      const response = http.getResponse({ result } as HookContext)
+
+      assert.strictEqual(response.status, http.statusCodes.success)
+      assert.strictEqual(response.body, result)
+    }
+  })
+
   it('getResponse headers', () => {
     const headers = { key: 'value' } as any
     const headersContext = {

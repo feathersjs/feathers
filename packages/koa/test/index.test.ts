@@ -347,6 +347,8 @@ describe('@feathersjs/koa context.http', () => {
     app.use('accepted', service(null, { status: 202, headers: { 'X-Job': '12' } }))
     app.use('accepted-body', service({ id: 12 }, { status: 202 }))
     app.use('nothing', service(null, {}))
+    app.use('false', service(false, {}))
+    app.use('zero', service(0, {}))
     app.hooks({
       around: {
         all: [
@@ -385,5 +387,15 @@ describe('@feathersjs/koa context.http', () => {
     const res = await request('nothing')
 
     assert.equal(res.status, 204)
+  })
+
+  it('sends false and 0 results with a 200', async () => {
+    const falseResult = await request('false')
+    const zeroResult = await request('zero')
+
+    assert.equal(falseResult.status, 200)
+    assert.strictEqual(falseResult.data, false)
+    assert.equal(zeroResult.status, 200)
+    assert.strictEqual(zeroResult.data, 0)
   })
 })
