@@ -240,6 +240,14 @@ describe('@feathersjs/commons utils', () => {
       )
 
       assert.equal(_.merge('hello', {}), 'hello')
+
+      // A nested object replaces a non-object target value instead of
+      // being silently dropped
+      assert.deepEqual(_.merge({ a: 'x', b: [1], c: 1 }, { a: { y: 2 }, b: { z: 3 }, c: { w: 4 } }), {
+        a: { y: 2 },
+        b: { z: 3 },
+        c: { w: 4 }
+      })
     })
 
     it('merge does not pollute Object.prototype', () => {

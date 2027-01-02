@@ -151,7 +151,7 @@ export function merge(target: any, source: any) {
       return
     }
     if (isObject(source[key])) {
-      if (!target[key]) {
+      if (!isObject(target[key])) {
         Object.assign(target, { [key]: {} })
       }
 
