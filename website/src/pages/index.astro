@@ -11,7 +11,6 @@ const feathersProduct = {
   description: 'The universal web framework',
   longDescription:
     'The minimal web framework with a universal interface. Zero runtime dependencies. Realtime by default. Type-safe from server to client. Transport agnostic. Runs on every web runtime. Any frontend framework.',
-  logo: '/img/logo-feathers-white.svg',
   link: '/guides',
   meta: {
     docLink: '/api',
@@ -23,7 +22,7 @@ const feathersProduct = {
 const title = `${feathersProduct.shortName ?? 'Feathers'} - ${feathersProduct.description}`
 ---
 
-<PageLayout title={title} description={feathersProduct.longDescription}>
+<PageLayout title={title} description={feathersProduct.longDescription} fullWidthLogo>
   <div>
     <div
       class="max-w-screen overflow-x-hidden bg-[url('/img/top_background.svg')] bg-cover bg-center bg-no-repeat text-primary-content"

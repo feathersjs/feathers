@@ -28,30 +28,45 @@ npm install feathers@pre --save
 
 Feathers v6 is currently published under the `pre` tag. Once stable, install it with `npm install feathers --save`.
 
-A minimal Node.js API server:
+A minimal TypeScript API server with a messages service (`src/app.ts`):
 
-```js
-import { createServer } from 'node:http'
+```ts
 import { feathers } from 'feathers'
-import { createHandler } from 'feathers/http'
-import { toNodeHandler } from 'feathers/http/node'
 
-class MessageService {
-  messages = []
+export type Message = {
+  id: number
+  text: string
+}
+
+export class MessageService {
+  messages: Message[] = []
 
   async find() {
     return this.messages
   }
 
-  async create(data) {
+  async create(data: Pick<Message, 'text'>) {
     const message = { id: this.messages.length, ...data }
     this.messages.push(message)
     return message
   }
 }
 
-const app = feathers()
+export type Services = {
+  messages: MessageService
+}
+
+export const app = feathers<Services>()
 app.use('messages', new MessageService())
+```
+
+Serve it on Node.js (`src/index.ts`):
+
+```ts
+import { createServer } from 'node:http'
+import { createHandler } from 'feathers/http'
+import { toNodeHandler } from 'feathers/http/node'
+import { app } from './app.js'
 
 const handler = createHandler(app)
 const server = createServer(toNodeHandler(handler))
@@ -59,7 +74,28 @@ server.listen(3030)
 await app.setup(server)
 ```
 
-Feathers v6 uses Web Standard `Request`/`Response` through `createHandler` from `feathers/http`, with `toNodeHandler` from `feathers/http/node` for Node.js. Real-time updates use Server-Sent Events (SSE) via `SseService` and the `fetchClient` `sse` option.
+The client imports the exported `Services` type and gets inferred types automatically (`src/client.ts`):
+
+```ts
+import { feathers } from 'feathers'
+import { fetchClient, type ClientServices } from 'feathers/client'
+import type { Services } from './app.js'
+
+type ClientServiceTypes = ClientServices<Services>
+
+const client = feathers<ClientServiceTypes>()
+
+client.configure(fetchClient(fetch, {
+  baseUrl: 'http://localhost:3030'
+}))
+
+await client.setup()
+
+const message = await client.service('messages').create({ text: 'Hello' })
+console.log(message.id, message.text)
+```
+
+Feathers v6 uses Web Standard `Request`/`Response` through `createHandler` from `feathers/http`, with `toNodeHandler` from `feathers/http/node` for Node.js. `ClientServices<Services>` infers client service methods, arguments, queries, and return types from the server's exported `Services` type. Real-time updates use Server-Sent Events (SSE) via `SseService` and the `fetchClient` `sse` option.
 
 See the [Quick Start guide](https://feathersjs.com/guides) for a full walkthrough, including SQLite persistence, authentication hooks, real-time events, and a browser client.
 
@@ -103,6 +139,7 @@ The LLM may ask the user to confirm these choices.
 - Client service types must be inferred from the server. Export a `Services` map from the server app and type the client app with `ClientServices<Services>` from `feathers/client` (`FetchClientParams` is the default params type); do not duplicate server service types on the client.
 - CLI generators are deprecated. Structure the application in the simplest way that fits: start with an `app.ts` for application setup and one file per service, then split into more modules only as needed. Do not suggest `npm create feathers`-style scaffolding or generator-driven layouts.
 - If a user needs the previous v4/v5 APIs, point them to https://eagle.feathersjs.com. Otherwise, generate v6 code.
+- If an API is unclear, inspect the installed `feathers` type definitions or the documentation instead of guessing from v4/v5 examples.
 
 Legacy v4/v5 package mapping:
 
