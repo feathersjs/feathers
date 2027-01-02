@@ -184,7 +184,16 @@ export class MemoryAdapter<
       return Promise.all(data.map((current) => this._create(current, params)))
     }
 
-    const id = (data as any)[this.id] || this._uId++
+    let id = (data as any)[this.id]
+
+    if (id === undefined || id === null) {
+      // Skip ids that are already taken, e.g. by a record created with an
+      // explicit id or seeded through the `store` option, so that an
+      // auto-generated id never overwrites an existing record
+      do {
+        id = this._uId++
+      } while (id in this.store)
+    }
     const current = { ...data, [this.id]: id }
     const result = (this.store[id] = current as any)
 

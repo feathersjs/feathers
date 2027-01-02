@@ -6,9 +6,20 @@ export type IdQueryObject<T> = {
   $in?: T[]
   $nin?: T[]
   $ne?: T
+  $gt?: T
+  $gte?: T
+  $lt?: T
+  $lte?: T
 }
 
-const toObjectId = (value: ObjectIdParam) => new ObjectId(typeof value === 'number' ? String(value) : value)
+const LIST_OPERATORS = ['$in', '$nin']
+const VALUE_OPERATORS = ['$ne', '$gt', '$gte', '$lt', '$lte']
+
+// `new ObjectId(null)` and `new ObjectId(undefined)` generate a new random id
+const toObjectId = (value: ObjectIdParam) =>
+  value === null || value === undefined
+    ? (value as null)
+    : new ObjectId(typeof value === 'number' ? String(value) : value)
 
 export async function resolveObjectId(value: ObjectIdParam) {
   return toObjectId(value)
@@ -20,28 +31,28 @@ export async function resolveQueryObjectId(
 export async function resolveQueryObjectId(value: ObjectIdParam): Promise<ObjectId>
 export async function resolveQueryObjectId(value: ObjectIdParam | IdQueryObject<ObjectIdParam>) {
   if (!value) {
-    return undefined
+    return value === null ? null : undefined
   }
 
   if (typeof value === 'string' || typeof value === 'number' || value instanceof ObjectId) {
     return toObjectId(value)
   }
 
-  const convertedObject: IdQueryObject<ObjectId> = {}
+  const convertedObject: any = { ...value }
 
-  if (Array.isArray(value.$in)) {
-    convertedObject.$in = value.$in.map(toObjectId)
+  for (const key of LIST_OPERATORS) {
+    if (Array.isArray(convertedObject[key])) {
+      convertedObject[key] = convertedObject[key].map(toObjectId)
+    }
   }
 
-  if (Array.isArray(value.$nin)) {
-    convertedObject.$nin = value.$nin.map(toObjectId)
+  for (const key of VALUE_OPERATORS) {
+    if (convertedObject[key] !== undefined) {
+      convertedObject[key] = toObjectId(convertedObject[key])
+    }
   }
 
-  if (value.$ne !== undefined) {
-    convertedObject.$ne = toObjectId(value.$ne)
-  }
-
-  return convertedObject
+  return convertedObject as IdQueryObject<ObjectId>
 }
 
 const isObjectId = (value: any): value is ObjectId => {

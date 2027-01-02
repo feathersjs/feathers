@@ -61,6 +61,6 @@
   },
   "gitHead": "f72de143739c9ef76738cbb4a5335f5bafb36bc3",
   "dependencies": {
-    "feathers": "^6.0.0-pre.11"
+    "feathers": "^6.0.0-pre.13"
   }
 }

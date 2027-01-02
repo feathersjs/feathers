@@ -185,6 +185,51 @@ describe('Feathers MongoDB Service', () => {
     await mongod.stop()
   })
 
+  describe('multi create', () => {
+    const ids = ['b', 'c', 'a']
+    let service: MongoDBService<any>
+
+    beforeEach(async () => {
+      await db.collection('create-order').deleteMany({})
+      service = new MongoDBService({ Model: db.collection('create-order'), multi: true })
+    })
+
+    it('returns records in the order they were passed', async () => {
+      const created = await service.create(ids.map((_id) => ({ _id, name: `Name ${_id}` })))
+
+      assert.deepStrictEqual(
+        created,
+        ids.map((_id) => ({ _id, name: `Name ${_id}` }))
+      )
+    })
+
+    it('keeps the order with $select and a custom id', async () => {
+      const custom = new MongoDBService<any>({
+        Model: db.collection('create-order'),
+        id: 'customid',
+        multi: true
+      })
+      const created = await custom.create(
+        ids.map((_id) => ({ _id, customid: `id-${_id}`, name: `Name ${_id}` })),
+        { query: { $select: ['name'] } }
+      )
+
+      assert.deepStrictEqual(
+        created.map((item: any) => item.name),
+        ids.map((_id) => `Name ${_id}`)
+      )
+    })
+
+    it('does not change the order set by a pipeline', async () => {
+      const created = await service.create(
+        ids.map((_id) => ({ _id })),
+        { pipeline: [{ $sort: { _id: -1 } }] }
+      )
+
+      assert.deepStrictEqual(created, [{ _id: 'c' }, { _id: 'b' }, { _id: 'a' }])
+    })
+  })
+
   describe('Service utility functions', () => {
     describe('getProjection', () => {
       it('validates inclusion and exclusion values', () => {

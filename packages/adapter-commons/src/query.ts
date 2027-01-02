@@ -1,11 +1,11 @@
-import { _ } from '@feathersjs/commons'
+import { isObject } from '@feathersjs/commons'
 import { BadRequest } from '@feathersjs/errors'
 import type { Query } from '@feathersjs/feathers'
 import type { FilterQueryOptions, FilterSettings, PaginationParams } from './declarations.js'
 const parse = (value: any) => (typeof value !== 'undefined' ? parseInt(value, 10) : value)
 
 export const isPlainObject = (value: any) => {
-  if (!_.isObject(value)) {
+  if (!isObject(value)) {
     return false
   }
 

@@ -33,7 +33,7 @@ Now add this to your src/authentication.ts:
 import {OAuthProfile, OAuthStrategy} from "@feathersjs/authentication-oauth";
 import {AuthenticationRequest} from "@feathersjs/authentication";
 import axios, {AxiosRequestConfig} from 'axios'
-import {ServiceAddons} from '@feathersjs/feathers';
+import {Params, ServiceAddons} from '@feathersjs/feathers';
 import {AuthenticationService, JWTStrategy} from '@feathersjs/authentication';
 import {LocalStrategy} from '@feathersjs/authentication-local';
 import {oauth} from '@feathersjs/authentication-oauth';
@@ -65,9 +65,9 @@ export class DiscordStrategy extends OAuthStrategy {
     return data;
   }
 
-  async getEntityData(profile: OAuthProfile) {
+  async getEntityData(profile: OAuthProfile, existing: any, params: Params) {
     // `profile` is the data returned by getProfile
-    const baseData = await super.getEntityData(profile);
+    const baseData = await super.getEntityData(profile, existing, params);
 
     if (profile.avatar == null) {
       profile.avatar = 'https://cdn.discordapp.com/embed/avatars/0.png'
