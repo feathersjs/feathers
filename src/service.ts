@@ -37,7 +37,7 @@ export const protectedMethods = Object.getOwnPropertyNames(Object.prototype)
     'registerPublisher'
   ])
 
-export const protectedProperties = protectedMethods.concat(['service', 'events', 'id'])
+export const protectedProperties = protectedMethods.concat(['service', 'customMethods', 'events', 'id'])
 
 export function getHookMethods(service: any, options: ServiceOptions) {
   const { methods } = options
@@ -53,7 +53,9 @@ export function getServiceOptions(service: any): ServiceOptions {
 
 export const normalizeServiceOptions = (service: any, options: ServiceOptions = {}): ServiceOptions => {
   const {
-    methods = defaultServiceMethods.filter((method) => typeof service[method] === 'function'),
+    methods = defaultServiceMethods
+      .filter((method) => typeof service[method] === 'function')
+      .concat(service.customMethods || []),
     events = service.events || []
   } = options
   const serviceEvents = options.serviceEvents || defaultServiceEvents.concat(events)

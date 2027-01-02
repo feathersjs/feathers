@@ -59,7 +59,7 @@ The `path` is a string that should be URL friendly and may contain `/` as a sepa
 
 The following options are available:
 
-- `methods` (default: `['find', 'get', 'create', 'patch', 'update','remove']`) - A list of official and [custom service methods](services#custom-methods) that should be available to clients. When using this option **all** method names that should be available externally must be passed. Those methods will automatically be available for use with [hooks](./hooks).
+- `methods` (default: all implemented standard methods plus the service's `customMethods` property) - A list of official and [custom service methods](services#custom-methods) that should be available to clients. When using this option **all** method names that should be available externally must be passed. Those methods will automatically be available for use with [hooks](./hooks). Takes precedence over `customMethods`.
 - `events` - A list of [public custom events sent by this service](./events#custom-events)
 
 ```ts
@@ -96,7 +96,7 @@ app.use('messages', new MessageService(), {
 ```
 
 ::warning[Important]
-If the `methods` property is `undefined`, all standard methods will be enabled and accessible externally.
+Custom methods can also be declared on the service instance with a `readonly customMethods = [...] as const` property, which adds them to the implemented standard methods. To restrict the externally available methods (for example to disable standard methods), pass the complete list using the `methods` option. If neither is provided, all implemented standard methods will be enabled and accessible externally.
 ::
 
 ## .unuse(path)
