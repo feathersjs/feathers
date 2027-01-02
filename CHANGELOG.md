@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [6.0.0-pre.13](https://github.com/feathersjs/feathers/compare/v6.0.0-pre.12...v6.0.0-pre.13) (2027-01-02)
+
+### Bug Fixes
+
+* Security improvements for v6 ([#3803](https://github.com/feathersjs/feathers/issues/3803)) ([aeb59a1](https://github.com/feathersjs/feathers/commit/aeb59a1d198aea378abc49856ef1ffaad8991b79))
+
 # [6.0.0-pre.12](https://github.com/feathersjs/feathers/compare/v6.0.0-pre.11...v6.0.0-pre.12) (2027-01-01)
 
 ### Bug Fixes
